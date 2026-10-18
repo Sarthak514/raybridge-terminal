@@ -193,3 +193,68 @@
   cursor: pointer;
   user-select: none;
 }
+
+/* INTERACTIVE DRAGGABLE RESIZABLE PANELS & SPLITTERS */
+.resizable-panels-row {
+  display: flex;
+  position: relative;
+  width: 100%;
+  align-items: stretch;
+}
+
+.panel-resizer-handle-x {
+  width: 7px;
+  min-width: 7px;
+  cursor: col-resize;
+  background: #111827;
+  border-left: 1px solid #1E293B;
+  border-right: 1px solid #1E293B;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  touch-action: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+  z-index: 10;
+  margin: 0 1px;
+}
+
+.panel-resizer-handle-x:hover,
+.panel-resizer-handle-x.is-dragging {
+  background: #FF9900 !important;
+  border-color: #FFAA33 !important;
+  box-shadow: 0 0 8px rgba(255, 153, 0, 0.7);
+}
+
+.resizer-grip-line {
+  width: 1px;
+  height: 28px;
+  background: #475569;
+}
+
+.panel-resizer-handle-x:hover .resizer-grip-line,
+.panel-resizer-handle-x.is-dragging .resizer-grip-line {
+  background: #000;
+}
+
+.resizable-panel {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+#box-forensics-table {
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+#box-forensics-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+#box-forensics-table th,
+#box-forensics-table td {
+  padding: 4px 6px;
+  font-size: 11px;
+}

@@ -835,9 +835,9 @@
 
         <!-- TAB 3: [F3] CRPR <GO> RATIOS, DUPONT, ALTMAN Z, PIOTROSKI F & BENEISH M-SCORE -->
         <div id="tab-ratios" class="tab-pane hidden space-y-2">
-          <div class="grid grid-cols-1 lg:grid-cols-3 gap-2">
+          <div id="ratios-top-panels-container" class="resizable-panels-row flex flex-col lg:flex-row gap-0 w-full overflow-hidden">
             <!-- 5-Stage DuPont ROE Decomposition -->
-            <div class="bevel-panel p-1">
+            <div id="panel-dupont" class="resizable-panel flex-1 min-w-[260px] bevel-panel p-1">
               <div class="win-subbar mb-1">
                 <span>5-STAGE DUPONT ROE &amp; ROCE DECOMPOSITION (FY26)</span>
                 <span id="dupont-roe-badge" class="text-yellow-300">ROE: 15.2%</span>
@@ -845,24 +845,40 @@
               <div class="bevel-inset p-1.5 space-y-1 text-[11px]" id="dupont-cards-box"></div>
             </div>
 
+            <!-- Draggable Splitter Handle 1 -->
+            <div class="panel-resizer-handle-x" data-left="panel-dupont" data-right="panel-forensics" title="Drag to resize panels | Double-click to auto-fit">
+              <div class="resizer-grip-line"></div>
+            </div>
+
             <!-- Altman Z-Score, Ohlson O-Score & Beneish 8-Factor M-Score -->
-            <div class="bevel-panel p-1">
-              <div class="win-subbar mb-1">
-                <span>ALTMAN Z, OHLSON O &amp; BENEISH 8-FACTOR FORENSICS</span>
-                <span id="altman-zone-badge" class="px-1 bg-green-700 text-white">SAFE ZONE</span>
+            <div id="panel-forensics" class="resizable-panel flex-[1.4] min-w-[340px] bevel-panel p-1">
+              <div class="win-subbar mb-1 flex items-center justify-between">
+                <div class="flex items-center gap-1 min-w-0">
+                  <span class="truncate">ALTMAN Z, OHLSON O &amp; BENEISH 8-FACTOR FORENSICS</span>
+                  <span id="altman-zone-badge" class="px-1 bg-green-700 text-white text-[10px] shrink-0">SAFE ZONE</span>
+                </div>
+                <div class="flex items-center gap-1 shrink-0 no-print">
+                  <button type="button" class="win-btn text-[9px] px-1 py-0.2" onclick="autoFitForensicsPanel()" title="Auto-Fit panel width to eliminate horizontal scroll">↔ Auto-Fit</button>
+                  <button type="button" class="win-btn text-[9px] px-1 py-0.2" onclick="toggleMaximizeForensicsPanel()" title="Expand / Reset Forensics View" id="btn-toggle-forensics-expand">⤢ Wide</button>
+                </div>
               </div>
-              <div class="bevel-inset max-h-64 overflow-y-auto">
-                <table class="inst-table">
+              <div class="bevel-inset max-h-64 overflow-y-auto" id="box-forensics-table">
+                <table class="inst-table w-full">
                   <thead>
-                    <tr><th>Forensic Metric / Factor</th><th class="text-right">Value</th><th>Institutional Status</th></tr>
+                    <tr><th>Forensic Metric / Factor</th><th class="text-right whitespace-nowrap">Value</th><th class="whitespace-nowrap">Institutional Status</th></tr>
                   </thead>
                   <tbody id="tbody-forensic-scores"></tbody>
                 </table>
               </div>
             </div>
 
+            <!-- Draggable Splitter Handle 2 -->
+            <div class="panel-resizer-handle-x" data-left="panel-forensics" data-right="panel-piotroski" title="Drag to resize panels | Double-click to auto-fit">
+              <div class="resizer-grip-line"></div>
+            </div>
+
             <!-- Piotroski 9-Point F-Score Checklist -->
-            <div class="bevel-panel p-1">
+            <div id="panel-piotroski" class="resizable-panel flex-1 min-w-[240px] bevel-panel p-1">
               <div class="win-subbar mb-1">
                 <span>PIOTROSKI F-SCORE AUDIT (9-POINT CHECKLIST)</span>
                 <span id="piotroski-total-badge" class="text-yellow-300">Score: 8 / 9</span>

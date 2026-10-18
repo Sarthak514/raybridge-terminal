@@ -400,6 +400,136 @@ inspectSplcNode = function(side, idx) {
 };
 
 // --- 4. BOOTSTRAP v19.0 ON DOMCONTENTLOADED ---
+
+// --- 4. UNIVERSAL DRAGGABLE PANEL RESIZERS & SPLC/RATIOS COLUMN ADAPTATION ---
+function initUniversalPanelResizers() {
+  const handles = document.querySelectorAll(".panel-resizer-handle-x");
+  handles.forEach(handle => {
+    if (handle._boundResizer) return;
+    handle._boundResizer = true;
+
+    let isDragging = false;
+    let startX = 0;
+    let startLeftW = 0;
+    let startRightW = 0;
+    let leftPanel = null;
+    let rightPanel = null;
+
+    handle.addEventListener("pointerdown", function(e) {
+      leftPanel = document.getElementById(handle.dataset.left);
+      rightPanel = document.getElementById(handle.dataset.right);
+      if (!leftPanel || !rightPanel) return;
+
+      isDragging = true;
+      startX = e.clientX;
+      startLeftW = leftPanel.getBoundingClientRect().width;
+      startRightW = rightPanel.getBoundingClientRect().width;
+
+      handle.setPointerCapture(e.pointerId);
+      handle.classList.add("is-dragging");
+      document.body.style.cursor = "col-resize";
+      document.body.style.userSelect = "none";
+      e.preventDefault();
+    });
+
+    handle.addEventListener("pointermove", function(e) {
+      if (!isDragging || !leftPanel || !rightPanel) return;
+      const dx = e.clientX - startX;
+      const minW = 200;
+      const newLeftW = Math.max(minW, startLeftW + dx);
+      const newRightW = Math.max(minW, startRightW - dx);
+
+      leftPanel.style.flex = "0 0 " + newLeftW + "px";
+      rightPanel.style.flex = "0 0 " + newRightW + "px";
+    });
+
+    const stopDrag = function(e) {
+      if (!isDragging) return;
+      isDragging = false;
+      handle.classList.remove("is-dragging");
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+      try {
+        if (handle.hasPointerCapture && handle.hasPointerCapture(e.pointerId)) {
+          handle.releasePointerCapture(e.pointerId);
+        }
+      } catch (err) {}
+      if (leftPanel && rightPanel) {
+        localStorage.setItem("raybridge_panel_w_" + leftPanel.id, leftPanel.style.flex);
+        localStorage.setItem("raybridge_panel_w_" + rightPanel.id, rightPanel.style.flex);
+      }
+    };
+
+    handle.addEventListener("pointerup", stopDrag);
+    handle.addEventListener("pointercancel", stopDrag);
+
+    handle.addEventListener("dblclick", function() {
+      if (typeof autoFitForensicsPanel === "function") {
+        autoFitForensicsPanel();
+      }
+    });
+  });
+
+  ["panel-dupont", "panel-forensics", "panel-piotroski"].forEach(id => {
+    const el = document.getElementById(id);
+    const saved = localStorage.getItem("raybridge_panel_w_" + id);
+    if (el && saved) {
+      el.style.flex = saved;
+    }
+  });
+}
+
+function autoFitForensicsPanel() {
+  const pForensics = document.getElementById("panel-forensics");
+  const pDuPont = document.getElementById("panel-dupont");
+  const pPio = document.getElementById("panel-piotroski");
+  const table = document.querySelector("#box-forensics-table table");
+  if (!pForensics || !table) return;
+
+  const neededW = Math.max(540, table.scrollWidth + 30);
+  pForensics.style.flex = "0 0 " + neededW + "px";
+  if (pDuPont) pDuPont.style.flex = "1 1 260px";
+  if (pPio) pPio.style.flex = "1 1 240px";
+
+  localStorage.setItem("raybridge_panel_w_panel-forensics", pForensics.style.flex);
+  if (pDuPont) localStorage.setItem("raybridge_panel_w_panel-dupont", pDuPont.style.flex);
+  if (pPio) localStorage.setItem("raybridge_panel_w_panel-piotroski", pPio.style.flex);
+
+  if (typeof showToast === "function") {
+    showToast("Panel Resized", "8-Factor Forensics panel widened to " + neededW + "px (no horizontal scroll).");
+  }
+}
+
+function toggleMaximizeForensicsPanel() {
+  const pForensics = document.getElementById("panel-forensics");
+  const pDuPont = document.getElementById("panel-dupont");
+  const pPio = document.getElementById("panel-piotroski");
+  const btn = document.getElementById("btn-toggle-forensics-expand");
+  if (!pForensics) return;
+
+  const isWide = pForensics.classList.toggle("panel-is-wide");
+  if (isWide) {
+    pForensics.style.flex = "0 0 620px";
+    if (pDuPont) pDuPont.style.flex = "1 1 260px";
+    if (pPio) pPio.style.flex = "1 1 240px";
+    if (btn) btn.textContent = "⤡ Compact";
+    if (typeof showToast === "function") {
+      showToast("Expanded Forensics View", "8-Factor Forensics maximized to 620px wide.");
+    }
+  } else {
+    pForensics.style.flex = "1.4 1 340px";
+    if (pDuPont) pDuPont.style.flex = "1 1 280px";
+    if (pPio) pPio.style.flex = "1 1 260px";
+    if (btn) btn.textContent = "⤢ Wide";
+    if (typeof showToast === "function") {
+      showToast("Reset Layout", "Restored standard balanced 3-panel layout.");
+    }
+  }
+  localStorage.setItem("raybridge_panel_w_panel-forensics", pForensics.style.flex);
+  if (pDuPont) localStorage.setItem("raybridge_panel_w_panel-dupont", pDuPont.style.flex);
+  if (pPio) localStorage.setItem("raybridge_panel_w_panel-piotroski", pPio.style.flex);
+}
+
 window.addEventListener("DOMContentLoaded", function() {
   // A. Add [▼/▲ COMPACT HEADER] toggle button in top titlebar & activate Compact Header Mode by default (Pic 1 fix)
   const titleBarRight = document.querySelector("#top-chrome .win-titlebar > div:last-child");
@@ -469,6 +599,7 @@ window.addEventListener("DOMContentLoaded", function() {
   renderRatiosTab = function() {
     _origRenderRatV19();
     applyYearColumnFilterToTables();
+    initUniversalPanelResizers();
   };
   const _origRenderDosV19 = renderDossierTab;
   renderDossierTab = function() {
@@ -487,5 +618,6 @@ window.addEventListener("DOMContentLoaded", function() {
 
   // Re-render active module to apply all v19.0 upgrades
   renderActiveModule();
+  initUniversalPanelResizers();
   applyYearColumnFilterToTables();
 });

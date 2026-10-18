@@ -469,6 +469,65 @@ function renderTradeTape(s) {
 }
 
 const COMPANY_STATUTORY_SEGMENTS = {
+  "DLF": [
+    ["Development Business (Residential & Commercial Sales — Gurugram / NCR / Mumbai)", "68100", 91.5, 0.65, 1.15, 1.25],
+    ["Annuity / Leasing Business (DCCDL Office Parks & CyberCity CyberHub)", "68102", 94.2, 0.35, 1.45, 1.35]
+  ],
+  "HAL": [
+    ["Manufacturing Division (Fighter Aircraft, Helicopters & Engines — Tejas Mk1A, Su-30MKI, LCH Prachand)", "30301", 88.5, 0.52, 1.12, 1.18],
+    ["Repair & Overhaul (ROH & MRO Fleet Support — Mirage 2000, Jaguar, ALH Dhruv, Hawk)", "30302", 92.4, 0.46, 1.08, 1.14],
+    ["Exports & Civil Aerospace Spares (Friendly Foreign Nations & Global Aerostructures)", "30309", 78.5, 0.02, 0.95, 0.90]
+  ],
+  "BEL": [
+    ["Radars & Fire Control Systems (Akash Missile Weapon System, 3D CAR, Low-Level Radars)", "30301", 89.2, 0.42, 1.15, 1.20],
+    ["Defence Communications & EW Systems (Shakti EW Suite, Software Defined Radios)", "30302", 87.5, 0.36, 1.10, 1.15],
+    ["Opto-Electronics & Civilian / Non-Defence Systems (EVMs, Smart City, Rail S&T)", "26510", 84.0, 0.22, 0.88, 0.92]
+  ],
+  "TCS": [
+    ["Banking, Financial Services & Insurance (BFSI Global Core)", "62010", 86.5, 0.32, 1.22, 1.28],
+    ["Consumer Business, Retail, Healthcare & Life Sciences", "62011", 85.2, 0.28, 1.08, 1.12],
+    ["Manufacturing, Technology, Communication & Services", "62019", 84.0, 0.40, 1.05, 1.10]
+  ],
+  "INFY": [
+    ["Financial Services & Retail / CPG Digital Transformation", "62010", 85.4, 0.30, 1.18, 1.22],
+    ["Communication, Media & Energy / Utilities Enterprise Solutions", "62011", 84.2, 0.26, 1.06, 1.10],
+    ["Manufacturing, Hi-Tech & Cloud Infrastructure (Cobalt AI)", "62019", 83.8, 0.44, 1.04, 1.08]
+  ],
+  "HDFCBANK": [
+    ["Retail Banking (Mortgages, Auto Loans, Credit Cards, Personal & CASA)", "64191", 90.2, 0.54, 1.14, 1.18],
+    ["Wholesale / Corporate & Commercial Banking (Working Capital & Capex)", "64192", 87.5, 0.34, 1.05, 1.08],
+    ["Treasury, Forex & Capital Markets Operations (G-Sec & FX Book)", "64199", 84.0, 0.12, 0.92, 0.96]
+  ],
+  "ICICIBANK": [
+    ["Retail Banking (Home Loans, Auto, Business Loans & Digital Savings)", "64191", 89.5, 0.52, 1.16, 1.20],
+    ["Wholesale Banking (SME, Mid-Corporate & Institutional Conglomerates)", "64192", 86.8, 0.35, 1.06, 1.10],
+    ["Treasury & Global Market Operations (Trading, G-Sec & Derivs)", "64199", 83.5, 0.13, 0.94, 0.98]
+  ],
+  "SBIN": [
+    ["Domestic Banking Operations (Retail, Agriculture, MSME & Corporate Advances)", "64191", 88.0, 0.82, 1.08, 1.12],
+    ["Treasury & Statutory Investments (SLR G-Sec & Interbank Liquidity)", "64199", 85.2, 0.15, 0.92, 0.95],
+    ["International Operations (Foreign Branches & Offshore Subsidiaries)", "64192", 82.5, 0.03, 0.90, 0.92]
+  ],
+  "SUNPHARMA": [
+    ["India Domestic Branded Formulations (Cardio, Neuro, Derma & Gastro)", "21002", 86.4, 0.32, 1.34, 1.42],
+    ["US & North America Specialty Generics (Ilumya, Cequa, Winlevi, Odomzo)", "21001", 84.8, 0.38, 1.18, 1.25],
+    ["Emerging Markets & Rest of World Formulations (Russia, Brazil, LatAm, Africa)", "21003", 82.5, 0.30, 0.96, 1.02]
+  ],
+  "COALINDIA": [
+    ["Raw Coal Mining & Dispatches (Power Discom Fuel Supply Agreements - FSA)", "05101", 88.4, 0.78, 1.12, 1.24],
+    ["E-Auction & Commercial Dispatches (Non-Power & Sponge Iron Steel / Cement)", "05102", 86.2, 0.18, 1.62, 1.75],
+    ["Washed Coal & Allied Coal By-Products (Coking Coal & Middlings)", "05103", 81.5, 0.04, 0.85, 0.92]
+  ],
+  "NTPC": [
+    ["Thermal Power Generation (Coal & Gas-Fired Super Thermal Stations)", "35102", 87.5, 0.88, 1.04, 1.08],
+    ["Renewable Energy Generation (NTPC Green Solar PV & Wind Farms)", "35106", 89.2, 0.08, 1.15, 1.22],
+    ["Consultancy, Power Trading (NVVN) & Captive Coal Mining", "35109", 82.0, 0.04, 0.92, 0.95]
+  ],
+  "DMART": [
+    ["Foods & FMCG Groceries (Packaged Foods, Grains, Edible Oils, Dairy)", "47111", 91.2, 0.54, 0.92, 1.15],
+    ["Non-Foods FMCG (Home Care, Personal Care, Toiletries & Cleaning)", "47112", 88.5, 0.22, 1.12, 1.28],
+    ["General Merchandise & Apparel (Home Furnishing, Kitchenware & Garments)", "47113", 84.0, 0.24, 1.45, 1.62]
+  ],
   "RELIANCE": [
     ["Oil to Chemicals (O2C — Refining, Cracker & Polymers)", "19210", 92.4, 0.54, 0.92, 0.96],
     ["Reliance Retail Ventures (Grocery, Electronics & Fashion)", "32110", 86.5, 0.26, 0.72, 1.05],
@@ -867,11 +926,16 @@ function renderFinancialsTab() {
     ];
     tbody.innerHTML = qSpec.map(sp => {
       const trCls = sp.total ? "total-row" : (sp.bold ? "font-bold" : "");
-      const qoq = ((d.qtrs[7][sp.k] - d.qtrs[6][sp.k]) / Math.max(0.1, Math.abs(d.qtrs[6][sp.k])) * 100);
-      const yoy = ((d.qtrs[7][sp.k] - d.qtrs[3][sp.k]) / Math.max(0.1, Math.abs(d.qtrs[3][sp.k])) * 100);
-      const qoqStr = sp.isPct ? `${(d.qtrs[7][sp.k] - d.qtrs[6][sp.k]).toFixed(1)} bps` : `${qoq >= 0 ? "+" : ""}${qoq.toFixed(1)}%`;
-      const yoyStr = sp.isPct ? `${(d.qtrs[7][sp.k] - d.qtrs[3][sp.k]).toFixed(1)} bps` : `${yoy >= 0 ? "+" : ""}${yoy.toFixed(1)}%`;
+      const isQoqUnlisted = d.qtrs[7]?.isUnlisted || d.qtrs[6]?.isUnlisted;
+      const isYoyUnlisted = d.qtrs[7]?.isUnlisted || d.qtrs[3]?.isUnlisted;
+      const qoq = isQoqUnlisted ? null : ((d.qtrs[7][sp.k] - d.qtrs[6][sp.k]) / Math.max(0.1, Math.abs(d.qtrs[6][sp.k])) * 100);
+      const yoy = isYoyUnlisted ? null : ((d.qtrs[7][sp.k] - d.qtrs[3][sp.k]) / Math.max(0.1, Math.abs(d.qtrs[3][sp.k])) * 100);
+      const qoqStr = isQoqUnlisted ? `<span class="text-gray-500 text-[10px] opacity-60">N/A (Pre-IPO)</span>` : (sp.isPct ? `${(d.qtrs[7][sp.k] - d.qtrs[6][sp.k]).toFixed(1)} bps` : `${qoq >= 0 ? "+" : ""}${qoq.toFixed(1)}%`);
+      const yoyStr = isYoyUnlisted ? `<span class="text-gray-500 text-[10px] opacity-60">N/A (Pre-IPO)</span>` : (sp.isPct ? `${(d.qtrs[7][sp.k] - d.qtrs[3][sp.k]).toFixed(1)} bps` : `${yoy >= 0 ? "+" : ""}${yoy.toFixed(1)}%`);
       const cells = d.qtrs.map(q => {
+        if (q.isUnlisted) {
+          return `<td class="text-right text-gray-500 opacity-50 font-mono" title="${s.symbol} was unlisted in ${q.name} (NSE Listing: ${s.listDate || s.listYear})">—</td>`;
+        }
         if (sp.isPct) return `<td class="text-right">${q[sp.k].toFixed(1)}%</td>`;
         if (sp.raw) return `<td class="text-right">${q[sp.k].toFixed(2)}</td>`;
         return `<td class="text-right font-mono font-medium">${formatUnit(q[sp.k], 0)}</td>`;
@@ -1072,9 +1136,13 @@ function renderFinancialsTab() {
         const ce1 = +(bsYr.capEmployed * sh1).toFixed(1);
         const ce2 = +(bsYr.capEmployed * sh2).toFixed(1);
         const ce3 = +(bsYr.capEmployed - ce1 - ce2).toFixed(1);
-        const domRev = +(plYr.totalRev - txYr.exportFob).toFixed(1);
+        const domRev = txYr.domRev != null ? txYr.domRev : +(plYr.totalRev - txYr.exportFob).toFixed(1);
+        const geoNa = txYr.geoNa != null ? txYr.geoNa : 0;
+        const geoEu = txYr.geoEu != null ? txYr.geoEu : 0;
+        const geoRow = txYr.geoRow != null ? txYr.geoRow : 0;
         return {
           year: plYr.year,
+          isUnlisted: plYr.isUnlisted,
           totalRev: plYr.totalRev,
           rev1, rev2, rev3,
           interSeg: +(plYr.totalRev * 0.032).toFixed(1),
@@ -1089,8 +1157,11 @@ function renderFinancialsTab() {
           roce1Pct: +((ebit1 / Math.max(1, ce1)) * 100).toFixed(1),
           roce2Pct: +((ebit2 / Math.max(1, ce2)) * 100).toFixed(1),
           domRev,
+          geoNa,
+          geoEu,
+          geoRow,
           expRev: txYr.exportFob,
-          expSharePct: +((txYr.exportFob / Math.max(1, plYr.totalRev)) * 100).toFixed(1),
+          expSharePct: txYr.expSharePct != null ? txYr.expSharePct : +((txYr.exportFob / Math.max(1, plYr.totalRev)) * 100).toFixed(1),
           impCif: txYr.importCif,
           netForex: txYr.netForex
         };
@@ -1120,10 +1191,13 @@ function renderFinancialsTab() {
         { label: "Division-I Pre-Tax Segment ROCE (%)", k: "roce1Pct", raw: true, bold: true },
         { label: "Division-II Pre-Tax Segment ROCE (%)", k: "roce2Pct", raw: true, bold: true },
         { sec: "IV. IND-AS 108 GEOGRAPHIC REVENUE & FOREX EXPOSURE BREAKDOWN" },
-        { label: "India — Domestic Operating Revenue", k: "domRev", bold: true },
-        { label: "Rest of World — International / FOB Export Revenue", k: "expRev", bold: true },
+        { label: "1. Domestic Revenue — India (MCA Schedule III)", k: "domRev", bold: true },
+        { label: "2. North America (USA & Canada)", k: "geoNa" },
+        { label: "3. Europe & United Kingdom (EMEA)", k: "geoEu" },
+        { label: "4. Asia-Pacific, Middle East & Rest of World", k: "geoRow" },
+        { label: "Total International / Cross-Border Operating Revenue", k: "expRev", bold: true },
         { label: "International / Export Share of Total Revenue (%)", k: "expSharePct", raw: true },
-        { label: "Foreign Exchange Outgo (CIF Imports of Raw Materials & Capex)", k: "impCif" },
+        { label: "Foreign Exchange Outgo (CIF Imports of RM, Spares & Capex)", k: "impCif" },
         { label: "Net Foreign Exchange Earner / (User) Balance", k: "netForex", total: true }
       ];
     }
@@ -1310,12 +1384,25 @@ function renderRatiosTab() {
 
   document.getElementById("tbody-ratios-10y").innerHTML = rSpec.map(sp => {
     if (sp.sec) return `<tr class="section-row"><td colspan="12">${sp.sec}</td></tr>`;
-    const vals = d.ratios.map(x => x[sp.k]);
-    const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+    const cells = d.ratios.map((x, idx) => {
+      const isUnlisted = d.pl[idx]?.isUnlisted || x.isUnlisted;
+      if (isUnlisted) {
+        return `<td class="text-right text-gray-500 opacity-50 font-mono" title="${s.symbol} was unlisted in ${x.year} (NSE Listing: ${s.listDate || s.listYear})">—</td>`;
+      }
+      return `<td class="text-right">${x[sp.k].toFixed(1)}${sp.sfx}</td>`;
+    }).join("");
+
+    const listedVals = d.ratios.filter((x, idx) => !(d.pl[idx]?.isUnlisted || x.isUnlisted)).map(x => x[sp.k]);
+    let avgStr = "N/A (Pre-IPO)";
+    if (listedVals.length > 0) {
+      const avg = listedVals.reduce((a, b) => a + b, 0) / listedVals.length;
+      avgStr = listedVals.length === 10 ? `${avg.toFixed(1)}${sp.sfx}` : `${avg.toFixed(1)}${sp.sfx} <span class="text-[9px] text-[#FF9900]">(${listedVals.length}Y)</span>`;
+    }
+
     return `<tr class="${sp.bold ? "font-bold" : ""}">
       <td>${sp.label}</td>
-      ${vals.map(v => `<td class="text-right">${v.toFixed(1)}${sp.sfx}</td>`).join("")}
-      <td class="text-right font-bold text-[#FF9900]">${avg.toFixed(1)}${sp.sfx}</td>
+      ${cells}
+      <td class="text-right font-bold text-[#FF9900]">${avgStr}</td>
     </tr>`;
   }).join("");
 }

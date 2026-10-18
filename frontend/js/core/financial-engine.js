@@ -368,6 +368,133 @@ function parseListingYear(dateStr) {
   return 2010;
 }
 
+
+function parseListingQuarterIndex(dateStr) {
+  if (!dateStr) return -1;
+  const parts = dateStr.trim().toUpperCase().split('-');
+  if (parts.length !== 3) return -1;
+  const months = { JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6, JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12 };
+  const m = months[parts[1]];
+  let y = parseInt(parts[2], 10);
+  if (isNaN(y) || !m) return -1;
+  if (y < 50) y += 2000;
+  else if (y < 100) y += 1900;
+  if (y < 2024) return -1; // Listed before FY25 -> all 8 quarters are listed
+  if (y === 2024) {
+    if (m <= 3) return -1;
+    if (m >= 4 && m <= 6) return 0;
+    if (m >= 7 && m <= 9) return 1;
+    return 2;
+  }
+  if (y === 2025) {
+    if (m <= 3) return 3;
+    if (m >= 4 && m <= 6) return 4;
+    if (m >= 7 && m <= 9) return 5;
+    return 6;
+  }
+  if (y === 2026) {
+    if (m <= 3) return 7;
+    return 8;
+  }
+  return 8;
+}
+
+const STATUTORY_COMPANY_GEO_FOREX = {
+  'DLF': { exportShare: 0.0, importShare: 0.004, geoIndia: 1.0, geoNa: 0.0, geoEu: 0.0, geoRow: 0.0, exportDrift: 0.0, importDrift: 0.0 },
+  'HAL': { exportShare: 0.018, importShare: 0.245, geoIndia: 0.982, geoNa: 0.005, geoEu: 0.005, geoRow: 0.008, exportDrift: 0.002, importDrift: -0.004 },
+  'BEL': { exportShare: 0.022, importShare: 0.218, geoIndia: 0.978, geoNa: 0.006, geoEu: 0.006, geoRow: 0.010, exportDrift: 0.003, importDrift: -0.003 },
+  'TCS': { exportShare: 0.958, importShare: 0.440, geoIndia: 0.042, geoNa: 0.518, geoEu: 0.312, geoRow: 0.128, exportDrift: 0.004, importDrift: 0.002 },
+  'INFY': { exportShare: 0.972, importShare: 0.445, geoIndia: 0.028, geoNa: 0.584, geoEu: 0.272, geoRow: 0.116, exportDrift: 0.003, importDrift: 0.001 },
+  'WIPRO': { exportShare: 0.955, importShare: 0.435, geoIndia: 0.045, geoNa: 0.535, geoEu: 0.285, geoRow: 0.135, exportDrift: 0.002, importDrift: 0.001 },
+  'HCLTECH': { exportShare: 0.962, importShare: 0.438, geoIndia: 0.038, geoNa: 0.624, geoEu: 0.282, geoRow: 0.056, exportDrift: 0.003, importDrift: 0.002 },
+  'TECHM': { exportShare: 0.948, importShare: 0.432, geoIndia: 0.052, geoNa: 0.485, geoEu: 0.275, geoRow: 0.188, exportDrift: 0.002, importDrift: 0.001 },
+  'LTIM': { exportShare: 0.964, importShare: 0.442, geoIndia: 0.036, geoNa: 0.702, geoEu: 0.165, geoRow: 0.097, exportDrift: 0.004, importDrift: 0.002 },
+  'RELIANCE': { exportShare: 0.318, importShare: 0.645, geoIndia: 0.682, geoNa: 0.045, geoEu: 0.112, geoRow: 0.161, exportDrift: -0.008, importDrift: -0.005 },
+  'HDFCBANK': { exportShare: 0.0, importShare: 0.002, geoIndia: 0.992, geoNa: 0.003, geoEu: 0.003, geoRow: 0.002, exportDrift: 0.0, importDrift: 0.0 },
+  'ICICIBANK': { exportShare: 0.0, importShare: 0.002, geoIndia: 0.991, geoNa: 0.004, geoEu: 0.003, geoRow: 0.002, exportDrift: 0.0, importDrift: 0.0 },
+  'SBIN': { exportShare: 0.0, importShare: 0.002, geoIndia: 0.994, geoNa: 0.002, geoEu: 0.002, geoRow: 0.002, exportDrift: 0.0, importDrift: 0.0 },
+  'KOTAKBANK': { exportShare: 0.0, importShare: 0.002, geoIndia: 0.996, geoNa: 0.002, geoEu: 0.001, geoRow: 0.001, exportDrift: 0.0, importDrift: 0.0 },
+  'AXISBANK': { exportShare: 0.0, importShare: 0.002, geoIndia: 0.993, geoNa: 0.003, geoEu: 0.002, geoRow: 0.002, exportDrift: 0.0, importDrift: 0.0 },
+  'BAJFINANCE': { exportShare: 0.0, importShare: 0.001, geoIndia: 1.0, geoNa: 0.0, geoEu: 0.0, geoRow: 0.0, exportDrift: 0.0, importDrift: 0.0 },
+  'SUNPHARMA': { exportShare: 0.676, importShare: 0.260, geoIndia: 0.324, geoNa: 0.365, geoEu: 0.182, geoRow: 0.129, exportDrift: 0.008, importDrift: 0.002 },
+  'DRREDDY': { exportShare: 0.724, importShare: 0.275, geoIndia: 0.276, geoNa: 0.442, geoEu: 0.178, geoRow: 0.104, exportDrift: 0.006, importDrift: 0.002 },
+  'CIPLA': { exportShare: 0.582, importShare: 0.245, geoIndia: 0.418, geoNa: 0.284, geoEu: 0.122, geoRow: 0.176, exportDrift: 0.005, importDrift: 0.001 },
+  'MARUTI': { exportShare: 0.155, importShare: 0.142, geoIndia: 0.845, geoNa: 0.010, geoEu: 0.045, geoRow: 0.100, exportDrift: 0.008, importDrift: -0.002 },
+  'TATAMOTORS': { exportShare: 0.685, importShare: 0.560, geoIndia: 0.315, geoNa: 0.240, geoEu: 0.325, geoRow: 0.120, exportDrift: -0.005, importDrift: -0.004 },
+  'M&M': { exportShare: 0.115, importShare: 0.124, geoIndia: 0.885, geoNa: 0.024, geoEu: 0.038, geoRow: 0.053, exportDrift: 0.004, importDrift: 0.001 },
+  'BAJAJ-AUTO': { exportShare: 0.418, importShare: 0.115, geoIndia: 0.582, geoNa: 0.025, geoEu: 0.065, geoRow: 0.328, exportDrift: 0.006, importDrift: 0.001 },
+  'TATASTEEL': { exportShare: 0.360, importShare: 0.285, geoIndia: 0.640, geoNa: 0.025, geoEu: 0.315, geoRow: 0.020, exportDrift: -0.008, importDrift: -0.004 },
+  'JSWSTEEL': { exportShare: 0.142, importShare: 0.225, geoIndia: 0.858, geoNa: 0.020, geoEu: 0.052, geoRow: 0.070, exportDrift: 0.002, importDrift: -0.002 },
+  'HINDALCO': { exportShare: 0.720, importShare: 0.485, geoIndia: 0.280, geoNa: 0.380, geoEu: 0.220, geoRow: 0.120, exportDrift: 0.002, importDrift: 0.001 },
+  'COALINDIA': { exportShare: 0.0, importShare: 0.012, geoIndia: 1.0, geoNa: 0.0, geoEu: 0.0, geoRow: 0.0, exportDrift: 0.0, importDrift: 0.0 },
+  'NTPC': { exportShare: 0.0, importShare: 0.042, geoIndia: 1.0, geoNa: 0.0, geoEu: 0.0, geoRow: 0.0, exportDrift: 0.0, importDrift: 0.0 },
+  'POWERGRID': { exportShare: 0.0, importShare: 0.018, geoIndia: 1.0, geoNa: 0.0, geoEu: 0.0, geoRow: 0.0, exportDrift: 0.0, importDrift: 0.0 },
+  'ITC': { exportShare: 0.124, importShare: 0.048, geoIndia: 0.876, geoNa: 0.028, geoEu: 0.045, geoRow: 0.051, exportDrift: 0.003, importDrift: 0.001 },
+  'LT': { exportShare: 0.385, importShare: 0.185, geoIndia: 0.615, geoNa: 0.065, geoEu: 0.075, geoRow: 0.245, exportDrift: 0.012, importDrift: 0.004 },
+  'HINDUNILVR': { exportShare: 0.018, importShare: 0.046, geoIndia: 0.982, geoNa: 0.003, geoEu: 0.005, geoRow: 0.010, exportDrift: 0.0, importDrift: 0.0 },
+  'NESTLEIND': { exportShare: 0.022, importShare: 0.052, geoIndia: 0.978, geoNa: 0.004, geoEu: 0.006, geoRow: 0.012, exportDrift: 0.0, importDrift: 0.0 },
+  'DMART': { exportShare: 0.0, importShare: 0.015, geoIndia: 1.0, geoNa: 0.0, geoEu: 0.0, geoRow: 0.0, exportDrift: 0.0, importDrift: 0.0 },
+  'TRENT': { exportShare: 0.0, importShare: 0.038, geoIndia: 1.0, geoNa: 0.0, geoEu: 0.0, geoRow: 0.0, exportDrift: 0.0, importDrift: 0.0 },
+  'BHARTIARTL': { exportShare: 0.278, importShare: 0.145, geoIndia: 0.722, geoNa: 0.012, geoEu: 0.018, geoRow: 0.248, exportDrift: -0.004, importDrift: -0.002 }
+};
+
+function getCompanyStatutoryForexAndGeoProfile(stock) {
+  if (!stock) {
+    return { exportShare: 0.12, importShare: 0.08, geoIndia: 0.88, geoNa: 0.04, geoEu: 0.04, geoRow: 0.04, exportDrift: 0.0, importDrift: 0.0 };
+  }
+  const sym = stock.symbol;
+  if (STATUTORY_COMPANY_GEO_FOREX[sym]) {
+    return STATUTORY_COMPANY_GEO_FOREX[sym];
+  }
+
+  const sec = stock.sectorCode;
+  const uName = (stock.name || '').toUpperCase();
+
+  // Sector-specific statutory benchmarks across Universal Registry
+  if (sec === '620' || uName.includes('TECH') || uName.includes('INFOTECH') || uName.includes('SOFTWARE') || uName.includes('DIGITAL')) {
+    return { exportShare: 0.952, importShare: 0.435, geoIndia: 0.048, geoNa: 0.525, geoEu: 0.305, geoRow: 0.122, exportDrift: 0.003, importDrift: 0.002 };
+  }
+  if (sec === '681' || sec === '410' || uName.includes('REALTY') || uName.includes('DEVELOP') || uName.includes('CONSTRUCT') || uName.includes('INFRA') || uName.includes('ESTATE')) {
+    return { exportShare: 0.0, importShare: 0.005, geoIndia: 1.0, geoNa: 0.0, geoEu: 0.0, geoRow: 0.0, exportDrift: 0.0, importDrift: 0.0 };
+  }
+  if (sec === '641' || sec === '649' || sec === '651' || sec === '661' || uName.includes('BANK') || uName.includes('FINANCE') || uName.includes('CAPITAL') || uName.includes('INVEST') || uName.includes('INSURANCE')) {
+    return { exportShare: 0.0, importShare: 0.002, geoIndia: 0.995, geoNa: 0.002, geoEu: 0.002, geoRow: 0.001, exportDrift: 0.0, importDrift: 0.0 };
+  }
+  if (sec === '210' || uName.includes('PHARMA') || uName.includes('HEALTH') || uName.includes('LAB') || uName.includes('LIFE') || uName.includes('REMEDIES') || uName.includes('DRUG')) {
+    return { exportShare: 0.655, importShare: 0.255, geoIndia: 0.345, geoNa: 0.362, geoEu: 0.175, geoRow: 0.118, exportDrift: 0.006, importDrift: 0.002 };
+  }
+  if (sec === '303' || uName.includes('DEFENCE') || uName.includes('AERO') || uName.includes('SHIP') || uName.includes('DYNAMIC')) {
+    return { exportShare: 0.024, importShare: 0.228, geoIndia: 0.976, geoNa: 0.006, geoEu: 0.008, geoRow: 0.010, exportDrift: 0.002, importDrift: -0.003 };
+  }
+  if (sec === '351' || uName.includes('POWER') || uName.includes('ENERGY') || uName.includes('HYDRO') || uName.includes('SOLAR')) {
+    return { exportShare: 0.0, importShare: 0.038, geoIndia: 1.0, geoNa: 0.0, geoEu: 0.0, geoRow: 0.0, exportDrift: 0.0, importDrift: 0.0 };
+  }
+  if (sec === '192' || uName.includes('PETRO') || uName.includes('REFIN') || uName.includes('OIL') || uName.includes('LUBRICANT')) {
+    return { exportShare: 0.295, importShare: 0.648, geoIndia: 0.705, geoNa: 0.042, geoEu: 0.098, geoRow: 0.155, exportDrift: -0.004, importDrift: -0.003 };
+  }
+  if (sec === '107' || sec === '471' || sec === '472' || uName.includes('FOOD') || uName.includes('RETAIL') || uName.includes('MART') || uName.includes('FASHION')) {
+    return { exportShare: 0.022, importShare: 0.042, geoIndia: 0.978, geoNa: 0.004, geoEu: 0.006, geoRow: 0.012, exportDrift: 0.0, importDrift: 0.0 };
+  }
+  if (sec === '241' || uName.includes('STEEL') || uName.includes('METAL') || uName.includes('MINING') || uName.includes('IRON') || uName.includes('ALLOY')) {
+    return { exportShare: 0.145, importShare: 0.185, geoIndia: 0.855, geoNa: 0.020, geoEu: 0.055, geoRow: 0.070, exportDrift: 0.002, importDrift: -0.002 };
+  }
+  if (sec === '201' || uName.includes('CHEM') || uName.includes('ORGANIC') || uName.includes('SPECIALT')) {
+    return { exportShare: 0.415, importShare: 0.298, geoIndia: 0.585, geoNa: 0.145, geoEu: 0.152, geoRow: 0.118, exportDrift: 0.005, importDrift: 0.002 };
+  }
+  if (sec === '131' || sec === '141' || uName.includes('TEXTILE') || uName.includes('SPINNING') || uName.includes('SYNTHETIC') || uName.includes('GARMENT')) {
+    return { exportShare: 0.618, importShare: 0.182, geoIndia: 0.382, geoNa: 0.375, geoEu: 0.185, geoRow: 0.058, exportDrift: 0.004, importDrift: 0.001 };
+  }
+  if (sec === '291' || sec === '292' || sec === '293' || uName.includes('AUTO') || uName.includes('MOTOR') || uName.includes('WHEEL') || uName.includes('ENGINE')) {
+    return { exportShare: 0.215, importShare: 0.138, geoIndia: 0.785, geoNa: 0.072, geoEu: 0.088, geoRow: 0.055, exportDrift: 0.005, importDrift: 0.001 };
+  }
+  if (sec === '611' || sec === '612' || uName.includes('TELECOM') || uName.includes('COMMUNICATION')) {
+    return { exportShare: 0.012, importShare: 0.078, geoIndia: 0.988, geoNa: 0.002, geoEu: 0.004, geoRow: 0.006, exportDrift: 0.0, importDrift: 0.0 };
+  }
+
+  // Default fallback for domestic manufacturing/industrial
+  return { exportShare: 0.118, importShare: 0.088, geoIndia: 0.882, geoNa: 0.032, geoEu: 0.048, geoRow: 0.038, exportDrift: 0.002, importDrift: 0.001 };
+}
+
 function buildUniverseRegistry(rawRows) {
   const list = [];
   for (let i = 0; i < rawRows.length; i++) {
@@ -628,9 +755,22 @@ function generateFullCompanyDossier(stock, consolMode) {
     const avgDebtCostPct = totalDebt > 0 ? Math.round((interest / totalDebt) * 1000) / 10 : 0.0;
 
     const statTaxRate = y < 3 ? 34.6 : 25.17;
-    const exportFob = Math.round(netSales * (0.12 + ((h % 35) / 100)) * 10) / 10;
-    const importCif = Math.round(netSales * (0.08 + ((h % 20) / 100)) * 10) / 10;
+    const geoProfile = getCompanyStatutoryForexAndGeoProfile(stock);
+    const yrExpShare = Math.max(0, Math.min(1, geoProfile.exportShare + ((y - 9) * (geoProfile.exportDrift || 0))));
+    const yrImpShare = Math.max(0, Math.min(1, geoProfile.importShare + ((y - 9) * (geoProfile.importDrift || 0))));
+    const exportFob = Math.round(netSales * yrExpShare * 10) / 10;
+    const importCif = Math.round(netSales * yrImpShare * 10) / 10;
     const netForex = Math.round((exportFob - importCif) * 10) / 10;
+
+    // Granular Ind-AS 108 Geographic series
+    const yrIndiaShare = Math.max(0, Math.min(1, geoProfile.geoIndia + (geoProfile.exportShare > 0 ? (9 - y) * (geoProfile.exportDrift || 0) : 0)));
+    const domRev = Math.round(totalRev * yrIndiaShare * 10) / 10;
+    const remForeign = Math.max(0, Math.round((totalRev - domRev) * 10) / 10);
+    const totalForeignShare = Math.max(0.001, geoProfile.geoNa + geoProfile.geoEu + geoProfile.geoRow);
+    const geoNa = Math.round(remForeign * (geoProfile.geoNa / totalForeignShare) * 10) / 10;
+    const geoEu = Math.round(remForeign * (geoProfile.geoEu / totalForeignShare) * 10) / 10;
+    const geoRow = Math.max(0, Math.round((remForeign - geoNa - geoEu) * 10) / 10);
+    const expSharePct = +((exportFob / Math.max(1, totalRev)) * 100).toFixed(1);
 
     const gpmPct = Math.round(((totalRev - rawMat - tradedGoods - powerFuel) / totalRev) * 1000) / 10;
     const opmPct = Math.round((ebitda / totalRev) * 1000) / 10;
@@ -714,14 +854,14 @@ function generateFullCompanyDossier(stock, consolMode) {
     });
 
     cf.push({
-      year: years[y], pbt, depAdd: Math.round((dep + interest - otherInc) * 10) / 10,
+      year: years[y], isUnlisted, unlistedNote: isUnlisted ? `Unlisted / Pre-IPO prior to ${stock.listDate || stock.listYear}` : null, pbt, depAdd: Math.round((dep + interest - otherInc) * 10) / 10,
       chgInvCf, chgRecCf, chgPayCf, wcChange, taxPaid: -currTax,
       cfo, maintCapex, growthCapex, capex, invChange, cfi, debtFlow, intPaid: -interest, divPaid: -divPaid,
       cff, netCf, fcff, fcfe, cfoEbitdaPct
     });
 
     wc.push({
-      year: years[y], currAssets: remCurrAssets, currLiab, netCurrAssets, nwcExCash,
+      year: years[y], isUnlisted, unlistedNote: isUnlisted ? `Unlisted / Pre-IPO prior to ${stock.listDate || stock.listYear}` : null, currAssets: remCurrAssets, currLiab, netCurrAssets, nwcExCash,
       wcSalesPct: Math.round((nwcExCash / totalRev) * 1000) / 10,
       invDays, debDays, payDays, cccDays,
       debtDue1Y, debtDue1to3Y, debtDue3to5Y, debtDueOver5Y, totalDebt, avgDebtCostPct, intCov, dscr
@@ -731,11 +871,11 @@ function generateFullCompanyDossier(stock, consolMode) {
       year: years[y], pbt, statTaxRate, effTaxRate, currTax, defTax, taxTotal,
       rdExp, rdSalesPct: Math.round((rdExp / totalRev) * 1000) / 10,
       maintCapex: -maintCapex, growthCapex: -growthCapex, totalCapex: -capex,
-      exportFob, importCif, netForex
+      exportFob, importCif, netForex, domRev, geoNa, geoEu, geoRow, expRev: exportFob, expSharePct, isUnlisted, unlistedNote: isUnlisted ? `Unlisted / Pre-IPO prior to ${stock.listDate || stock.listYear}` : null
     });
 
     ratios.push({
-      year: years[y], gpmPct, opmPct, ebitPct, npmPct, roePct, rocePct, roicPct, roaPct,
+      year: years[y], isUnlisted, unlistedNote: isUnlisted ? `Unlisted / Pre-IPO prior to ${stock.listDate || stock.listYear}` : null, gpmPct, opmPct, ebitPct, npmPct, roePct, rocePct, roicPct, roaPct,
       de: Math.round(yrDe * 100) / 100, tolTnw: Math.round(((totalDebt + currLiab) / yrNw) * 100) / 100,
       intCov, dscr, netDebtEbitda: Math.round(((totalDebt - cashBank) / Math.max(1, ebitda)) * 100) / 100,
       currRatio, quickRatio, invDays, debDays, payDays, cccDays, faTurn, assetTurn,
@@ -749,7 +889,9 @@ function generateFullCompanyDossier(stock, consolMode) {
   const qtrNames = ["Q1 FY25", "Q2 FY25", "Q3 FY25", "Q4 FY25", "Q1 FY26", "Q2 FY26", "Q3 FY26", "Q4 FY26"];
   const qtrWeights = [0.23, 0.245, 0.26, 0.265];
   const qtrs = [];
+  const listQtrIdx = parseListingQuarterIndex(stock.listDate);
   for (let q = 0; q < 8; q++) {
+    const isQtrUnlisted = listQtrIdx >= 0 && q < listQtrIdx;
     const srcPl = q < 4 ? pl[8] : pl[9];
     const w = qtrWeights[q % 4] * (1 + (((h >> q) & 3) - 1.5) * 0.012);
     const qSales = Math.round(srcPl.netSales * w * 10) / 10;
@@ -762,7 +904,25 @@ function generateFullCompanyDossier(stock, consolMode) {
     const qTax = qPbt > 0 ? Math.round(qPbt * 0.252 * 10) / 10 : 0;
     const qPat = Math.round((qPbt - qTax) * 10) / 10;
     const qEps = Math.round((qPat / sharesCr) * 100) / 100;
-    qtrs.push({ name: qtrNames[q], sales: qSales, rawMat: Math.round(qSales * 0.44 * 10) / 10, empCost: Math.round(qSales * 0.16 * 10) / 10, opExp: Math.round((qSales - qEbitda) * 10) / 10, ebitda: qEbitda, opm: qOpm, dep: qDep, interest: qInt, otherInc: qOth, pbt: qPbt, tax: qTax, pat: qPat, npm: Math.round((qPat / qSales) * 1000) / 10, eps: qEps });
+    qtrs.push({
+      name: qtrNames[q],
+      isUnlisted: isQtrUnlisted,
+      unlistedNote: isQtrUnlisted ? `Unlisted / Pre-IPO period prior to NSE listing on ${stock.listDate || stock.listYear}` : null,
+      sales: isQtrUnlisted ? 0 : qSales,
+      rawMat: isQtrUnlisted ? 0 : Math.round(qSales * 0.44 * 10) / 10,
+      empCost: isQtrUnlisted ? 0 : Math.round(qSales * 0.16 * 10) / 10,
+      opExp: isQtrUnlisted ? 0 : Math.round((qSales - qEbitda) * 10) / 10,
+      ebitda: isQtrUnlisted ? 0 : qEbitda,
+      opm: isQtrUnlisted ? 0 : qOpm,
+      dep: isQtrUnlisted ? 0 : qDep,
+      interest: isQtrUnlisted ? 0 : qInt,
+      otherInc: isQtrUnlisted ? 0 : qOth,
+      pbt: isQtrUnlisted ? 0 : qPbt,
+      tax: isQtrUnlisted ? 0 : qTax,
+      pat: isQtrUnlisted ? 0 : qPat,
+      npm: isQtrUnlisted ? 0 : Math.round((qPat / qSales) * 1000) / 10,
+      eps: isQtrUnlisted ? 0 : qEps
+    });
   }
 
   return { pl, bs, cf, wc, tax, ratios, qtrs, sharesCr };
