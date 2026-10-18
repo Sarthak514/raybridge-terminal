@@ -613,7 +613,7 @@ initWorkstation = function() {
     pop.className = "hidden";
     pop.innerHTML = `
       <div class="win-titlebar !py-1 !px-2">
-        <span class="text-[10px] font-bold text-[#FF9900]">✓ STATUTORY DATA PROVENANCE &amp; PDF AUDIT</span>
+        <span class="text-[10px] font-bold text-[#FF9900]">[STATUTORY AUDIT &amp; PDF PROVENANCE]</span>
         <div class="flex items-center gap-1">
           <button id="btn-audit-pop-pin" class="win-btn !px-1.5 !py-0 text-[9px]" title="Pin/Unpin Audit Card (or press Alt+Click)">[PIN]</button>
           <button id="btn-audit-pop-close" class="win-btn !px-1.5 !py-0 text-[9px]">X</button>

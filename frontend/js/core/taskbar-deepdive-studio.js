@@ -1890,12 +1890,12 @@ function toggleExpandPriceChart() {
     leftCol.classList.remove("hidden");
     rightCol.classList.remove("lg:col-span-12");
     rightCol.classList.add("lg:col-span-8");
-    if (btn) btn.textContent = "[⛶ Expand Chart]";
+    if (btn) btn.textContent = "[EXPAND]";
   } else {
     leftCol.classList.add("hidden");
     rightCol.classList.remove("lg:col-span-8");
     rightCol.classList.add("lg:col-span-12");
-    if (btn) btn.textContent = "[🗗 Restore Split]";
+    if (btn) btn.textContent = "[RESTORE SPLIT]";
   }
   requestAnimationFrame(() => {
     if (window.APP_STATE && window.APP_STATE.charts && window.APP_STATE.charts.price) {

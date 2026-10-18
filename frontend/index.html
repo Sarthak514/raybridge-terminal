@@ -335,14 +335,14 @@
       <!-- CAPITALINE-STYLE ACTIVE FUNCTION & SUB-FUNCTION BAR + DEEP-DIVE CHART LAUNCHER -->
       <div class="flex items-center justify-between px-2 py-1 bg-[var(--win-header-bg)] border border-[var(--win-border-light)] text-[11px] flex-shrink-0 flex-wrap gap-1.5">
         <div class="flex items-center gap-1.5 flex-wrap">
-          <button class="win-btn !px-1.5 !py-0 text-[10px] font-bold" onclick="toggleLeftSidebar()" title="Toggle Left Functions Tree">☰ Functions</button>
+          <button class="win-btn !px-1.5 !py-0 text-[10px] font-bold" onclick="toggleLeftSidebar()" title="Toggle Left Functions Tree">[F-TREE] Functions</button>
           <span class="text-[#FF9900] font-bold" id="active-module-breadcrumb">[HOME] Market Performance &amp; Statistics</span>
           <span class="text-gray-500">|</span>
           <div id="active-subfunction-pills" class="flex items-center gap-1 overflow-x-auto whitespace-nowrap scrollbar-none py-0.5 max-w-[calc(100vw-540px)]"></div>
         </div>
         <div class="flex items-center gap-1 ml-auto">
           <button class="win-btn win-btn-primary !px-2 !py-0 text-[10px]" onclick="openDeepDiveChartStudio()">Deep-Dive Charting</button>
-          <button class="win-btn !px-1.5 !py-0 text-[10px]" onclick="toggleRightSidebar()" title="Toggle Right Stock Registry &amp; Filters Sidebar">Registry &amp; Filters ☷</button>
+          <button class="win-btn !px-1.5 !py-0 text-[10px]" onclick="toggleRightSidebar()" title="Toggle Right Stock Registry &amp; Filters Sidebar">Registry &amp; Filters [F6]</button>
         </div>
         <!-- Hidden legacy desk buttons for compatibility -->
         <div class="hidden">
@@ -722,7 +722,7 @@
                       <option value="BANDS">Overlay: High/Low Envelope</option>
                       <option value="PE">Overlay: Implied P/E Band</option>
                     </select>
-                    <button class="win-btn win-btn-primary !px-2 !py-0 text-[10px] font-bold" id="btn-expand-price-chart" onclick="toggleExpandPriceChart()" title="Toggle full-width technical chart">[⛶ Expand Chart]</button>
+                    <button class="win-btn win-btn-primary !px-2 !py-0 text-[10px] font-bold" id="btn-expand-price-chart" onclick="toggleExpandPriceChart()" title="Toggle full-width technical chart">[EXPAND]</button>
                   </div>
                 </div>
                 <div class="bevel-inset p-1.5">

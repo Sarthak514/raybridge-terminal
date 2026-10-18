@@ -333,7 +333,7 @@ function propagateStatutoryUnitLabelsAcrossDOM(stock, cacheEntry) {
 
   const calibEl = document.getElementById("hdr-calib-badge");
   if (calibEl) {
-    calibEl.innerHTML = `ON-DEMAND SYNCED ✓ | STATUTORY UNIT: <span class="text-[#FFD54F]">${tag.toUpperCase()}</span>`;
+    calibEl.innerHTML = `[ON-DEMAND SYNCED] | STATUTORY UNIT: <span class="text-[#FFD54F]">${tag.toUpperCase()}</span>`;
   }
 
   // 2. Render / Update the On-Demand Search-Fetched Latest Financials & Facts Banner right below #active-stock-banner

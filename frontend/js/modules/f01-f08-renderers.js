@@ -779,11 +779,11 @@ function renderExecSummaryTable(s, d) {
   const lines = [
     { label: "Net Sales / Operating Revenue", arr: d.pl.map(x => formatUnit(x.netSales)), cagr: calcCagr(d.pl[4].netSales, d.pl[9].netSales, 5), bold: true },
     { label: "Operating Profit (EBITDA / PBDIT)", arr: d.pl.map(x => formatUnit(x.ebitda)), cagr: calcCagr(d.pl[4].ebitda, d.pl[9].ebitda, 5), bold: true },
-    { label: "Operating Margin (OPM %)", arr: d.ratios.map(x => x.opmPct.toFixed(1) + "%"), cagr: "-" },
-    { label: "Profit After Tax (Reported PAT)", arr: d.pl.map(x => formatUnit(x.pat)), cagr: calcCagr(d.pl[4].pat, d.pl[9].pat, 5), bold: true },
+    { label: "Operating Margin (OPM %)", arr: d.pl.map((x, i) => x.isUnlisted ? "—" : d.ratios[i].opmPct.toFixed(1) + "%"), cagr: "-" },
+    { label: "Profit After Tax (Reported PAT)", arr: d.pl.map(x => x.isUnlisted ? "—" : formatUnit(x.pat)), cagr: d.pl[4]?.isUnlisted ? "N/A (<5Y List)" : calcCagr(d.pl[4].pat, d.pl[9].pat, 5), bold: true },
     { label: "Net Profit Margin (NPM %)", arr: d.ratios.map(x => x.npmPct.toFixed(1) + "%"), cagr: "-" },
     { label: "Diluted EPS / Cash EPS (₹)", arr: d.pl.map(x => `${x.eps.toFixed(1)} / ${x.ceps.toFixed(1)}`), cagr: calcCagr(d.pl[4].eps, d.pl[9].eps, 5) },
-    { label: "Shareholders' Net Worth", arr: d.bs.map(x => formatUnit(x.netWorth)), cagr: calcCagr(d.bs[4].netWorth, d.bs[9].netWorth, 5) },
+    { label: "Shareholders' Net Worth", arr: d.bs.map(x => x.isUnlisted ? "—" : formatUnit(x.netWorth)), cagr: d.bs[4]?.isUnlisted ? "N/A (<5Y List)" : calcCagr(d.bs[4].netWorth, d.bs[9].netWorth, 5) },
     { label: "Total Gross Borrowings / Debt", arr: d.bs.map(x => formatUnit(x.totalDebt)), cagr: "-" },
     { label: "Debt / Equity Ratio (x)", arr: d.ratios.map(x => x.de.toFixed(2) + "x"), cagr: "-" },
     { label: "Return on Net Worth (ROE %)", arr: d.ratios.map(x => x.roePct.toFixed(1) + "%"), cagr: "-", bold: true },
@@ -1095,6 +1095,9 @@ function renderFinancialsTab() {
       if (sp.sec) return `<tr class="section-row"><td colspan="13">${sp.sec}</td></tr>`;
       const trCls = sp.total ? "total-row" : (sp.bold ? "font-bold" : "");
       const cells = srcArr.map((yrObj, idx) => {
+        if (yrObj.isUnlisted) {
+          return `<td class="text-right text-gray-500 opacity-50 font-mono" title="${s.symbol} was unlisted prior to ${s.listDate || s.listYear} (NSE Listing)">—</td>`;
+        }
         const val = yrObj[sp.k];
         if (sp.raw) return `<td class="text-right">${val.toFixed(2)}</td>`;
         if (mode === "COMMON") {
@@ -1110,8 +1113,8 @@ function renderFinancialsTab() {
         }
         return `<td class="text-right">${formatUnit(val)}</td>`;
       }).join("");
-      const c3 = calcCagr(srcArr[6][sp.k], srcArr[9][sp.k], 3);
-      const c5 = calcCagr(srcArr[4][sp.k], srcArr[9][sp.k], 5);
+      const c3 = srcArr[6]?.isUnlisted ? "N/A (<3Y List)" : calcCagr(srcArr[6][sp.k], srcArr[9][sp.k], 3);
+      const c5 = srcArr[4]?.isUnlisted ? "N/A (<5Y List)" : calcCagr(srcArr[4][sp.k], srcArr[9][sp.k], 5);
       return `<tr class="${trCls}"><td>${sp.label}</td>${cells}<td class="text-right">${c3}</td><td class="text-right font-bold text-[#FF9900]">${c5}</td></tr>`;
     }).join("");
   }

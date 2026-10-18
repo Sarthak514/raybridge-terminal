@@ -1194,7 +1194,7 @@ async function triggerMultiApiSync() {
   }
 
   const vOb = getVerifiedOrderBook(s, s.sales);
-  if (lbl) lbl.textContent = "[API SYNC: VERIFIED ✓]";
+  if (lbl) lbl.textContent = "[API SYNC: VERIFIED]";
   const syncPill = document.getElementById("daily-sync-pill");
   if (syncPill) syncPill.textContent = `DAILY MULTI-API SYNC: ${getTodayFormattedDate()} (VERIFIED)`;
 

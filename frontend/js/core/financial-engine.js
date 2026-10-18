@@ -353,13 +353,19 @@ function classifySectorAndGroup(sym, name) {
 }
 
 function parseListingYear(dateStr) {
-  if (!dateStr) return 2015;
-  const parts = dateStr.split("-");
+  if (!dateStr) return 2010;
+  const parts = dateStr.trim().split("-");
   if (parts.length === 3) {
-    const yr = parseInt(parts[2], 10);
-    if (!isNaN(yr)) return yr;
+    let yr = parseInt(parts[2], 10);
+    if (!isNaN(yr)) {
+      if (yr < 50) yr += 2000;
+      else if (yr < 100) yr += 1900;
+      return yr;
+    }
   }
-  return 2015;
+  const m = dateStr.match(/\d{4}/);
+  if (m) return parseInt(m[0], 10);
+  return 2010;
 }
 
 function buildUniverseRegistry(rawRows) {
@@ -447,8 +453,12 @@ function buildUniverseRegistry(rawRows) {
     if (series === "BZ") fScore = Math.max(2, fScore - 3);
     const zScore = Math.round(Math.max(1.1, 2.85 + (roe / 12) - (de * 0.85) + ((h % 80) / 100)) * 100) / 100;
 
+    const firstReportingYear = listYear ? Math.max(1990, listYear - 1) : 2015;
+    const yearsAvailable = Math.max(1, 2026 - firstReportingYear + 1);
+    const isRecentListing = listYear >= 2018;
+
     list.push({
-      idx: i, symbol: sym, name, series, listDate, listYear, paidUp, mktLot, isin,
+      idx: i, symbol: sym, name, series, listDate, listYear, firstReportingYear, yearsAvailable, isRecentListing, paidUp, mktLot, isin,
       upstoxKey: "NSE_EQ|" + isin, faceValue: faceVal, sectorCode: cls.sectorCode,
       sectorName: cls.sectorName, group: cls.group, price, prevClose, chgAbs, chgPct,
       mcap, ev, sales, ebitda, pat, opm, npm, pe, pbv, evEbitda, roe, roce, de,
@@ -480,7 +490,11 @@ function generateFullCompanyDossier(stock, consolMode) {
   const tax = [];
   const ratios = [];
 
+  const firstStatutoryYear = stock.firstReportingYear || (stock.listYear ? Math.max(1990, stock.listYear - 1) : 2015);
+
   for (let y = 0; y < 10; y++) {
+    const yrNum = parseInt(years[y].replace("FY", "20"), 10);
+    const isUnlisted = yrNum < firstStatutoryYear;
     const backYrs = 9 - y;
     const cycWave = 1 + ((((h >> (y % 8)) & 15) - 7) * 0.014);
     const scaleFactor = Math.pow(1 + gRate, -backYrs) * cycWave * mult;
@@ -662,7 +676,7 @@ function generateFullCompanyDossier(stock, consolMode) {
 
     pl.push({
       year: years[y], grossSales: exactYearSales, excise, netSales: exactYearSales, otherOpInc, totalRev: exactYearSales,
-      exactPdfUrl, filingTitle: `Annual Report ${years[y]} (Official Statutory BSE Filing)`, isAudited: Boolean(aud),
+      exactPdfUrl, filingTitle: `Annual Report ${years[y]} (Official Statutory BSE Filing)`, isAudited: Boolean(aud), isUnlisted, unlistedNote: isUnlisted ? `Unlisted / Pre-IPO prior to ${stock.listDate || stock.listYear}` : null,
       rawMat, tradedGoods, invChangeProd, powerFuel, empCost, rdExp, sellDistExp, sgaExp,
       totalOpExp, ebitda, dep, ebit, interest, otherInc, excepItems, pbt,
       currTax, defTax, tax: taxTotal, effTaxRate, pat, minInt, adjPat,

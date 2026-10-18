@@ -63,6 +63,8 @@ function toggleSingleYearVisibility(yr) {
 }
 
 function buildYearSelectorBarHtml(barId) {
+  const s = APP_STATE.activeStock;
+  const listInfo = s ? `[LISTED: ${s.listDate || s.listYear} | STATUTORY HISTORY: ${s.yearsAvailable || 10}Y]` : "";
   const preset = APP_STATE.activeYearPreset || "ALL_10Y";
   const presets = [
     ["ALL_10Y", "All 10Y (FY17–26)"],
@@ -82,7 +84,7 @@ function buildYearSelectorBarHtml(barId) {
   return `
     <div id="${barId}" class="year-selector-bar no-print">
       <div class="flex items-center gap-1 flex-wrap">
-        <span class="font-bold text-[#FF9900]">📅 STICKY YEAR HORIZON SELECTOR:</span>
+        <span class="font-bold text-[#FF9900]">[YEAR HORIZON FILTER]:</span> <span class="text-[10px] text-[#00D2FF] font-mono">${listInfo}</span>
         ${presetBtns}
       </div>
       <div class="flex items-center gap-0.5 flex-wrap">
@@ -243,7 +245,7 @@ function evaluateSplcConcentrationCap(item, side, s) {
     const estClients = share >= 35 ? "1 Sovereign / Mega Counterparty" : "2–3 Anchor Counterparties";
     return {
       tier: "BREACH",
-      badgeText: `⚠️ CONC. CAP ALERT: ${estClients} (${share.toFixed(1)}% > 25% Cap)`,
+      badgeText: `[CONCENTRATION ALERT]: ${estClients} (${share.toFixed(1)}% > 25% Cap)`,
       badgeCls: "bg-red-950 text-[#FF3B30] border border-[#FF3B30]",
       clientCountEst: estClients,
       maxSingleSharePct: +(share * 0.82).toFixed(1),
@@ -257,7 +259,7 @@ function evaluateSplcConcentrationCap(item, side, s) {
     const estClients = `${8 + (s.hash % 12)} Institutional Counterparties`;
     return {
       tier: "WATCH",
-      badgeText: `⚡ MODERATE CONC: ${estClients} (Max Single ~${(share * 0.28).toFixed(1)}%)`,
+      badgeText: `[MODERATE CONCENTRATION]: ${estClients} (Max Single ~${(share * 0.28).toFixed(1)}%)`,
       badgeCls: "bg-amber-950 text-[#FFD54F] border border-[#FF9900]",
       clientCountEst: estClients,
       maxSingleSharePct: +(share * 0.28).toFixed(1),
@@ -268,7 +270,7 @@ function evaluateSplcConcentrationCap(item, side, s) {
   const estClients = `${45 + (s.hash % 120)}+ Granular Counterparties`;
   return {
     tier: "DISTRIBUTED",
-    badgeText: `🛡️ DISTRIBUTED CAP OK: ${estClients} (Max Single <2.0%)`,
+    badgeText: `[DISTRIBUTED CAP OK]: ${estClients} (Max Single <2.0%)`,
     badgeCls: "bg-green-950 text-[#00E676] border border-[#00E676]",
     clientCountEst: estClients,
     maxSingleSharePct: +(Math.min(1.9, share * 0.12)).toFixed(1),
@@ -297,7 +299,7 @@ function getSplcLiveDisclosureTriggers(s, d, model) {
       affectedNodeIdx: 0,
       revImpactPct: -+(topCust.share * 0.12).toFixed(2),
       opmImpactBps: -Math.round(topCust.share * 0.12 * 14.5),
-      propagationPath: `${topCust.name.slice(0, 26)} [Filing] ➔ ${s.symbol} (-${(topCust.share * 0.12).toFixed(2)}% Rev) ➔ ${topSup.name.slice(0, 24)} (-${(topCust.share * 0.12 * (topSup.share / 100)).toFixed(2)}% Order Pullback)`,
+      propagationPath: `${topCust.name.slice(0, 26)} [Filing] -> ${s.symbol} (-${(topCust.share * 0.12).toFixed(2)}% Rev) -> ${topSup.name.slice(0, 24)} (-${(topCust.share * 0.12 * (topSup.share / 100)).toFixed(2)}% Order Pullback)`,
       summary: `Live NSE Reg. 30 scraper detected capex phasing / project schedule revision in '${topCust.name}'. Automatically flagged ${s.symbol}'s #1 revenue vertical (${topCust.share.toFixed(1)}% Rev share) and propagated raw-material order slowdown to upstream supplier '${topSup.name}'.`
     },
     {
@@ -313,7 +315,7 @@ function getSplcLiveDisclosureTriggers(s, d, model) {
       affectedNodeIdx: 0,
       revImpactPct: -0.45,
       opmImpactBps: -Math.round((topSup.share / 100) * 8.0 * 0.32 * 100),
-      propagationPath: `${topSup.name.slice(0, 26)} [Reg. 30 Maintenance] ➔ ${s.symbol} (+₹${formatUnit(topSup.spend * 0.08 * 0.32)} COGS) ➔ ${secondCust.name.slice(0, 24)} (PVC Price Reset in Q+1)`,
+      propagationPath: `${topSup.name.slice(0, 26)} [Reg. 30 Maintenance] -> ${s.symbol} (+₹${formatUnit(topSup.spend * 0.08 * 0.32)} COGS) -> ${secondCust.name.slice(0, 24)} (PVC Price Reset in Q+1)`,
       summary: `Upstream supplier '${topSup.name}' (${topSup.share.toFixed(1)}% COGS share) flagged for scheduled furnace/plant maintenance; unhedged spot replacement raises near-term COGS before quarterly PVC escalation clause resets.`
     },
     {
@@ -329,7 +331,7 @@ function getSplcLiveDisclosureTriggers(s, d, model) {
       affectedNodeIdx: 1,
       revImpactPct: +((secondCust.share * 0.18)).toFixed(2),
       opmImpactBps: +Math.round(secondCust.share * 0.18 * 12.0),
-      propagationPath: `${secondCust.name.slice(0, 26)} [LOA Award] ➔ ${s.symbol} (+${(secondCust.share * 0.18).toFixed(2)}% Rev) ➔ Upstream Tier-1 Vendors (+${(secondCust.share * 0.14).toFixed(2)}% BOM Procurement)`,
+      propagationPath: `${secondCust.name.slice(0, 26)} [LOA Award] -> ${s.symbol} (+${(secondCust.share * 0.18).toFixed(2)}% Rev) -> Upstream Tier-1 Vendors (+${(secondCust.share * 0.14).toFixed(2)}% BOM Procurement)`,
       summary: `Downstream buyer vertical '${secondCust.name}' (${secondCust.share.toFixed(1)}% Rev share) announced multi-year capacity expansion, triggering immediate positive demand spillover across ${s.symbol} and its upstream BOM suppliers.`
     }
   ];
@@ -393,7 +395,7 @@ renderSplcTab = function() {
     const totCls = totalLiveOpmBps >= 0 ? "num-pos" : "num-neg";
     cogsBar.innerHTML = `
       <div class="win-subbar flex-wrap gap-1">
-        <span>⚡ SPLC LIVE ARCHITECTURAL ENGINE: (1) COMMODITY-TO-COGS DELTA LINKAGE | (2) NSE REG. 30 DISCLOSURE TRIGGER | (3) CONCENTRATION CAPS</span>
+        <span>[SPLC ARCHITECTURAL ENGINE]: (1) COMMODITY-TO-COGS DELTA LINKAGE | (2) NSE REG. 30 DISCLOSURE TRIGGER | (3) CONCENTRATION CAPS</span>
         <div class="flex items-center gap-1.5 text-[10px]">
           <span>Custom Commodity Stress Δ (%):</span>
           <input type="number" id="inp-splc-cmdty-stress" value="${curStressVal}" step="2" class="win-input w-16 text-right font-bold text-[#FF9900]" onchange="renderSplcTab()" />
@@ -510,7 +512,7 @@ renderSplcTab = function() {
           </div>
           <div class="flex flex-wrap items-center justify-between gap-1 mt-1 pt-0.5 border-t border-gray-800">
             <span class="splc-conc-cap-badge ${cc.badgeCls}" title="${cc.note}">${cc.badgeText}</span>
-            ${isAlerted ? `<span class="px-1 bg-red-900 text-white text-[8.5px] font-bold">⚡ NSE REG. 30 TRIGGER</span>` : `<span class="text-[9px] text-[#8B949E]">${cust.terms}</span>`}
+            ${isAlerted ? `<span class="px-1 bg-red-900 text-white text-[8.5px] font-bold">[NSE REG. 30 DISCLOSURE]</span>` : `<span class="text-[9px] text-[#8B949E]">${cust.terms}</span>`}
           </div>
         </div>
       `;
