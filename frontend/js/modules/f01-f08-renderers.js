@@ -72,6 +72,7 @@ const APP_STATE = {
   ipoFilter: "ALL",
   ipoSelectedIdx: 0
 };
+window.APP_STATE = APP_STATE;
 
 function showToast(title, msg) {
   const el = document.getElementById("win-toast");
