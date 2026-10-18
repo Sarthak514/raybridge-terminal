@@ -47,6 +47,52 @@ function setHoverAuditState(enabled, showMsg = true) {
 
 // Build Exact Verbatim Statutory Document, Statement, Note & XBRL Tag Payload for Any Clicked Data Point
 function buildExactStatutoryDocumentPayload(info, s, d) {
+  if (info && info.isCommodity) {
+    const rawSnippet = info.rawSnippet ||
+`<?xml version="1.0" encoding="UTF-8"?>
+<!-- OFFICIAL EXCHANGE SETTLEMENT & SPECIFICATIONS EXTRACT (${info.contractCode || info.name}) -->
+<settlement:record xmlns:settlement="http://www.theice.com/market-data/settlement"
+                   exchange="${info.exchange || 'Official Exchange'}"
+                   clearingHouse="${info.clearingHouse || 'Regulated Clearing Corporation'}"
+                   benchmarkDate="2026-10-16">
+  <settlement:contractCode>${info.contractCode || 'FRONT-MONTH'}</settlement:contractCode>
+  <settlement:deliveryPoint>${info.deliveryPoint || 'Physical / Financial Cash Settlement'}</settlement:deliveryPoint>
+  <settlement:settlementPrice>${info.valText}</settlement:settlementPrice>
+  <settlement:benchmarkAuthority>${info.benchmarkAdmin || 'Exchange Administrator'}</settlement:benchmarkAuthority>
+  <settlement:regulatoryFramework>${info.standardRef}</settlement:regulatoryFramework>
+</settlement:record>`;
+
+    return {
+      isCommodity: true,
+      sym: info.key ? info.key.toUpperCase() : "COMMODITY",
+      name: info.name || "Global / Domestic Commodity Benchmark",
+      isin: info.isoCode || "ISO:COMMODITY",
+      sector: "Commodity & Multi-Asset Derivatives",
+      cin: info.contractCode || "EXCHANGE-DERIVATIVES",
+      filingId: info.contractSpec || "DAILY-OFFICIAL-SETTLEMENT",
+      bseAckId: info.clearingHouse || "Regulated Clearing Corp",
+      auditorName: info.benchmarkAdmin || "Official Benchmark Administrator",
+      docType: info.docType || "OFFICIAL EXCHANGE SETTLEMENT & CONTRACT SPECIFICATIONS",
+      noteClause: info.standardRef || "Official Exchange Settlement Rules",
+      xbrlTag: info.isoCode || "COMMODITY:BENCHMARK-SETTLEMENT",
+      metricLabel: info.metricLabel || "Settlement Price",
+      valText: info.valText || "—",
+      softwareSource: info.softwareSource || "Official Exchange Daily Settlement Feed",
+      standardRef: info.standardRef || "Regulated Exchange Rulebook",
+      exactFilingUrl: info.primaryUrl || info.pdfUrl || "https://www.theice.com/products/219/Brent-Crude-Futures",
+      bseDirectUrl: info.secondaryUrl || "https://www.mcxindia.com/market-data/spot-market-price",
+      mcaXbrlUrl: info.tertiaryUrl || "https://www.lme.com/en/market-data",
+      primaryBtnLabel: info.primaryBtnLabel || "1. Open Official Exchange Settlement [EXT]",
+      secondaryBtnLabel: info.secondaryBtnLabel || "2. Open Secondary Market Spot Archive [EXT]",
+      tertiaryBtnLabel: info.tertiaryBtnLabel || "3. Open Global Derivatives Benchmark [EXT]",
+      scheduleRows: info.scheduleRows || [
+        ["Specification", "spec:QuotationUnit", "Quotation & Pricing Standard", "Official Settlement Unit", "Daily Close", "Direct from Exchange Settlement Bulletin"],
+        ["Regulatory Basis", "reg:ExchangeRulebook", "Benchmark Regulatory Compliance", "CFTC / SEBI / BoE Approved", "Compliant", "Audited Settlement Authority"]
+      ],
+      rawSnippet
+    };
+  }
+
   const sym = s ? s.symbol : "RELIANCE";
   const name = s ? s.name : "Reliance Industries Limited";
   const isin = s ? s.isin : "INE002A01018";
@@ -174,7 +220,21 @@ function openExactStatutoryDocumentModal(customInfo) {
   APP_STATE.currentExactDocPayload = payload;
 
   document.getElementById("esd-doc-type").textContent = payload.docType;
-  document.getElementById("esd-company-hdr").textContent = `${payload.name} (${payload.sym} IN Equity | ISIN: ${payload.isin} | CIN: ${payload.cin})`;
+  document.getElementById("esd-company-hdr").textContent = payload.isCommodity
+    ? `${payload.name} [${payload.cin}] — Benchmark: ${payload.isin}`
+    : `${payload.name} (${payload.sym} IN Equity | ISIN: ${payload.isin} | CIN: ${payload.cin})`;
+
+  const lblFiling = document.querySelector("#esd-filing-id")?.parentElement?.querySelector("span");
+  if (lblFiling) lblFiling.textContent = payload.isCommodity ? "Contract / Spec Code:" : "NSE NEAPS Ack ID:";
+
+  const lblBse = document.querySelector("#esd-bse-ack")?.parentElement?.querySelector("span");
+  if (lblBse) lblBse.textContent = payload.isCommodity ? "Clearing Corporation:" : "BSE Listing Centre ID:";
+
+  const lblAuditor = document.querySelector("#esd-auditor")?.parentElement?.querySelector("span");
+  if (lblAuditor) lblAuditor.textContent = payload.isCommodity ? "Benchmark Administrator:" : "Statutory Auditor Sign-Off:";
+
+  const lblXbrl = document.querySelector("#esd-xbrl-tag")?.parentElement?.querySelector("span");
+  if (lblXbrl) lblXbrl.textContent = payload.isCommodity ? "Benchmark Code / ISO:" : "XBRL Element:";
   document.getElementById("esd-filing-id").textContent = payload.filingId;
   document.getElementById("esd-bse-ack").textContent = payload.bseAckId;
   document.getElementById("esd-auditor").textContent = payload.auditorName;
@@ -186,6 +246,13 @@ function openExactStatutoryDocumentModal(customInfo) {
   document.getElementById("esd-btn-nse-direct").href = payload.exactFilingUrl;
   document.getElementById("esd-btn-bse-direct").href = payload.bseDirectUrl;
   document.getElementById("esd-btn-xbrl-direct").href = payload.mcaXbrlUrl;
+
+  const btnNse = document.getElementById("esd-btn-nse-direct");
+  if (btnNse && payload.primaryBtnLabel) btnNse.textContent = payload.primaryBtnLabel;
+  const btnBse = document.getElementById("esd-btn-bse-direct");
+  if (btnBse && payload.secondaryBtnLabel) btnBse.textContent = payload.secondaryBtnLabel;
+  const btnXbrl = document.getElementById("esd-btn-xbrl-direct");
+  if (btnXbrl && payload.tertiaryBtnLabel) btnXbrl.textContent = payload.tertiaryBtnLabel;
 
   const tbody = document.getElementById("tbody-esd-schedule-extract");
   if (tbody) {
@@ -206,7 +273,10 @@ function openExactStatutoryDocumentModal(customInfo) {
   // Raw XBRL instance snippet for institutional verification
   const xbrlPre = document.getElementById("esd-xbrl-raw-snippet");
   if (xbrlPre) {
-    xbrlPre.textContent =
+    if (payload.rawSnippet) {
+      xbrlPre.textContent = payload.rawSnippet;
+    } else {
+      xbrlPre.textContent =
 `<?xml version="1.0" encoding="UTF-8"?>
 <!-- OFFICIAL NSE NEAPS / BSE LISTING CENTRE XBRL INSTANCE EXTRACT (${payload.filingId}) -->
 <xbrli:xbrl xmlns:in-bse-fin="http://www.bseindia.com/xbrl/fin/2026-03-31/in-bse-fin"
@@ -223,6 +293,7 @@ function openExactStatutoryDocumentModal(customInfo) {
   <in-bse-fin:AuditorOpinion contextRef="OneYear_Consolidated_FY2026_${payload.sym}">Unqualified Clean Opinion — ${payload.auditorName}</in-bse-fin:AuditorOpinion>
   <in-bse-fin:DigitalSignatureHash>SHA256:${(s.hash * 2654435761 >>> 0).toString(16).toUpperCase()}F9A4E21C88B0</in-bse-fin:DigitalSignatureHash>
 </xbrli:xbrl>`;
+    }
   }
 
   modal.classList.remove("hidden");

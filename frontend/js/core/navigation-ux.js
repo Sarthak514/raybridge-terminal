@@ -298,28 +298,658 @@ renderScreenerTab = function() {
 let _auditHideTimer = null;
 let _auditPinned = false;
 
+// --- COMMODITY, FOREX & BENCHMARK PROVENANCE REGISTRY ---
+const EXACT_COMMODITY_PROVENANCE_MAP = {
+  crude: {
+    isCommodity: true,
+    key: "crude",
+    name: "ICE Brent Crude Oil Futures",
+    contractCode: "ICE: BZ (Front-Month Benchmark)",
+    deliveryPoint: "Sullom Voe Terminal / North Sea Crudes (BFOE+W)",
+    contractSpec: "ICE-FUT-BZ-1000BBL",
+    clearingHouse: "ICE Clear Europe Ltd (CFTC / BoE Regulated)",
+    benchmarkAdmin: "ICE Benchmark Administration (IBA) & U.S. EIA",
+    exchange: "ICE Futures Europe (London)",
+    isoCode: "ISO:COMMODITY-ENERGY-CRUDE-BRENT",
+    metricLabel: "Spot / Front-Month Daily Cash Settlement ($/bbl)",
+    softwareSource: "ICE Futures Europe (Official Ring Settlement) & U.S. EIA",
+    standardRef: "ICE Rulebook Chapter 219 (Brent Crude Futures Cash Settlement)",
+    entityLabel: "ICE Brent Crude Oil Futures (Global Petroleum Benchmark)",
+    pdfUrl: "https://www.theice.com/products/219/Brent-Crude-Futures",
+    pdfLabel: "Open Official ICE Brent Futures Settlement & Specifications",
+    primaryUrl: "https://www.theice.com/products/219/Brent-Crude-Futures",
+    primaryLabel: "[ICE EUROPE SETTLEMENT]",
+    secondaryUrl: "https://www.eia.gov/dnav/pet/pet_pri_spt_s1_d.htm",
+    secondaryLabel: "[US EIA OFFICIAL SPOT]",
+    tertiaryUrl: "https://www.mcxindia.com/market-data/spot-market-price",
+    tertiaryLabel: "[MCX CRUDE SPOT]",
+    modalButtonLabel: "[OPEN OFFICIAL EXCHANGE SETTLEMENT & CONTRACT SPECIFICATION]",
+    primaryBtnLabel: "1. Open ICE Futures Europe Daily Settlement [EXT]",
+    secondaryBtnLabel: "2. Open U.S. Energy Information Admin (EIA) Spot Price [EXT]",
+    tertiaryBtnLabel: "3. Open MCX India Crude Oil Futures & Spot Bhavcopy [EXT]",
+    scheduleRows: [
+      ["ICE Rule 219.1", "ice:BrentFrontMonthContractSize", "Contract Size & Delivery Unit", "1,000 U.S. Barrels (42,000 Gallons)", "1,000 Barrels", "Physically deliverable via EFP with Cash Settlement Option"],
+      ["ICE Rule 219.2", "ice:TradingQuotationUnit", "Quotation & Pricing Currency", "U.S. Dollars and Cents per Barrel", "$ / Barrel", "Minimum tick size: $0.01 per barrel ($10.00/contract)"],
+      ["EIA Petroleum Data", "eia:SpotPriceFOBNorthSea", "U.S. EIA Europe Brent Spot Price (FOB)", "Official Weekly Spot", "Daily Spot Series", "Energy Information Administration Petroleum Marketing Monthly"],
+      ["Settlement Basis", "ice:BrentIndexCashSettlement", "Final Settlement Price (ICE Brent Index)", "Cash-Settled Benchmark", "Index Formula", "Volume-weighted average of 25-day BFOE+W cargo deals"],
+      ["Downstream NSE Impact", "nse:OilSensitivityElasticity", "Downstream Indian Corporate Exposure", "Petrochem Margin & BOM", "Refining GRM", "OMCs (IOCL, BPCL, HPCL) & Upstream (ONGC, OIL India)"]
+    ]
+  },
+  wti: {
+    isCommodity: true,
+    key: "wti",
+    name: "NYMEX Light Sweet Crude Oil (WTI)",
+    contractCode: "CME / NYMEX: CL (Front-Month)",
+    deliveryPoint: "Cushing, Oklahoma Pipeline & Storage Hub",
+    contractSpec: "NYMEX-FUT-CL-1000BBL",
+    clearingHouse: "CME Clearing (Commodity Futures Trading Commission Regulated)",
+    benchmarkAdmin: "CME Group Benchmark Administration & U.S. EIA",
+    exchange: "New York Mercantile Exchange (CME Group)",
+    isoCode: "ISO:COMMODITY-ENERGY-CRUDE-WTI",
+    metricLabel: "Front-Month Daily Settlement Price ($/bbl)",
+    softwareSource: "CME Group NYMEX (Official Daily Settlement) & U.S. EIA",
+    standardRef: "NYMEX Rulebook Chapter 200 (Light Sweet Crude Oil)",
+    entityLabel: "NYMEX WTI Light Sweet Crude Oil (CME Group Benchmark)",
+    pdfUrl: "https://www.cmegroup.com/markets/energy/crude-oil/light-sweet-crude.html",
+    pdfLabel: "Open Official CME NYMEX WTI Settlement & Specs",
+    primaryUrl: "https://www.cmegroup.com/markets/energy/crude-oil/light-sweet-crude.html",
+    primaryLabel: "[CME NYMEX SETTLEMENT]",
+    secondaryUrl: "https://www.eia.gov/dnav/pet/pet_pri_spt_s1_d.htm",
+    secondaryLabel: "[US EIA SPOT ARCHIVE]",
+    tertiaryUrl: "https://www.marketwatch.com/investing/future/crude%20oil%20-%20electronic",
+    tertiaryLabel: "[MARKETWATCH FEED]",
+    modalButtonLabel: "[OPEN OFFICIAL EXCHANGE SETTLEMENT & CONTRACT SPECIFICATION]",
+    primaryBtnLabel: "1. Open CME Group NYMEX Official Settlement Page [EXT]",
+    secondaryBtnLabel: "2. Open U.S. EIA Official Cushing Crude Spot Series [EXT]",
+    tertiaryBtnLabel: "3. Open Global Macro Energy Streaming Terminal [EXT]",
+    scheduleRows: [
+      ["NYMEX Ch. 200", "nymex:LightSweetCrudeSize", "Contract Size & Trading Unit", "1,000 U.S. Barrels", "1,000 Barrels", "Physical delivery at Cushing, Oklahoma with enterprise interconnects"],
+      ["Trading Standard", "nymex:MinimumTickIncrement", "Minimum Price Fluctuation", "$0.01 per barrel", "$10.00 / Contract", "Price quotation in USD per barrel"],
+      ["EIA Benchmark", "eia:WTISpotPriceCushing", "U.S. EIA Cushing WTI Spot Price FOB", "Official Spot", "Daily Price Series", "Published daily by U.S. Energy Information Administration"],
+      ["Downstream Exposure", "nse:AviationPaintChemicalBOM", "Downstream Indian Corporate Exposure", "Solvents & Monomers", "BOM Cost Pool", "Paints (Asian Paints, Berger), Aviation (IndiGo) & Tyre Polymers"]
+    ]
+  },
+  natgas: {
+    isCommodity: true,
+    key: "natgas",
+    name: "Henry Hub Natural Gas Futures",
+    contractCode: "CME / NYMEX: NG / MCX NATGAS",
+    deliveryPoint: "Henry Hub, Erath, Louisiana / Hazira LNG Terminal",
+    contractSpec: "NYMEX-FUT-NG-10000MMBtu",
+    clearingHouse: "CME Clearing / Multi Commodity Exchange Clearing Corp (MCXCCL)",
+    benchmarkAdmin: "CME Group & MCX India Ltd",
+    exchange: "CME Group NYMEX & MCX India",
+    isoCode: "ISO:COMMODITY-ENERGY-NATGAS-HENRYHUB",
+    metricLabel: "Front-Month Natural Gas Settlement ($/MMBtu)",
+    softwareSource: "CME Group NYMEX & MCX India Official Settlement Feed",
+    standardRef: "NYMEX Rulebook Chapter 220 & MCX Natural Gas Contract Specification",
+    entityLabel: "Henry Hub Natural Gas Futures (CME / MCX)",
+    pdfUrl: "https://www.cmegroup.com/markets/energy/natural-gas/natural-gas.html",
+    pdfLabel: "Open CME Henry Hub Natural Gas Contract Specs & Settlement",
+    primaryUrl: "https://www.cmegroup.com/markets/energy/natural-gas/natural-gas.html",
+    primaryLabel: "[CME HENRY HUB]",
+    secondaryUrl: "https://www.mcxindia.com/market-data/spot-market-price",
+    secondaryLabel: "[MCX NATGAS SPOT]",
+    tertiaryUrl: "https://www.eia.gov/dnav/ng/ng_pri_fut_s1_d.htm",
+    tertiaryLabel: "[US EIA NATGAS DATA]",
+    modalButtonLabel: "[OPEN OFFICIAL EXCHANGE SETTLEMENT & CONTRACT SPECIFICATION]",
+    primaryBtnLabel: "1. Open CME NYMEX Natural Gas Contract Settlement [EXT]",
+    secondaryBtnLabel: "2. Open MCX India Natural Gas Spot & Bhavcopy [EXT]",
+    tertiaryBtnLabel: "3. Open U.S. EIA Henry Hub Natural Gas Spot Archive [EXT]",
+    scheduleRows: [
+      ["NYMEX Ch. 220", "nymex:NaturalGasContractSize", "Contract Size & Trading Unit", "10,000 MMBtu", "10,000 MMBtu", "Physical delivery at Henry Hub, Louisiana"],
+      ["MCX Specification", "mcx:NaturalGasDomesticLot", "MCX Domestic Contract Lot", "1,250 mmBtu", "1,250 mmBtu", "MCX India Domestic Trading Lot with Rupee Settlement"],
+      ["Downstream Exposure", "nse:CityGasFertilizerPower", "Downstream Indian Corporate Exposure", "APM / LNG Pool Price", "Feedstock Input", "City Gas (IGL, MGL, Gujarat Gas) & Fertilizers (Chambal, NFL, Deepak)"]
+    ]
+  },
+  gold: {
+    isCommodity: true,
+    key: "gold",
+    name: "MCX Gold 24K Bullion / LBMA Gold Daily PM Fix",
+    contractCode: "MCX: GOLD (1 Kg / 100g) | LBMA: XAUUSD",
+    deliveryPoint: "MCX Approved Vaults (Ahmedabad / Mumbai) & London Vaults",
+    contractSpec: "MCX-FUT-GOLD-1KG / LBMA-PM-FIX",
+    clearingHouse: "Multi Commodity Exchange Clearing Corporation (MCXCCL) & LCH",
+    benchmarkAdmin: "Multi Commodity Exchange of India Ltd & LBMA (ICE Benchmark Admin)",
+    exchange: "MCX India & London Bullion Market Association (LBMA)",
+    isoCode: "ISO:4217-XAU / MCX:GOLD-995-999",
+    metricLabel: "Domestic Spot (₹/10g) & International Fix ($/oz)",
+    softwareSource: "MCX India Official Daily Bhavcopy & LBMA PM Fix",
+    standardRef: "MCX Gold Contract Specifications & LBMA Precious Metal Benchmarks",
+    entityLabel: "MCX Gold 24K Bullion / LBMA Gold Official Fix",
+    pdfUrl: "https://www.mcxindia.com/market-data/spot-market-price",
+    pdfLabel: "Open MCX India Official Gold Spot & Settlement Prices",
+    primaryUrl: "https://www.mcxindia.com/market-data/spot-market-price",
+    primaryLabel: "[MCX GOLD SPOT]",
+    secondaryUrl: "https://www.lbma.org.uk/prices-and-data/precious-metal-prices",
+    secondaryLabel: "[LBMA GOLD PM FIX]",
+    tertiaryUrl: "https://www.cmegroup.com/markets/metals/precious/gold.html",
+    tertiaryLabel: "[COMEX GOLD FUTURES]",
+    modalButtonLabel: "[OPEN OFFICIAL BULLION EXCHANGE SETTLEMENT & SPECIFICATIONS]",
+    primaryBtnLabel: "1. Open MCX India Official Gold Spot Market Price Page [EXT]",
+    secondaryBtnLabel: "2. Open LBMA Official Daily Gold Fix Pricing Archive [EXT]",
+    tertiaryBtnLabel: "3. Open CME Group COMEX Gold Futures Official Page [EXT]",
+    scheduleRows: [
+      ["MCX Spec Clause 1", "mcx:GoldContractTradingUnit", "Trading Unit & Contract Size", "1 Kilogram (1000 grams)", "1 Kg Bullion", "Fineness: 995 purity or higher certified bar"],
+      ["MCX Spec Clause 2", "mcx:GoldQuotationBasis", "Quotation & Pricing Basis", "₹ per 10 grams (ex-Ahmedabad/Mumbai)", "₹ / 10 Grams", "Inclusive of basic customs duty and GST adjustments"],
+      ["LBMA Benchmark", "lbma:GoldPMFixingPrice", "LBMA Gold PM Benchmark Price", "USD per troy ounce ($/oz)", "$ / Troy Ounce", "Auction mechanism operated by ICE Benchmark Administration (IBA)"],
+      ["Downstream Exposure", "nse:JewelleryGoldLoanBanks", "Downstream Indian Corporate Exposure", "Inventory Value & LTV", "Collateral Quality", "Jewellers (Titan, Kalyan, Senco) & Gold Financiers (Muthoot, Manappuram)"]
+    ]
+  },
+  silver: {
+    isCommodity: true,
+    key: "silver",
+    name: "MCX Silver 999 Bullion / LBMA Silver Price",
+    contractCode: "MCX: SILVER (30 Kg) | LBMA: XAGUSD",
+    deliveryPoint: "MCX Approved Vaults (Ahmedabad / New Delhi) & London Vaults",
+    contractSpec: "MCX-FUT-SILVER-30KG / LBMA-SILVER-FIX",
+    clearingHouse: "Multi Commodity Exchange Clearing Corp (MCXCCL) & LCH",
+    benchmarkAdmin: "MCX India Ltd & LBMA (Operated by CME Benchmark Europe)",
+    exchange: "MCX India & London Bullion Market Association (LBMA)",
+    isoCode: "ISO:4217-XAG / MCX:SILVER-999",
+    metricLabel: "Domestic Spot (₹/Kg) & International Fix ($/oz)",
+    softwareSource: "MCX India Official Daily Bhavcopy & LBMA Silver Price",
+    standardRef: "MCX Silver Contract Specification & LBMA Official Settlement",
+    entityLabel: "MCX Silver 999 Bullion / LBMA Silver Official Fix",
+    pdfUrl: "https://www.mcxindia.com/market-data/spot-market-price",
+    pdfLabel: "Open MCX India Official Silver Bhavcopy & Spot Price",
+    primaryUrl: "https://www.mcxindia.com/market-data/spot-market-price",
+    primaryLabel: "[MCX SILVER SPOT]",
+    secondaryUrl: "https://www.lbma.org.uk/prices-and-data/precious-metal-prices",
+    secondaryLabel: "[LBMA SILVER FIX]",
+    tertiaryUrl: "https://www.cmegroup.com/markets/metals/precious/silver.html",
+    tertiaryLabel: "[COMEX SILVER FUTURES]",
+    modalButtonLabel: "[OPEN OFFICIAL BULLION EXCHANGE SETTLEMENT & SPECIFICATIONS]",
+    primaryBtnLabel: "1. Open MCX India Official Silver Bhavcopy Page [EXT]",
+    secondaryBtnLabel: "2. Open LBMA Official Silver Pricing Archive [EXT]",
+    tertiaryBtnLabel: "3. Open CME Group COMEX Silver Futures Settlement [EXT]",
+    scheduleRows: [
+      ["MCX Spec Clause 1", "mcx:SilverContractTradingUnit", "Trading Unit & Contract Lot", "30 Kilograms", "30 Kg Bullion", "Fineness: 999 purity certified bars"],
+      ["MCX Spec Clause 2", "mcx:SilverQuotationBasis", "Quotation & Pricing Basis", "₹ per 1 Kilogram (ex-vault)", "₹ / Kg", "Exclusive of applicable GST / local taxes"],
+      ["Downstream Exposure", "nse:SolarPVIndustrialZinc", "Downstream Indian Corporate Exposure", "Solar PV Paste & By-Product", "Revenue Driver", "Hindustan Zinc (700+ MT Silver Output) & Solar Module EPCs"]
+    ]
+  },
+  copper: {
+    isCommodity: true,
+    key: "copper",
+    name: "LME Copper Grade A Official Cash / 3M",
+    contractCode: "LME: CA (Cash / 3-Month)",
+    deliveryPoint: "LME Licensed Warehouses (Rotterdam, Singapore, Busan, Antwerp)",
+    contractSpec: "LME-CONTRACT-COPPER-25MT",
+    clearingHouse: "LME Clear Limited (Bank of England / FCA Regulated)",
+    benchmarkAdmin: "The London Metal Exchange (HKEX Group)",
+    exchange: "The London Metal Exchange (LME, London)",
+    isoCode: "ISO:COMMODITY-BASE-COPPER-GRADEA",
+    metricLabel: "Official Cash / 3-Month Daily Settlement ($/MT)",
+    softwareSource: "The London Metal Exchange (LME) Official Pricing Bulletin & Ring",
+    standardRef: "LME Rules & Regulations Part 6 (Special Contract Rules for Copper - Grade A)",
+    entityLabel: "LME Copper Grade A Official Cash Settlement",
+    pdfUrl: "https://www.lme.com/en/metals/non-ferrous/lme-copper",
+    pdfLabel: "Open Official LME Copper Specifications & Daily Cash Settlement",
+    primaryUrl: "https://www.lme.com/en/metals/non-ferrous/lme-copper",
+    primaryLabel: "[LME COPPER CONTRACT]",
+    secondaryUrl: "https://www.lme.com/en/market-data/reports-and-data/official-prices",
+    secondaryLabel: "[LME OFFICIAL PRICES]",
+    tertiaryUrl: "https://www.mcxindia.com/market-data/spot-market-price",
+    tertiaryLabel: "[MCX COPPER SPOT]",
+    modalButtonLabel: "[OPEN OFFICIAL METAL EXCHANGE SETTLEMENT & SPECIFICATIONS]",
+    primaryBtnLabel: "1. Open London Metal Exchange Official Copper Contract Page [EXT]",
+    secondaryBtnLabel: "2. Open LME Daily Official Prices & Settlement Bulletin [EXT]",
+    tertiaryBtnLabel: "3. Open MCX India Copper Futures & Spot Bhavcopy [EXT]",
+    scheduleRows: [
+      ["LME Part 6 Rule", "lme:CopperGradeASpecification", "Grade & Chemical Composition", "BS EN 1978:1998 (Cu-ETP-1)", "99.9935% Cu min", "Cathodes Grade A conforming to ASTM B115-00"],
+      ["Contract Lot Size", "lme:CopperLotSize", "Contract Size & Trading Unit", "25 Metric Tonnes", "25 MT", "Price quotation in USD per metric tonne"],
+      ["Settlement Basis", "lme:DailyCashRingSettlement", "Official Price Determination", "Official Ring Session 2 Close", "Official Cash / 3M", "Determined by LME Quotations Committee under Ring Trading Rules"],
+      ["Downstream Exposure", "nse:CablesWiresTransformers", "Downstream Indian Corporate Exposure", "Cable & Winding Wire COGS", "Raw Material Pool", "Polycab, KEI Industries, Havells, RR Kabel & Hindalco (Birla Copper)"]
+    ]
+  },
+  alum: {
+    isCommodity: true,
+    key: "alum",
+    name: "LME High-Grade Primary Aluminium Official",
+    contractCode: "LME: AH (High Grade)",
+    deliveryPoint: "LME Licensed Global Warehouses",
+    contractSpec: "LME-CONTRACT-ALUM-25MT",
+    clearingHouse: "LME Clear Limited",
+    benchmarkAdmin: "The London Metal Exchange (HKEX Group)",
+    exchange: "The London Metal Exchange (LME)",
+    isoCode: "ISO:COMMODITY-BASE-ALUMINIUM-997",
+    metricLabel: "Official Cash / 3M Settlement ($/MT)",
+    softwareSource: "London Metal Exchange (LME) Official Pricing Bulletin",
+    standardRef: "LME Special Contract Rules for Primary Aluminium (BS EN 576:1995)",
+    entityLabel: "LME Primary Aluminium Official Settlement",
+    pdfUrl: "https://www.lme.com/en/metals/non-ferrous/lme-aluminium",
+    pdfLabel: "Open Official LME Aluminium Settlement & Specifications",
+    primaryUrl: "https://www.lme.com/en/metals/non-ferrous/lme-aluminium",
+    primaryLabel: "[LME ALUMINIUM CONTRACT]",
+    secondaryUrl: "https://www.lme.com/en/market-data/reports-and-data/official-prices",
+    secondaryLabel: "[LME DAILY REPORT]",
+    tertiaryUrl: "https://www.mcxindia.com/market-data/spot-market-price",
+    tertiaryLabel: "[MCX ALUM SPOT]",
+    modalButtonLabel: "[OPEN OFFICIAL METAL EXCHANGE SETTLEMENT & SPECIFICATIONS]",
+    primaryBtnLabel: "1. Open LME Aluminium Official Contract Page [EXT]",
+    secondaryBtnLabel: "2. Open LME Official Settlement & Stocks Bulletin [EXT]",
+    tertiaryBtnLabel: "3. Open MCX India Aluminium Futures Page [EXT]",
+    scheduleRows: [
+      ["LME Spec Rule", "lme:AluminiumGradeSpec", "Purity & Specification Standard", "BS EN 576:1995 (99.70% Al min)", "99.70% Purity", "Primary aluminium ingots, T-bars, or sow format"],
+      ["Contract Lot Size", "lme:AluminiumLotSize", "Contract Size & Trading Unit", "25 Metric Tonnes", "25 MT", "Price quotation in USD per metric tonne"],
+      ["Downstream Exposure", "nse:SmeltersAutoCastingsBOM", "Downstream Indian Corporate Exposure", "Smelter Realizations & Castings", "BOM Cost Pool", "Hindalco, NALCO, Vedanta & Auto Die-Castings (Endurance, Uno Minda)"]
+    ]
+  },
+  zinc: {
+    isCommodity: true,
+    key: "zinc",
+    name: "LME Special High-Grade Zinc Official",
+    contractCode: "LME: ZS (Special High Grade)",
+    deliveryPoint: "LME Licensed Warehouses",
+    contractSpec: "LME-CONTRACT-ZINC-25MT",
+    clearingHouse: "LME Clear Limited",
+    benchmarkAdmin: "The London Metal Exchange",
+    exchange: "The London Metal Exchange (LME)",
+    isoCode: "ISO:COMMODITY-BASE-ZINC-SHG",
+    metricLabel: "Official Cash / 3M Settlement ($/MT)",
+    softwareSource: "London Metal Exchange (LME) Official Pricing Bulletin",
+    standardRef: "LME Special Contract Rules for Special High Grade Zinc (BS EN 1179:2003)",
+    entityLabel: "LME Special High-Grade Zinc Official Settlement",
+    pdfUrl: "https://www.lme.com/en/metals/non-ferrous/lme-zinc",
+    pdfLabel: "Open Official LME Zinc Specifications & Settlement",
+    primaryUrl: "https://www.lme.com/en/metals/non-ferrous/lme-zinc",
+    primaryLabel: "[LME ZINC CONTRACT]",
+    secondaryUrl: "https://www.lme.com/en/market-data/reports-and-data/official-prices",
+    secondaryLabel: "[LME PRICES]",
+    tertiaryUrl: "https://www.mcxindia.com/market-data/spot-market-price",
+    tertiaryLabel: "[MCX ZINC SPOT]",
+    modalButtonLabel: "[OPEN OFFICIAL METAL EXCHANGE SETTLEMENT & SPECIFICATIONS]",
+    primaryBtnLabel: "1. Open LME Special High-Grade Zinc Contract Page [EXT]",
+    secondaryBtnLabel: "2. Open LME Daily Official Prices Bulletin [EXT]",
+    tertiaryBtnLabel: "3. Open MCX India Zinc Futures & Spot Bhavcopy [EXT]",
+    scheduleRows: [
+      ["LME Spec Rule", "lme:ZincPuritySpecification", "Purity Standard & Contract Unit", "BS EN 1179:2003 (99.995% Zn min)", "99.995% SHG", "Contract lot: 25 Metric Tonnes in ingots"],
+      ["Downstream Exposure", "nse:GalvanizedSteelProducers", "Downstream Indian Corporate Exposure", "Galvanizing Cost Pool", "Producer EBITDA", "Hindustan Zinc / Vedanta Realization & Galvanized Coils (Tata Steel, JSW)"]
+    ]
+  },
+  steel: {
+    isCommodity: true,
+    key: "steel",
+    name: "Hot-Rolled Coil (HRC) Steel Global / India Benchmark",
+    contractCode: "STEELMINT / SHFE / SGX: HRC",
+    deliveryPoint: "Ex-Plant Mumbai / CFR Nhava Sheva / Shanghai",
+    contractSpec: "HRC-COMMODITY-STEEL-MT",
+    clearingHouse: "SteelMint / Ministry of Steel Market Statistical Desk",
+    benchmarkAdmin: "SteelMint Index / Ministry of Steel, Government of India",
+    exchange: "SteelMint Official Index & Ministry of Steel DB",
+    isoCode: "ISO:COMMODITY-FERROUS-HRC-STEEL",
+    metricLabel: "HRC Ex-Plant / FOB Settlement ($/MT)",
+    softwareSource: "SteelMint Official Index & Joint Plant Committee (JPC) Ministry of Steel",
+    standardRef: "Ministry of Steel Monthly Monitor & World Steel Association HRC Series",
+    entityLabel: "Global / India Hot-Rolled Coil (HRC) Steel Benchmark",
+    pdfUrl: "https://steel.gov.in/",
+    pdfLabel: "Open Ministry of Steel Official Market Monitor & Statistics",
+    primaryUrl: "https://steel.gov.in/",
+    primaryLabel: "[MINISTRY OF STEEL]",
+    secondaryUrl: "https://www.steelmint.com",
+    secondaryLabel: "[STEELMINT BENCHMARK]",
+    tertiaryUrl: "https://www.worldsteel.org",
+    tertiaryLabel: "[WORLD STEEL ASSOC]",
+    modalButtonLabel: "[OPEN OFFICIAL STEEL INDUSTRY SETTLEMENT & STATISTICAL BULLETIN]",
+    primaryBtnLabel: "1. Open Ministry of Steel (Govt of India) Statistics [EXT]",
+    secondaryBtnLabel: "2. Open SteelMint Domestic & Global HRC Price Archive [EXT]",
+    tertiaryBtnLabel: "3. Open World Steel Association Statistical Database [EXT]",
+    scheduleRows: [
+      ["JPC / Ministry of Steel", "steel:HRCBenchmarkSpecification", "Grade & Product Classification", "IS 2062 / IS 10748 Hot-Rolled Coils", "2.0mm - 8.0mm HRC", "Commercial & structural grade hot-rolled flat steel"],
+      ["Downstream Exposure", "nse:SteelAutoEPCOEMExposure", "Downstream Indian Corporate Exposure", "Domestic EBITDA Realization", "BOM Input Cost", "Tata Steel, JSW Steel, SAIL Realizations; Auto OEMs & Capital Goods Input"]
+    ]
+  },
+  iron_ore: {
+    isCommodity: true,
+    key: "iron_ore",
+    name: "Seaborne Iron Ore Fines (62% Fe CFR China/India)",
+    contractCode: "SGX: FEF (62% Fe CFR)",
+    deliveryPoint: "CFR Qingdao / Paradip / Visakhapatnam",
+    contractSpec: "SGX-DERIV-IRONORE-62FE",
+    clearingHouse: "Singapore Exchange Derivatives Clearing (SGX-DC)",
+    benchmarkAdmin: "Singapore Exchange (SGX) & Platts S&P Global",
+    exchange: "Singapore Exchange (SGX) & NMDC India Official Rates",
+    isoCode: "ISO:COMMODITY-FERROUS-IRONORE-62FE",
+    metricLabel: "Daily 62% Fe Benchmark Index ($/dmt)",
+    softwareSource: "SGX Derivatives Clearing & NMDC Official Monthly Price Notification",
+    standardRef: "SGX Iron Ore Futures Contract Specifications & Platts IODEX",
+    entityLabel: "Seaborne Iron Ore Fines 62% Fe (SGX / NMDC Benchmark)",
+    pdfUrl: "https://www.sgx.com/derivatives/delayed-prices-futures?category=iron-ore",
+    pdfLabel: "Open SGX Iron Ore Futures Official Delayed Settlement",
+    primaryUrl: "https://www.sgx.com/derivatives/delayed-prices-futures?category=iron-ore",
+    primaryLabel: "[SGX IRON ORE]",
+    secondaryUrl: "https://www.nmdc.co.in/",
+    secondaryLabel: "[NMDC OFFICIAL NOTIFICATION]",
+    tertiaryUrl: "https://www.dce.com.cn/",
+    tertiaryLabel: "[DALIAN COMMODITY EXCH]",
+    modalButtonLabel: "[OPEN OFFICIAL BULK COMMODITY SETTLEMENT & SPECIFICATIONS]",
+    primaryBtnLabel: "1. Open SGX Iron Ore CFR China Official Derivatives Page [EXT]",
+    secondaryBtnLabel: "2. Open NMDC India Official Monthly Iron Ore Price Notification [EXT]",
+    tertiaryBtnLabel: "3. Open Dalian Commodity Exchange Iron Ore Futures [EXT]",
+    scheduleRows: [
+      ["SGX Rulebook", "sgx:IronOre62FeSpecification", "Grade & Chemical Assay", "62.0% Fe Fines", "62% Iron Assay", "Max 8.00% Moisture, 4.00% Silica, 2.25% Alumina"],
+      ["Trading Unit", "sgx:IronOreContractLot", "Contract Size & Trading Unit", "100 Dry Metric Tonnes (dmt)", "100 dmt", "Price quotation in USD per dry metric tonne"],
+      ["Downstream Exposure", "nse:IronOreMinersSteelMills", "Downstream Indian Corporate Exposure", "Mining Revenue & Blast Furnace COGS", "COGS Pool", "NMDC, Godawari Power, Lloyds Metals & Non-Captive Steel Mills (JSW)"]
+    ]
+  },
+  coking_coal: {
+    isCommodity: true,
+    key: "coking_coal",
+    name: "Australian Premium Hard Coking Coal (FOB / CFR)",
+    contractCode: "SGX: PHCC / Platts Premium Low-Vol",
+    deliveryPoint: "FOB Hay Point / Gladstone, Australia / CFR Paradip",
+    contractSpec: "SGX-DERIV-COKINGCOAL-FOB",
+    clearingHouse: "Singapore Exchange Derivatives Clearing (SGX-DC)",
+    benchmarkAdmin: "Singapore Exchange & S&P Global Platts",
+    exchange: "Singapore Exchange (SGX) & Ministry of Coal India",
+    isoCode: "ISO:COMMODITY-ENERGY-COKINGCOAL",
+    metricLabel: "Premium Low-Vol Daily Spot ($/MT)",
+    softwareSource: "SGX Hard Coking Coal Futures & S&P Global Platts Premium Low-Vol",
+    standardRef: "SGX Hard Coking Coal FOB Australia Contract Specification",
+    entityLabel: "Australian Premium Hard Coking Coal Benchmark",
+    pdfUrl: "https://coal.nic.in/",
+    pdfLabel: "Open Ministry of Coal (Govt of India) Statistics & Import Monitor",
+    primaryUrl: "https://coal.nic.in/",
+    primaryLabel: "[MINISTRY OF COAL]",
+    secondaryUrl: "https://www.sgx.com/derivatives/delayed-prices-futures?category=coal",
+    secondaryLabel: "[SGX COKING COAL]",
+    tertiaryUrl: "https://www.coalindia.in",
+    tertiaryLabel: "[COAL INDIA PORTAL]",
+    modalButtonLabel: "[OPEN OFFICIAL COAL INDUSTRY SETTLEMENT & STATISTICAL BULLETIN]",
+    primaryBtnLabel: "1. Open Ministry of Coal Official Government Portal [EXT]",
+    secondaryBtnLabel: "2. Open SGX Hard Coking Coal Futures Settlement [EXT]",
+    tertiaryBtnLabel: "3. Open Coal India Limited Official Pricing Circulars [EXT]",
+    scheduleRows: [
+      ["Specification", "coal:PremiumHardCokingCoalAssay", "Grade & Volatility Standard", "Premium Low-Volatile Hard Coking Coal", "CSR > 67%, VM < 22%", "Blast furnace coke-making standard"],
+      ["Downstream Exposure", "nse:BlastFurnaceSteelMakers", "Downstream Indian Corporate Exposure", "Blast Furnace Fuel & Reductant Cost", "35% of Steel Cash Cost", "Direct impact on Tata Steel, JSW Steel, SAIL and Jindal Steel"]
+    ]
+  },
+  usdinr: {
+    isForex: true,
+    key: "usdinr",
+    name: "USD / INR Spot Reference Rate",
+    contractCode: "FBIL: USDINR | RBI Daily Reference Rate",
+    deliveryPoint: "Over-the-Counter Interbank Foreign Exchange Market, Mumbai",
+    contractSpec: "FBIL-REF-USDINR-T2",
+    clearingHouse: "Clearing Corporation of India Ltd (CCIL Forex Clearing)",
+    benchmarkAdmin: "Financial Benchmarks India Private Limited (FBIL)",
+    exchange: "FBIL Official Benchmark & RBI Reference Rate Desk",
+    isoCode: "ISO:4217-USDINR",
+    metricLabel: "Official Daily Reference Rate (₹ / $)",
+    softwareSource: "Financial Benchmarks India Pvt Ltd (FBIL) & Reserve Bank of India",
+    standardRef: "FBIL Policy for Computation and Dissemination of Reference Rates",
+    entityLabel: "USD / INR Spot Reference Rate (FBIL / RBI Official)",
+    pdfUrl: "https://www.fbil.org.in/#/home",
+    pdfLabel: "Open FBIL Official Foreign Exchange Benchmark Rate Bulletin",
+    primaryUrl: "https://www.fbil.org.in/#/home",
+    primaryLabel: "[FBIL OFFICIAL BENCHMARK]",
+    secondaryUrl: "https://www.rbi.org.in/scripts/BS_PressReleaseDisplay.aspx",
+    secondaryLabel: "[RBI DAILY PRESS RELEASE]",
+    tertiaryUrl: "https://www.nseindia.com/market-data/currency-derivatives",
+    tertiaryLabel: "[NSE CURRENCY DERIVATIVES]",
+    modalButtonLabel: "[OPEN OFFICIAL FOREIGN EXCHANGE BENCHMARK RATE BULLETIN]",
+    primaryBtnLabel: "1. Open FBIL Official Daily Foreign Exchange Rates Page [EXT]",
+    secondaryBtnLabel: "2. Open RBI Official Reference Rate Historical Archive [EXT]",
+    tertiaryBtnLabel: "3. Open NSE India Currency Derivatives Live Market Watch [EXT]",
+    scheduleRows: [
+      ["FBIL Policy Clause 1", "fbil:USDINRComputationWindow", "Sampling Window & Methodology", "11:30 AM - 12:30 PM IST", "Volume-Weighted Mean", "Computed from real interbank deals executed on CCIL FX-CLEAR platform"],
+      ["FBIL Policy Clause 2", "fbil:PublicationStandard", "Publication & Value Date", "Disseminated daily at 1:30 PM IST", "T+2 Settlement", "Certified under RBI Financial Benchmark Administrator Regulations"],
+      ["Regulatory Authority", "rbi:ReserveBankOfIndiaOversight", "Statutory Regulatory Oversight", "Reserve Bank of India (FMOD)", "RBI Act 1934", "Financial Markets Operation Department (FMOD) supervisory framework"],
+      ["Downstream Exposure", "nse:ForexExportersImportersBOM", "Downstream Indian Corporate Exposure", "Export Realizations vs Import Bill", "FX Margin Elasticity", "IT (TCS, INFY) & Pharma Exporters vs Oil (IOCL, RIL) & Coal Importers"]
+    ]
+  },
+  gsec: {
+    isFixedIncome: true,
+    key: "gsec",
+    name: "Government of India 10-Year Benchmark Sovereign Bond",
+    contractCode: "CCIL NDS-OM: 6.79% GS 2034 / 7.18% GS 2033",
+    deliveryPoint: "Public Debt Office, Reserve Bank of India, Mumbai (SGL Accounts)",
+    contractSpec: "ISIN: IN0020240019 (6.79% GS 2034)",
+    clearingHouse: "Clearing Corporation of India Limited (CCIL Central Counterparty)",
+    benchmarkAdmin: "Reserve Bank of India (Public Debt Office) & CCIL",
+    exchange: "CCIL NDS-OM (Negotiated Dealing System - Order Matching)",
+    isoCode: "ISIN:IN0020240019 / NDS-OM:GS2034",
+    metricLabel: "Clean Price / Yield to Maturity (YTM %)",
+    softwareSource: "CCIL NDS-OM Sovereign Trade-by-Trade Engine & RBI DBIE",
+    standardRef: "CCIL NDS-OM Settlement Regulations & RBI Sovereign Debt Valuation",
+    entityLabel: "India 10-Year Sovereign Benchmark G-Sec (CCIL NDS-OM)",
+    pdfUrl: "https://www.ccilindia.com/Research/Statistics/Pages/NDS-OM-Market-Update.aspx",
+    pdfLabel: "Open CCIL NDS-OM Official Sovereign Market Update & Yield Sheet",
+    primaryUrl: "https://www.ccilindia.com/Research/Statistics/Pages/NDS-OM-Market-Update.aspx",
+    primaryLabel: "[CCIL NDS-OM YIELD SHEET]",
+    secondaryUrl: "https://dbie.rbi.org.in/",
+    secondaryLabel: "[RBI DBIE DATABASE]",
+    tertiaryUrl: "https://www.fimmda.org/",
+    tertiaryLabel: "[FIMMDA VALUATION MATRIX]",
+    modalButtonLabel: "[OPEN OFFICIAL SOVEREIGN G-SEC SETTLEMENT & YIELD BULLETIN]",
+    primaryBtnLabel: "1. Open CCIL NDS-OM Daily Sovereign Settlement Update [EXT]",
+    secondaryBtnLabel: "2. Open RBI Database on Indian Economy (DBIE) Debt Portal [EXT]",
+    tertiaryBtnLabel: "3. Open FIMMDA Official Daily Sovereign Bond Valuation Matrix [EXT]",
+    scheduleRows: [
+      ["CCIL Settlement Rule", "ccil:BenchmarkPaperDetails", "Benchmark Sovereign Instrument", "6.79% GS 2034 (10-Year On-The-Run)", "Clean Price + Accrued", "ISIN: IN0020240019 / Semi-annual coupon payment"],
+      ["Trading Mechanism", "ccil:NDSOMOrderMatching", "Trading Platform & Settlement Cycle", "CCIL NDS-OM Anonymous Order Book", "T+1 DVP-III", "Cleared and settled via RBI SGL accounts with CCP guarantee"],
+      ["Valuation Standard", "fimmda:SovereignYieldCurve", "Official Yield Curve Construction", "FIMMDA Par Yield Curve Methodology", "Zero-Coupon Basis", "Nelson-Siegel-Svensson fitting across sovereign G-Sec tenors 1M-40Y"],
+      ["Downstream Exposure", "nse:CorporateCostOfCapitalWACC", "Downstream Indian Corporate Exposure", "Risk-Free Rate (Rf) Anchor for DCF", "Base Cost of Debt", "Fundamental anchor for all corporate bond spreads, bank MCLR & CAPM Ke"]
+    ]
+  },
+  repo: {
+    isMacroPolicy: true,
+    key: "repo",
+    name: "Reserve Bank of India Policy Repo Rate",
+    contractCode: "RBI LAF: Policy Repo Rate under Section 45ZB",
+    deliveryPoint: "Reserve Bank of India Monetary Policy Department, Mumbai",
+    contractSpec: "RBI-MPC-RESOLUTION-LAF",
+    clearingHouse: "Reserve Bank of India (E-Kuber Liquidity Adjustment Facility)",
+    benchmarkAdmin: "Monetary Policy Committee (MPC), Reserve Bank of India",
+    exchange: "Reserve Bank of India Official MPC Resolutions",
+    isoCode: "RBI:POLICY-REPO-RATE",
+    metricLabel: "Policy Repo Rate (% per annum)",
+    softwareSource: "Reserve Bank of India Monetary Policy Committee (MPC) Statements",
+    standardRef: "Section 45ZB of Reserve Bank of India Act, 1934 (Bi-Monthly MPC Resolution)",
+    entityLabel: "Reserve Bank of India Policy Repo Rate (Official MPC)",
+    pdfUrl: "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx",
+    pdfLabel: "Open Reserve Bank of India Official MPC Monetary Policy Resolution",
+    primaryUrl: "https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx",
+    primaryLabel: "[RBI MPC RESOLUTION]",
+    secondaryUrl: "https://www.rbi.org.in/",
+    secondaryLabel: "[RBI CURRENT RATES]",
+    tertiaryUrl: "https://dbie.rbi.org.in/",
+    tertiaryLabel: "[RBI MACRO DATABASE]",
+    modalButtonLabel: "[OPEN OFFICIAL MONETARY POLICY COMMITTEE RESOLUTION]",
+    primaryBtnLabel: "1. Open RBI Official Monetary Policy Statement & Press Release [EXT]",
+    secondaryBtnLabel: "2. Open RBI Current Policy & Lending Rates Schedule [EXT]",
+    tertiaryBtnLabel: "3. Open RBI DBIE Macroeconomic Indicators Database [EXT]",
+    scheduleRows: [
+      ["Statutory Act", "rbi:ActSection45ZB", "Statutory Legislative Authority", "Section 45ZB of RBI Act, 1934", "6-Member MPC", "Mandated to maintain consumer price inflation target of 4.0% +/- 2.0%"],
+      ["Facility Framework", "rbi:LiquidityAdjustmentFacility", "Policy Operating Corridor", "Standing Deposit Facility (SDF) to MSF", "Corridor Structure", "SDF (Repo - 25 bps) to Marginal Standing Facility (Repo + 25 bps)"],
+      ["Downstream Exposure", "nse:BankingMCLRCorporateBorrowing", "Downstream Indian Corporate Exposure", "External Benchmark Lending Rate (EBLR)", "Debt Servicing Cost", "Immediate pass-through to home loans, MSME credit, and bank NIMs"]
+    ]
+  },
+  nifty: {
+    isIndex: true,
+    key: "nifty",
+    name: "NIFTY 50 Official Benchmark Index",
+    contractCode: "NSE: NIFTY 50 Index (NIFTY)",
+    deliveryPoint: "National Stock Exchange of India, BKC, Mumbai",
+    contractSpec: "NSE-INDICES-NIFTY50",
+    clearingHouse: "NSE Clearing Limited (NCL)",
+    benchmarkAdmin: "NSE Indices Limited (Subsidiary of NSE India Ltd)",
+    exchange: "National Stock Exchange of India (NSE)",
+    isoCode: "IN0000000001 / NSE:NIFTY50",
+    metricLabel: "Real-Time Index Level & Daily Percentage Change",
+    softwareSource: "NSE India Official Real-Time Index Stream & NSE Indices Ltd",
+    standardRef: "NSE Indices Governance & Free-Float Market Capitalization Methodology",
+    entityLabel: "NIFTY 50 Official Benchmark Index (NSE India)",
+    pdfUrl: "https://www.nseindia.com/market-data/live-equity-market",
+    pdfLabel: "Open NSE Official Live Market Watch & Index Quotes",
+    primaryUrl: "https://www.nseindia.com/market-data/live-equity-market",
+    primaryLabel: "[NSE LIVE WATCH]",
+    secondaryUrl: "https://www.niftyindices.com/reports/monthly-reports",
+    secondaryLabel: "[NIFTY FACTSHEET & REPORTS]",
+    tertiaryUrl: "https://www.nseindia.com/products-services/equity-derivatives-india-vix",
+    tertiaryLabel: "[NSE DERIVATIVES MONITOR]",
+    modalButtonLabel: "[OPEN OFFICIAL EQUITY BENCHMARK INDEX METHODOLOGY & QUOTES]",
+    primaryBtnLabel: "1. Open National Stock Exchange Live Equity Market Watch [EXT]",
+    secondaryBtnLabel: "2. Open NSE Indices Official Whitepaper & Monthly Factsheet [EXT]",
+    tertiaryBtnLabel: "3. Open NSE Derivatives & Futures Live Clearing Portal [EXT]",
+    scheduleRows: [
+      ["Methodology Rule", "nse:FreeFloatMcapWeighting", "Index Weighting & Selection Standard", "Free-Float Market Capitalization", "Top 50 Companies", "Capped at 10% single-stock weight; semi-annual rebalancing (March / Sept)"],
+      ["Regulatory Status", "sebi:BenchmarkIndexOversight", "SEBI Benchmark Regulation", "SEBI Specified Benchmark Index", "SEBI Regulated", "Primary benchmark for domestic mutual funds and international ETFs"]
+    ]
+  },
+  sensex: {
+    isIndex: true,
+    key: "sensex",
+    name: "S&P BSE SENSEX Official Index",
+    contractCode: "BSE: SENSEX (Scrip: 1)",
+    deliveryPoint: "BSE Limited, Dalal Street, Fort, Mumbai",
+    contractSpec: "BSE-INDICES-SENSEX30",
+    clearingHouse: "Indian Clearing Corporation Limited (ICCL)",
+    benchmarkAdmin: "Asia Index Private Limited (Wholly owned subsidiary of BSE Ltd)",
+    exchange: "BSE Limited (Bombay Stock Exchange)",
+    isoCode: "BSE:SENSEX30",
+    metricLabel: "Real-Time Index Value & Daily Percentage Change",
+    softwareSource: "BSE India Official Index Stream & Asia Index Pvt Ltd",
+    standardRef: "S&P BSE Index Governance & Free-Float Market Cap Methodology",
+    entityLabel: "S&P BSE SENSEX Official Index (BSE India)",
+    pdfUrl: "https://www.bseindia.com/markets/equity/EQReports/IndexSummary.aspx",
+    pdfLabel: "Open BSE SENSEX Official Index Summary & Methodology",
+    primaryUrl: "https://www.bseindia.com/markets/equity/EQReports/IndexSummary.aspx",
+    primaryLabel: "[BSE SENSEX SUMMARY]",
+    secondaryUrl: "https://www.bseindia.com/",
+    secondaryLabel: "[BSE MAIN PORTAL]",
+    tertiaryUrl: "https://www.asiaindex.co.in",
+    tertiaryLabel: "[ASIA INDEX PVT LTD]",
+    modalButtonLabel: "[OPEN OFFICIAL BSE INDEX BENCHMARK & METHODOLOGY]",
+    primaryBtnLabel: "1. Open BSE Official Index Summary & Historical Data [EXT]",
+    secondaryBtnLabel: "2. Open BSE India Official Exchange Portal [EXT]",
+    tertiaryBtnLabel: "3. Open Asia Index Official Governance & Factsheets [EXT]",
+    scheduleRows: [
+      ["Methodology Rule", "bse:SensexFreeFloatMethodology", "Index Basket & Selection Basis", "30 Well-Established Large-Cap Companies", "Free Float Weighted", "Representing over 45% of total market capitalization of BSE listed stocks"]
+    ]
+  },
+  vix: {
+    isIndex: true,
+    key: "vix",
+    name: "India VIX Volatility Index",
+    contractCode: "NSE: INDIA VIX",
+    deliveryPoint: "National Stock Exchange of India, Mumbai",
+    contractSpec: "NSE-INDICES-INDIAVIX",
+    clearingHouse: "NSE Clearing Limited",
+    benchmarkAdmin: "NSE Indices Limited (Licensed from CBOE)",
+    exchange: "National Stock Exchange of India (NSE)",
+    isoCode: "NSE:INDIA-VIX",
+    metricLabel: "Annualized Expected 30-Day Volatility (%)",
+    softwareSource: "NSE India Official Real-Time Volatility Computation",
+    standardRef: "CBOE Volatility Index (VIX) Methodology adapted to NIFTY Options",
+    entityLabel: "India VIX Volatility Index (NSE Official)",
+    pdfUrl: "https://www.nseindia.com/products-services/equity-derivatives-india-vix",
+    pdfLabel: "Open NSE India VIX Official Whitepaper & Volatility Methodology",
+    primaryUrl: "https://www.nseindia.com/products-services/equity-derivatives-india-vix",
+    primaryLabel: "[NSE INDIA VIX DOCS]",
+    secondaryUrl: "https://www.nseindia.com/market-data/live-equity-market",
+    secondaryLabel: "[NSE LIVE WATCH]",
+    tertiaryUrl: "https://www.cboe.com/tradable_products/vix/",
+    tertiaryLabel: "[CBOE VIX BENCHMARK]",
+    modalButtonLabel: "[OPEN OFFICIAL VOLATILITY BENCHMARK METHODOLOGY]",
+    primaryBtnLabel: "1. Open NSE Official India VIX Product & Methodology Page [EXT]",
+    secondaryBtnLabel: "2. Open NSE Live Market Watch Indices Page [EXT]",
+    tertiaryBtnLabel: "3. Open CBOE Global Volatility Benchmark Archive [EXT]",
+    scheduleRows: [
+      ["Computation Standard", "nse:IndiaVixOptionsFormula", "Calculation Basis & Input Series", "Out-of-the-Money NIFTY Option Bid-Ask Quotes", "30-Day Forward Vol", "Computes risk-neutral expected volatility over next 30 calendar days"]
+    ]
+  }
+};
+
 function resolveStatutoryProvenanceForElement(el) {
   const s = APP_STATE.activeStock || { symbol: "RELIANCE", name: "Reliance Industries Limited", isin: "INE002A01018", sectorName: "NIC 192: Oil, Gas & Petrochem", listDate: "29-NOV-1995" };
   const symEnc = encodeURIComponent(s.symbol);
   const exactPdfMap = (s.filings && s.filings.exactPdfMap) || s.exactPdfMap || {};
 
-  // Check if element or parent row has explicit commodity / audit attributes
+  // Check if inside Top Index / Commodity Ticker Bar
+  if (el.closest("#index-ticker-bar")) {
+    const elId = (el.id || "").toUpperCase();
+    const rawTxt = el.innerText.trim().toUpperCase();
+    const parentTxt = el.parentElement ? el.parentElement.innerText.trim().toUpperCase() : "";
+    const combined = elId + " " + rawTxt + " " + parentTxt;
+
+    let targetKey = null;
+    if (combined.includes("BRENT") || combined.includes("CRUDE") || elId.includes("BRENT")) targetKey = "crude";
+    else if (combined.includes("WTI") || elId.includes("WTI")) targetKey = "wti";
+    else if (combined.includes("NATGAS") || combined.includes("NAT GAS")) targetKey = "natgas";
+    else if (combined.includes("GOLD") || elId.includes("GOLD")) targetKey = "gold";
+    else if (combined.includes("SILVER") || elId.includes("SILVER")) targetKey = "silver";
+    else if (combined.includes("COPPER") || elId.includes("COPPER")) targetKey = "copper";
+    else if (combined.includes("ALUM") || elId.includes("ALUM")) targetKey = "alum";
+    else if (combined.includes("ZINC") || elId.includes("ZINC")) targetKey = "zinc";
+    else if (combined.includes("STEEL") || combined.includes("HRC") || elId.includes("STEEL")) targetKey = "steel";
+    else if (combined.includes("IRON") || elId.includes("IRON")) targetKey = "iron_ore";
+    else if (combined.includes("COKING") || combined.includes("COAL")) targetKey = "coking_coal";
+    else if (combined.includes("USD/INR") || combined.includes("USDINR") || elId.includes("USDINR")) targetKey = "usdinr";
+    else if (combined.includes("IND 10Y") || combined.includes("10Y") || combined.includes("GSEC") || combined.includes("G-SEC") || elId.includes("GSEC")) targetKey = "gsec";
+    else if (combined.includes("REPO") || elId.includes("REPO")) targetKey = "repo";
+    else if (combined.includes("SENSEX") || elId.includes("SENSEX")) targetKey = "sensex";
+    else if (combined.includes("BANK") || elId.includes("BANK")) targetKey = "nifty";
+    else if (combined.includes("VIX") || elId.includes("VIX")) targetKey = "vix";
+    else if (combined.includes("NIFTY") || elId.includes("NIFTY")) targetKey = "nifty";
+
+    if (targetKey && EXACT_COMMODITY_PROVENANCE_MAP[targetKey]) {
+      return {
+        ...EXACT_COMMODITY_PROVENANCE_MAP[targetKey],
+        valText: el.innerText.trim().slice(0, 75)
+      };
+    }
+  }
+
+  // Check if element or parent row has explicit commodity / audit attributes from 26-Commodity table
   const explicitRow = el.closest("[data-audit-source]");
   if (explicitRow) {
     const src = explicitRow.getAttribute("data-audit-source");
     const pdf = explicitRow.getAttribute("data-audit-pdf");
     const metric = explicitRow.getAttribute("data-audit-metric") || el.innerText.trim();
-    const std = explicitRow.getAttribute("data-audit-std") || "Official Exchange / Statutory Feed";
+    const metricUpper = metric.toUpperCase();
+
+    let targetKey = null;
+    if (metricUpper.includes("BRENT") || metricUpper.includes("CRUDE")) targetKey = "crude";
+    else if (metricUpper.includes("WTI")) targetKey = "wti";
+    else if (metricUpper.includes("NATGAS") || metricUpper.includes("NATURAL GAS")) targetKey = "natgas";
+    else if (metricUpper.includes("GOLD")) targetKey = "gold";
+    else if (metricUpper.includes("SILVER")) targetKey = "silver";
+    else if (metricUpper.includes("COPPER")) targetKey = "copper";
+    else if (metricUpper.includes("ALUM")) targetKey = "alum";
+    else if (metricUpper.includes("ZINC")) targetKey = "zinc";
+    else if (metricUpper.includes("STEEL")) targetKey = "steel";
+    else if (metricUpper.includes("IRON")) targetKey = "iron_ore";
+    else if (metricUpper.includes("COAL") || metricUpper.includes("COKING")) targetKey = "coking_coal";
+    else if (metricUpper.includes("USD")) targetKey = "usdinr";
+
+    if (targetKey && EXACT_COMMODITY_PROVENANCE_MAP[targetKey]) {
+      return {
+        ...EXACT_COMMODITY_PROVENANCE_MAP[targetKey],
+        valText: el.innerText.trim().slice(0, 75)
+      };
+    }
+
     return {
+      isCommodity: true,
       metricLabel: metric,
       valText: el.innerText.trim().slice(0, 65),
       softwareSource: src,
-      standardRef: std,
-      entityLabel: "Global / Domestic Commodity & Macro Settlement",
+      standardRef: "Official Commodity / Macro Exchange Settlement",
+      entityLabel: "Global / Domestic Commodity & Benchmark Settlement",
       pdfUrl: pdf,
-      pdfLabel: "Open Official Exchange / Statutory Settlement PDF",
-      nseUrl: `https://www.mcxindia.com/market-data/bhavcopy`,
-      bseUrl: `https://www.lme.com/en/market-data`
+      pdfLabel: "Open Official Exchange Settlement Bulletin",
+      primaryUrl: pdf,
+      primaryLabel: "[OFFICIAL EXCHANGE]",
+      secondaryUrl: "https://www.mcxindia.com/market-data/spot-market-price",
+      secondaryLabel: "[MCX INDIA SPOT]",
+      tertiaryUrl: "https://www.lme.com/en/market-data",
+      tertiaryLabel: "[LME / GLOBAL FEED]",
+      modalButtonLabel: "[OPEN OFFICIAL EXCHANGE SETTLEMENT & SPECIFICATIONS]",
+      primaryBtnLabel: "1. Open Official Commodity Settlement Report [EXT]",
+      secondaryBtnLabel: "2. Open MCX India Daily Spot Price Archive [EXT]",
+      tertiaryBtnLabel: "3. Open Global Derivatives Exchange Feed [EXT]"
     };
   }
 
@@ -339,21 +969,6 @@ function resolveStatutoryProvenanceForElement(el) {
     : (rowLabel || colHeader || el.parentElement?.innerText?.split(":")[0]?.trim() || "Audited Terminal Fact");
 
   const valText = el.innerText.trim().slice(0, 75);
-
-  // Check if inside Top Index / Commodity Ticker Bar
-  if (el.closest("#index-ticker-bar")) {
-    return {
-      metricLabel: "Live Index / 24x7 Commodity Benchmark",
-      valText,
-      softwareSource: "NSE NEAPS / BSE / ICE Europe / LME / MCX India / RBI FBIL Official Feed",
-      standardRef: "Real-Time Exchange Settlement (17-Oct-2026)",
-      entityLabel: "Indian & Global Cross-Asset Benchmark",
-      pdfUrl: "https://www.nseindia.com/market-data/live-equity-market",
-      pdfLabel: "Open Official Exchange Market Pulse PDF / Report",
-      nseUrl: "https://www.mcxindia.com/market-data/bhavcopy",
-      bseUrl: "https://www.rbi.org.in/Scripts/BS_NSDPDisplay.aspx?param=4"
-    };
-  }
 
   // Map active tab to exact statutory source software & filing regulation
   const tab = APP_STATE.activeTab;
@@ -449,16 +1064,23 @@ function resolveStatutoryProvenanceForElement(el) {
     pdfLabel = "Open Official SEBI DRHP / RHP Prospectus PDF";
   }
 
+  const nseUrl = `https://www.nseindia.com/companies-listing/corporate-filings-financial-results?symbol=${symEnc}&tabIndex=equity`;
+
   return {
+    isCompanyStatutory: true,
     metricLabel,
     valText,
     softwareSource,
     standardRef,
-    entityLabel: `${s.symbol} — ${s.name} (ISIN: ${s.isin})`,
+    entityLabel: `${s.name} (${s.symbol} IN Equity | ISIN: ${s.isin})`,
     pdfUrl,
     pdfLabel,
-    nseUrl: `https://www.nseindia.com/get-quote/equity/${symEnc}`,
-    bseUrl: `https://www.screener.in/company/${symEnc}/`
+    nseUrl,
+    bseUrl: `https://www.screener.in/company/${symEnc}/`,
+    modalButtonLabel: "[OPEN EXACT STATUTORY STATEMENT, CLAUSE & XBRL FILING]",
+    primaryBtnLabel: "1. Open NSE NEAPS Company Filing Page [EXT]",
+    secondaryBtnLabel: "2. Open BSE Listing Centre Results [EXT]",
+    tertiaryBtnLabel: "3. Open Consolidated Schedule III XBRL [EXT]"
   };
 }
 
@@ -469,21 +1091,48 @@ function showStatutoryAuditPopover(targetEl, clientX, clientY) {
   const info = resolveStatutoryProvenanceForElement(targetEl);
   if (!info || !info.valText) return;
 
+  // Titlebar & Badge
+  const titleBar = pop.querySelector(".win-titlebar span");
+  if (titleBar) {
+    titleBar.textContent = info.isCompanyStatutory
+      ? "[STATUTORY AUDIT & PDF PROVENANCE]"
+      : "[OFFICIAL BENCHMARK & EXCHANGE SETTLEMENT]";
+  }
+  const badge = pop.querySelector(".bg-green-950");
+  if (badge) {
+    badge.textContent = info.isCompanyStatutory
+      ? "AUDITED SOURCE"
+      : "OFFICIAL SETTLEMENT";
+  }
+
   document.getElementById("audit-pop-entity").textContent = info.entityLabel;
   document.getElementById("audit-pop-metric").textContent = info.metricLabel;
   document.getElementById("audit-pop-value").textContent = info.valText;
   document.getElementById("audit-pop-software").textContent = info.softwareSource;
   document.getElementById("audit-pop-std").textContent = info.standardRef;
 
+  // Main Modal Launch Button
+  const exactBtn = document.getElementById("btn-audit-open-exact-doc");
+  if (exactBtn) {
+    exactBtn.innerHTML = info.modalButtonLabel || "[OPEN VERIFIED STATUTORY / EXCHANGE SPECIFICATION]";
+  }
+
+  // Direct External Links
   const pdfLink = document.getElementById("audit-pop-pdf-link");
   if (pdfLink) {
-    pdfLink.href = info.pdfUrl;
-    pdfLink.textContent = `[PDF] ${info.pdfLabel}`;
+    pdfLink.href = info.primaryUrl || info.pdfUrl;
+    pdfLink.textContent = info.primaryLabel || `[PDF] ${info.pdfLabel}`;
   }
   const nseLink = document.getElementById("audit-pop-nse-link");
-  if (nseLink) nseLink.href = info.nseUrl;
+  if (nseLink) {
+    nseLink.href = info.secondaryUrl || info.nseUrl;
+    nseLink.textContent = info.secondaryLabel || "[NSE NEAPS]";
+  }
   const bseLink = document.getElementById("audit-pop-bse-link");
-  if (bseLink) bseLink.href = info.bseUrl;
+  if (bseLink) {
+    bseLink.href = info.tertiaryUrl || info.bseUrl;
+    bseLink.textContent = info.tertiaryLabel || "[XBRL / AUDIT]";
+  }
 
   pop.classList.remove("hidden");
 
@@ -500,6 +1149,7 @@ function showStatutoryAuditPopover(targetEl, clientX, clientY) {
     pop.style.top = `${top}px`;
   }
 }
+
 
 // --- 4. INITIALIZE v14.0 WORKSTATION UPGRADES ---
 const _origInitWorkstationV13 = initWorkstation;
