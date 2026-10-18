@@ -417,63 +417,61 @@
             </div>
           </div>
 
-          <!-- Capitaline Pic 1 Style Top Row: Market Performance (Sensex / Nifty Area Chart + OHLC) & Market Statistics (Gainers / Losers) -->
+          <!-- Bloomberg Terminal Legacy Market Dashboard: Zero-Scroll Single Viewport Ergonomics -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-2" id="cap-market-top-grid">
-            <!-- Left 7 Cols: Market Performance Card (Pic 1 Exact Structure) -->
-            <div class="lg:col-span-7 bevel-panel p-1.5 space-y-1.5">
-              <div class="cap-card-header">
-                <span class="text-sm tracking-wide">Market Performance</span>
-                <div class="flex items-center gap-1.5 text-[10px]">
-                  <button class="win-btn !px-2.5 !py-0.5 active font-bold" id="btn-cap-idx-sensex" onclick="switchCapMarketIndex('SENSEX')">Sensex</button>
-                  <button class="win-btn !px-2.5 !py-0.5 font-bold" id="btn-cap-idx-nifty" onclick="switchCapMarketIndex('NIFTY')">Nifty 50</button>
-                  <button class="win-btn !px-2.5 !py-0.5 font-bold" id="btn-cap-idx-bank" onclick="switchCapMarketIndex('BANKNIFTY')">Nifty Bank</button>
-                  <span class="text-xs opacity-75 hidden sm:inline ml-1 font-normal">As on 16/10/2026</span>
-                  <select id="sel-cap-mkt-period" class="win-select !py-0.5 font-bold ml-1" onchange="renderCapMarketPerformanceChart()">
-                    <option value="1Y" selected>Yearly</option>
-                    <option value="6M">6 Months</option>
-                    <option value="1M">1 Month</option>
-                    <option value="1D">Intraday (1D)</option>
-                    <option value="5Y">5 Years</option>
-                  </select>
+            <!-- Left 7 Cols: Bloomberg Terminal Legacy Chart (Sharp Linear, SMA 20/50, Volume Sub-Bars, Zero Scroll) -->
+            <div class="lg:col-span-7 bevel-panel p-1.5 space-y-1">
+              <div class="cap-card-header !py-0.5">
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-mono font-bold text-[#FF9900]" id="blp-chart-ticker-badge">SENSEX INDEX GP &lt;GO&gt;</span>
+                  <div class="flex items-center gap-1 text-[10px]">
+                    <button class="win-btn !px-2 !py-0 active font-bold" id="btn-cap-idx-sensex" onclick="switchCapMarketIndex('SENSEX')">Sensex</button>
+                    <button class="win-btn !px-2 !py-0 font-bold" id="btn-cap-idx-nifty" onclick="switchCapMarketIndex('NIFTY')">Nifty 50</button>
+                    <button class="win-btn !px-2 !py-0 font-bold" id="btn-cap-idx-bank" onclick="switchCapMarketIndex('BANKNIFTY')">Nifty Bank</button>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1 text-[10px]">
+                  <div class="flex items-center gap-0.5" id="blp-tf-buttons">
+                    <button class="win-btn !px-1.5 !py-0 blp-mkt-tf" data-tf="1D" onclick="setCapMarketPeriod('1D')">1D</button>
+                    <button class="win-btn !px-1.5 !py-0 blp-mkt-tf" data-tf="1M" onclick="setCapMarketPeriod('1M')">1M</button>
+                    <button class="win-btn !px-1.5 !py-0 blp-mkt-tf" data-tf="6M" onclick="setCapMarketPeriod('6M')">6M</button>
+                    <button class="win-btn !px-1.5 !py-0 blp-mkt-tf active font-bold text-[#FF9900]" data-tf="1Y" onclick="setCapMarketPeriod('1Y')">1Y</button>
+                    <button class="win-btn !px-1.5 !py-0 blp-mkt-tf" data-tf="5Y" onclick="setCapMarketPeriod('5Y')">5Y</button>
+                  </div>
+                  <input type="hidden" id="sel-cap-mkt-period" value="1Y" />
+                  <button class="win-btn !px-1.5 !py-0 text-[9px] font-bold text-[#00D2FF]" id="btn-toggle-sma" onclick="toggleChartSMA()" title="Toggle SMA 20/50 Overlays">[SMA 20/50]</button>
+                  <button class="win-btn !px-1.5 !py-0 text-[9px] font-bold text-[#00E676]" id="btn-toggle-vol" onclick="toggleChartVol()" title="Toggle Volume Histogram">[Vol]</button>
                 </div>
               </div>
-              <!-- OHLC & Headline Index Readout Strip (Pic 1 Layout) -->
-              <div class="bevel-inset p-2.5 flex flex-wrap items-center justify-between gap-2">
-                <div class="space-y-1 text-xs">
-                  <div>
-                    <span class="opacity-75">Open :</span> <b id="cap-mkt-open">74,341.08</b>
-                    <span class="mx-3 opacity-40">|</span>
-                    <span class="opacity-75">Prev. Close :</span> <b id="cap-mkt-prev">74,292.62</b>
-                  </div>
-                  <div class="border-t border-dashed border-gray-600/60 pt-1.5">
-                    <span class="opacity-75">High :</span> <b id="cap-mkt-high" class="num-pos">74,778.78</b>
-                    <span class="mx-3 opacity-40">|</span>
-                    <span class="opacity-75">Low :</span> <b id="cap-mkt-low" class="num-neg">74,012.99</b>
-                  </div>
-                </div>
+              <!-- Compact Bloomberg Terminal Monospace OHLC Strip -->
+              <div class="bevel-inset px-2 py-1 flex items-center justify-between text-[11px] font-mono bg-black/40">
                 <div class="flex items-center gap-3">
-                  <span id="cap-mkt-arrow" class="text-3xl font-extrabold num-pos leading-none">&uarr;</span>
-                  <div class="text-right">
-                    <div id="cap-mkt-level" class="text-2xl font-black text-white tracking-tight">74,729.27</div>
-                    <div id="cap-mkt-chg" class="text-xs font-bold num-pos">+436.65 (+0.59%)</div>
-                  </div>
+                  <span>O: <b id="cap-mkt-open" class="text-white">74,341.08</b></span>
+                  <span>H: <b id="cap-mkt-high" class="num-pos">74,778.78</b></span>
+                  <span>L: <b id="cap-mkt-low" class="num-neg">74,012.99</b></span>
+                  <span>P: <b id="cap-mkt-prev" class="text-gray-400">74,292.62</b></span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span id="cap-mkt-level" class="text-base font-black text-[#FF9900]">74,729.27</span>
+                  <span id="cap-mkt-chg" class="text-xs font-bold num-pos">+436.65 (+0.59%)</span>
+                  <span id="cap-mkt-arrow" class="text-base font-bold num-pos leading-none">&uarr;</span>
                 </div>
               </div>
-              <!-- Crisp Blue Area Chart - High Priority Spacious View -->
-              <div class="bevel-inset p-1.5">
-                <div class="relative h-[410px] w-full"><canvas id="canvas-cap-market-area"></canvas></div>
+              <!-- Bloomberg Terminal Legacy Canvas Chart (Compact Height: Single View Fit) -->
+              <div class="bevel-inset p-1 bg-black">
+                <div class="relative h-[215px] w-full"><canvas id="canvas-cap-market-area"></canvas></div>
               </div>
             </div>
 
             <!-- Right 5 Cols: Market Statistics Card (Gainers | Losers | Most Active + Exchange Selector) -->
-            <div class="lg:col-span-5 bevel-panel p-1.5 flex flex-col justify-between space-y-1.5 h-[530px]">
-              <div class="cap-card-header">
-                <span class="text-sm tracking-wide">Market Statistics</span>
+            <div class="lg:col-span-5 bevel-panel p-1.5 flex flex-col justify-between space-y-1 h-[290px]">
+              <div class="cap-card-header !py-0.5">
+                <span class="text-xs tracking-wide font-bold">Market Statistics</span>
                 <div class="flex items-center gap-1 text-[10px]">
-                  <button class="win-btn !px-2.5 !py-0.5 mkt-mover-btn active font-bold" data-mtype="GAINERS">Gainers</button>
-                  <button class="win-btn !px-2.5 !py-0.5 mkt-mover-btn font-bold" data-mtype="LOSERS">Losers</button>
-                  <button class="win-btn !px-2.5 !py-0.5 mkt-mover-btn font-bold" data-mtype="ACTIVE">Most Active</button>
-                  <select id="sel-cap-stat-exch" class="win-select !py-0.5 font-bold ml-1" onchange="renderMarketPulseTab()">
+                  <button class="win-btn !px-2 !py-0 mkt-mover-btn active font-bold" data-mtype="GAINERS">Gainers</button>
+                  <button class="win-btn !px-2 !py-0 mkt-mover-btn font-bold" data-mtype="LOSERS">Losers</button>
+                  <button class="win-btn !px-2 !py-0 mkt-mover-btn font-bold" data-mtype="ACTIVE">Most Active</button>
+                  <select id="sel-cap-stat-exch" class="win-select !py-0 font-bold ml-1 text-[10px]" onchange="renderMarketPulseTab()">
                     <option value="BSE" selected>BSE</option>
                     <option value="NSE">NSE</option>
                   </select>
@@ -492,21 +490,30 @@
                   <tbody id="tbody-market-movers"></tbody>
                 </table>
               </div>
+              <!-- Compact Market Breadth Footer -->
+              <div class="bevel-inset px-2 py-0.5 text-[10px] flex items-center justify-between bg-black/30 font-mono">
+                <span>Breadth: <b class="num-pos">1,420 Adv</b> / <b class="num-neg">1,185 Dec</b></span>
+                <span>Ratio: <b class="text-[#00E676]">1.20x</b></span>
+                <span>VIX: <b class="text-[#FFD54F]">14.06</b></span>
+              </div>
             </div>
           </div>
 
-          <!-- Capitaline Pic 1 Bottom Full-Width Card: Indices Performance & Comprehensive Analytical Tabs -->
-          <div class="bevel-panel p-1.5 space-y-1.5" id="cap-indices-perf-card">
-            <div class="cap-card-header flex-wrap gap-2">
+          <!-- Daily Market Session Command Center: Heatmaps, Breadth & Analytics Full Hub -->
+          <div class="bevel-panel p-1.5 space-y-1" id="cap-indices-perf-card">
+            <div class="cap-card-header flex-wrap gap-2 !py-0.5">
               <div class="flex items-center gap-2">
-                <span class="text-sm tracking-wide">Indices Performance &amp; Analytics</span>
-                <span class="text-[10px] opacity-85 font-normal">As on 16/10/2026</span>
+                <span class="text-xs font-bold tracking-wide">Daily Market Session Command Center</span>
+                <span class="text-[10px] opacity-85 font-normal">Official Session 16/10/2026</span>
               </div>
-              <div class="flex items-center gap-1.5 text-[10px]">
-                <button class="win-btn !px-2.5 !py-0.5 active font-bold" id="btn-subview-indices" onclick="switchMarketSubView('indices')">Indices Performance</button>
-                <button class="win-btn !px-2.5 !py-0.5 font-bold" id="btn-subview-sectors" onclick="switchMarketSubView('sectors')">12 Sectoral Matrix</button>
-                <button class="win-btn !px-2.5 !py-0.5 font-bold" id="btn-subview-commodities" onclick="switchMarketSubView('commodities')">Global Commodities &amp; FX</button>
-                <button class="win-btn !px-2.5 !py-0.5 font-bold" id="btn-subview-pulse" onclick="switchMarketSubView('pulse')">Macro Pulse &amp; Flows</button>
+              <div class="flex items-center gap-1 text-[10px] flex-wrap">
+                <button class="win-btn !px-2 !py-0 active font-bold" id="btn-subview-indices" onclick="switchMarketSubView('indices')">Indices Performance</button>
+                <button class="win-btn !px-2 !py-0 font-bold text-[#00E676]" id="btn-subview-sector-heatmap" onclick="switchMarketSubView('sector-heatmap')">22 Sector Heatmap</button>
+                <button class="win-btn !px-2 !py-0 font-bold text-[#00D2FF]" id="btn-subview-stock-heatmap" onclick="switchMarketSubView('stock-heatmap')">Stock Heatmap (Nifty 50)</button>
+                <button class="win-btn !px-2 !py-0 font-bold text-[#FF9900]" id="btn-subview-breadth" onclick="switchMarketSubView('breadth')">Market Breadth &amp; FII/DII</button>
+                <button class="win-btn !px-2 !py-0 font-bold" id="btn-subview-sectors" onclick="switchMarketSubView('sectors')">12 Sectoral Matrix</button>
+                <button class="win-btn !px-2 !py-0 font-bold" id="btn-subview-commodities" onclick="switchMarketSubView('commodities')">Global Commodities &amp; FX</button>
+                <button class="win-btn !px-2 !py-0 font-bold" id="btn-subview-pulse" onclick="switchMarketSubView('pulse')">Macro Pulse &amp; Flows</button>
               </div>
             </div>
 
@@ -547,6 +554,27 @@
                 </table>
               </div>
             </div>
+
+            <!-- SUB-PANEL: 22 NIC Sector Interactive Heatmap -->
+            <div id="panel-cap-sector-heatmap" class="hidden space-y-1">
+              <div class="flex items-center justify-between px-2 py-0.5 text-[11px] bg-black/40 border-b border-gray-700/60 font-mono">
+                <span><b>22 NIC SECTOR HEATMAP:</b> Sized by Market Cap Weight & Colored by Session % Change</span>
+                <span class="text-[#00E676]">Click any sector tile to filter 2,605 registry</span>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-1.5 max-h-[290px] overflow-y-auto p-1" id="sector-heatmap-grid"></div>
+            </div>
+
+            <!-- SUB-PANEL: Nifty 50 & Large-Mid Cap Stock Treemap Heatmap -->
+            <div id="panel-cap-stock-heatmap" class="hidden space-y-1">
+              <div class="flex items-center justify-between px-2 py-0.5 text-[11px] bg-black/40 border-b border-gray-700/60 font-mono">
+                <span><b>STOCK HEATMAP (NIFTY 50 & LIQUID EQUITIES):</b> Market Session Treemap Matrix</span>
+                <span class="text-[#00D2FF]">Click any stock tile to open audited dossier</span>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-1.5 max-h-[290px] overflow-y-auto p-1" id="stock-heatmap-grid"></div>
+            </div>
+
+            <!-- SUB-PANEL: Market Breadth & FII/DII Institutional Flows -->
+            <div id="panel-cap-breadth" class="hidden p-1 max-h-[290px] overflow-y-auto"></div>
 
             <!-- SUB-PANEL 2: 12 NSE Sectoral Indices Valuation & Breadth Matrix -->
             <div id="panel-cap-sectors" class="hidden space-y-1">

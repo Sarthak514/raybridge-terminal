@@ -774,8 +774,8 @@ initWorkstation = function() {
   const btnCcrv = document.getElementById("btn-ccrv-export");
   if (btnCcrv) btnCcrv.addEventListener("click", () => exportTableToCsv("tbl-ccrv-matrix", "RayBridge_Credit_Spread_Matrix.csv"));
 
-  // Re-select active stock to apply STATUTORY_10Y_OVERRIDES & VERIFIED_COMPANY_SPLC
-  selectStock(APP_STATE.activeStock ? APP_STATE.activeStock.symbol : "RELIANCE");
+  // Re-select active stock if already chosen by user
+  if (APP_STATE.activeStock) selectStock(APP_STATE.activeStock.symbol);
 };
 
 

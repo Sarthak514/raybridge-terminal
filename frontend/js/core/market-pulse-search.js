@@ -412,8 +412,12 @@ function initWorkstation() {
 
   applySidebarFilters();
   executeProwessScreener();
-  const defaultSym = APP_STATE.universe.some(x => x.symbol === "RELIANCE") ? "RELIANCE" : APP_STATE.universe[0].symbol;
-  selectStock(defaultSym);
+  // On startup, open directly into the Daily Market Session Command Center with Sector Heatmaps
+  if (typeof renderMarketSessionOverview === "function") {
+    renderMarketSessionOverview();
+  } else if (typeof switchMdiTab === "function") {
+    switchMdiTab("market");
+  }
 
   // Bloomberg <GO> Command Bar & Autocomplete
   const cmdInp = document.getElementById("inp-blp-cmd");

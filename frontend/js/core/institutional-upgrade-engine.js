@@ -1695,7 +1695,11 @@ initWorkstation = function() {
     }
   });
 
-  selectStock(APP_STATE.activeStock ? APP_STATE.activeStock.symbol : "RELIANCE");
+  if (APP_STATE.activeStock) {
+    selectStock(APP_STATE.activeStock.symbol);
+  } else if (typeof renderMarketSessionOverview === "function") {
+    renderMarketSessionOverview();
+  }
 };
 
 
