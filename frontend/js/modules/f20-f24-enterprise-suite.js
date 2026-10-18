@@ -58,12 +58,12 @@ function renderGmmTab() {
   document.getElementById("gmm-summary-strip").innerHTML = [
     ["Nifty 50 / Sensex", "23,146 (+0.65%) / 74,729", "num-pos"],
     ["India 10Y G-Sec", "7.360% (-1.0 bps)", "num-pos"],
-    ["RBI Policy Repo", "5.50% (MPC Anchor)", "text-[#00D2FF]"],
+    ["RBI Policy Repo", "5.50% (MPC Anchor)", "text-[#FF9900]"],
     ["USD / INR (FBIL)", "₹95.2330 (+0.51%)", "text-[#FF9900]"],
     ["ICE Brent Crude", "$109.86/bbl (+0.33%)", "text-[#FF9900]"],
     ["MCX Gold 24K (10g)", "₹1,48,950 (+1.16%)", "num-pos"],
     ["LME Copper / Alum", "$14,595 / $3,014 MT", "num-pos"],
-    ["India VIX Regime", "14.06 (+0.21%)", "text-[#00D2FF]"]
+    ["India VIX Regime", "14.06 (+0.21%)", "text-[#FF9900]"]
   ].map(k => `<div class="bevel-inset p-1"><div class="opacity-70">${k[0]}</div><div class="font-bold ${k[2]}">${k[1]}</div></div>`).join("");
 
   const tbody = document.getElementById("tbody-gmm-stream");
@@ -78,7 +78,7 @@ function renderGmmTab() {
     const pctStr = a.isBps ? `${a.pct >= 0 ? "+" : ""}${a.pct.toFixed(1)} bps` : `${a.pct >= 0 ? "+" : ""}${a.pct.toFixed(2)}%`;
     return `<tr class="${isSel}" data-gmm-idx="${idx}">
       <td class="font-bold text-[#FF9900]">${a.sym}</td>
-      <td><span class="px-1 border border-gray-600 text-[9px] text-[#00D2FF]">${a.cat}</span> ${a.name}</td>
+      <td><span class="px-1 border border-gray-600 text-[9px] text-[#FF9900]">${a.cat}</span> ${a.name}</td>
       <td class="text-right num-pos">${bid}</td>
       <td class="text-right num-neg">${ask}</td>
       <td class="text-right font-bold">${lastStr} ${a.unit}</td>
@@ -228,7 +228,7 @@ function renderFiTab() {
     return `<tr class="${isSel}" data-fi-idx="${idx}">
       <td><code class="text-[#FF9900]">${b.isin}</code></td>
       <td class="font-bold truncate max-w-[230px]">${b.name}</td>
-      <td><span class="px-1 border border-gray-600 text-[9px] text-[#00D2FF]">${b.seg}</span></td>
+      <td><span class="px-1 border border-gray-600 text-[9px] text-[#FF9900]">${b.seg}</span></td>
       <td class="font-bold text-[#00E676]">${b.rating}</td>
       <td class="text-right">${b.coupon.toFixed(2)}%</td>
       <td>${b.mat}</td>
@@ -236,7 +236,7 @@ function renderFiTab() {
       <td class="text-right font-bold">₹${b.price.toFixed(2)}</td>
       <td class="text-right font-bold text-[#FF9900]">${m.ytmPct.toFixed(2)}%</td>
       <td class="text-right">${m.modDur.toFixed(2)}</td>
-      <td class="text-right ${m.gSpreadBps <= 15 ? "text-[#00D2FF]" : "text-[#00E676]"}">+${m.gSpreadBps} bps</td>
+      <td class="text-right ${m.gSpreadBps <= 15 ? "text-[#FF9900]" : "text-[#00E676]"}">+${m.gSpreadBps} bps</td>
     </tr>`;
   }).join("");
 
@@ -252,7 +252,7 @@ function renderFiTab() {
       labels: tenors,
       datasets: [
         { label: "GOI Sovereign G-Sec Curve (%)", data: [6.64, 6.68, 6.70, 6.72, 6.75, 6.78, 6.86, 6.95], borderColor: "#00E676", borderWidth: 2, tension: 0.25 },
-        { label: "AAA PSU / Corporate Curve (%)", data: [7.35, 7.42, 7.48, 7.54, 7.58, 7.62, 7.68, 7.75], borderColor: "#00D2FF", borderWidth: 2, tension: 0.25 },
+        { label: "AAA PSU / Corporate Curve (%)", data: [7.35, 7.42, 7.48, 7.54, 7.58, 7.62, 7.68, 7.75], borderColor: "#FF9900", borderWidth: 2, tension: 0.25 },
         { label: "AA+ Municipal / NBFC Curve (%)", data: [7.80, 7.90, 8.02, 8.12, 8.20, 8.28, 8.38, 8.48], borderColor: "#FF9900", borderWidth: 2, borderDash: [4, 2], tension: 0.25 }
       ]
     },
@@ -283,7 +283,7 @@ function computeYasFromInputs() {
   const curYield = ((coupon / 100 * par) / price) * 100;
   document.getElementById("tbody-yas-output").innerHTML = [
     ["Clean Market Price / Accrued Int.", `₹${price.toFixed(2)} + ₹${m.accrued.toFixed(2)}`],
-    ["<b>Dirty / Settlement Invoice Price</b>", `<b class="text-[#00D2FF]">₹${m.dirtyPrice.toFixed(2)}</b>`],
+    ["<b>Dirty / Settlement Invoice Price</b>", `<b class="text-[#FF9900]">₹${m.dirtyPrice.toFixed(2)}</b>`],
     ["<b>Yield to Maturity (YTM % p.a.)</b>", `<b class="text-[#FF9900] text-xs">${m.ytmPct.toFixed(3)}%</b>`],
     ["Current Yield / Running Yield (%)", `${curYield.toFixed(2)}%`],
     ["Macaulay Duration (Years)", `${m.macDur.toFixed(2)} Yrs`],
@@ -379,11 +379,11 @@ function renderGpRsiTab() {
   document.getElementById("gprsi-kpi-strip").innerHTML = [
     ["RSI (14) Oscillator", `${lastC.rsi}`, lastC.rsi > 70 ? "num-neg" : (lastC.rsi < 30 ? "num-pos" : "text-[#00E676]")],
     ["MACD (12,26,9)", `${lastC.macd >= 0 ? "+" : ""}${lastC.macd}`, lastC.macd >= lastC.macdSig ? "num-pos" : "num-neg"],
-    ["Bollinger %B (20,2)", `${bbPctB}%`, "text-[#00D2FF]"],
+    ["Bollinger %B (20,2)", `${bbPctB}%`, "text-[#FF9900]"],
     ["Bollinger Bandwidth", `${bbWidth}%`, "text-[#FF9900]"],
     ["Price vs SMA 20", `${((lastC.close / lastC.sma20 - 1) * 100).toFixed(1)}%`, lastC.close >= lastC.sma20 ? "num-pos" : "num-neg"],
     ["Price vs SMA 50", `${((lastC.close / lastC.sma50 - 1) * 100).toFixed(1)}%`, lastC.close >= lastC.sma50 ? "num-pos" : "num-neg"],
-    ["ATR (14) Daily Range", `₹${atr14}`, "text-[#00D2FF]"],
+    ["ATR (14) Daily Range", `₹${atr14}`, "text-[#FF9900]"],
     ["Technical Verdict", lastC.close >= lastC.sma20 && lastC.rsi >= 48 ? "BULLISH TREND" : "NEUTRAL / CONSOL", "num-pos"]
   ].map(k => `<div class="bevel-inset p-1"><div class="opacity-70">${k[0]}</div><div class="font-bold ${k[2]}">${k[1]}</div></div>`).join("");
 
@@ -416,7 +416,7 @@ function renderGpRsiTab() {
       data: {
         labels: vis.map(x => x.label),
         datasets: [
-          { type: "line", label: "MACD (12,26)", data: vis.map(x => x.macd), borderColor: "#00D2FF", borderWidth: 1.6, pointRadius: 0 },
+          { type: "line", label: "MACD (12,26)", data: vis.map(x => x.macd), borderColor: "#FF9900", borderWidth: 1.6, pointRadius: 0 },
           { type: "line", label: "Signal (9)", data: vis.map(x => x.macdSig), borderColor: "#FF9900", borderWidth: 1.4, pointRadius: 0 },
           { type: "bar", label: "Histogram", data: vis.map(x => x.macdHist), backgroundColor: vis.map(x => x.macdHist >= 0 ? "#00E676" : "#FF3B30") }
         ]
@@ -434,7 +434,7 @@ function renderGpRsiTab() {
     ["Bollinger Lower Band (-2σ)", `₹${lastC.bbLower}`, "Lower Volatility Support"],
     ["50-Day Moving Average", `₹${lastC.sma50}`, lastC.close >= lastC.sma50 ? "<span class='num-pos'>ABOVE SMA50</span>" : "<span class='num-neg'>BELOW SMA50</span>"],
     ["200-Day Exponential MA", `₹${lastC.ema200}`, lastC.close >= lastC.ema200 ? "<span class='num-pos'>LONG-TERM UPTREND</span>" : "<span class='num-neg'>BELOW EMA200</span>"],
-    ["ADX (14) Trend Strength", `${(24.5 + (s.hash % 14)).toFixed(1)}`, "<span class='text-[#00D2FF] font-bold'>STRONG TREND (>25)</span>"]
+    ["ADX (14) Trend Strength", `${(24.5 + (s.hash % 14)).toFixed(1)}`, "<span class='text-[#FF9900] font-bold'>STRONG TREND (>25)</span>"]
   ].map(r => `<tr><td class="font-bold">${r[0]}</td><td class="text-right font-bold">${r[1]}</td><td>${r[2]}</td></tr>`).join("");
 
   const P = +((lastC.high + lastC.low + lastC.close) / 3).toFixed(2);
@@ -451,7 +451,7 @@ function renderGpRsiTab() {
   document.getElementById("tbody-gprsi-pivots").innerHTML = pivRows.map((r, idx) => `<tr class="${idx === 3 ? "selected-row font-bold" : ""}">
     <td class="font-bold">${r[0]}</td>
     <td class="text-right">${r[1]}</td>
-    <td class="text-right text-[#00D2FF]">${r[2]}</td>
+    <td class="text-right text-[#FF9900]">${r[2]}</td>
     <td class="text-right text-[#FF9900]">${r[3]}</td>
   </tr>`).join("");
 }
@@ -516,7 +516,7 @@ function drawCandlestickCanvas(vis, overlayMode) {
 
     // Upper & Lower Bollinger Lines
     ["bbUpper", "bbLower"].forEach(k => {
-      ctx.strokeStyle = "#00D2FF";
+      ctx.strokeStyle = "#FF9900";
       ctx.lineWidth = 1.1;
       ctx.beginPath();
       vis.forEach((c, i) => {
@@ -600,7 +600,7 @@ function drawCandlestickCanvas(vis, overlayMode) {
         <div class="font-bold text-[#FF9900] border-b border-gray-700 pb-0.5 mb-0.5">${APP_STATE.activeStock ? APP_STATE.activeStock.symbol : ""} — Bar ${c.label}</div>
         <div>Open: <b>₹${c.open}</b> | High: <b class="num-pos">₹${c.high}</b> | Low: <b class="num-neg">₹${c.low}</b> | Close: <b style="color:${col}">₹${c.close}</b></div>
         <div>Volume: <b>${c.vol.toLocaleString("en-IN")}</b> | SMA20: <b>₹${c.sma20}</b> | SMA50: <b>₹${c.sma50}</b></div>
-        <div>Bollinger(20,2σ): <b class="text-[#00D2FF]">₹${c.bbLower} – ₹${c.bbUpper}</b> | RSI(14): <b class="text-[#FF9900]">${c.rsi}</b> | MACD: <b>${c.macd}</b></div>
+        <div>Bollinger(20,2σ): <b class="text-[#FF9900]">₹${c.bbLower} – ₹${c.bbUpper}</b> | RSI(14): <b class="text-[#FF9900]">${c.rsi}</b> | MACD: <b>${c.macd}</b></div>
       `;
       tip.classList.remove("hidden");
     });
@@ -720,7 +720,7 @@ function renderOvmlTab() {
     ["<b>Theoretical Unit Premium</b>", `<b class="text-[#FF9900] text-xs">₹${res.price.toFixed(2)} (${pctOfSpot.toFixed(2)}%)</b>`],
     ["Total Contract Deal Premium", `₹${totalPrem.toLocaleString("en-IN", { maximumFractionDigits: 0 })} (Qty: ${qty})`],
     ["Expiration Breakeven Underlying", `₹${bePx.toFixed(2)}`],
-    ["<b>Delta (Δ — Spot Sensitivity)</b>", `<b class="text-[#00D2FF]">${res.delta.toFixed(4)} (Net Eq: ${(res.delta * qty).toFixed(0)} Sh)</b>`],
+    ["<b>Delta (Δ — Spot Sensitivity)</b>", `<b class="text-[#FF9900]">${res.delta.toFixed(4)} (Net Eq: ${(res.delta * qty).toFixed(0)} Sh)</b>`],
     ["Gamma (Γ — Convexity per ₹1)", `${res.gamma.toFixed(5)}`],
     ["Vega (ν — per +1% Implied Vol)", `₹${res.vega.toFixed(2)} (Total: ₹${(res.vega * qty).toFixed(0)})`],
     ["Theta (Θ — Daily Time Decay)", `<span class="num-neg">₹${res.theta.toFixed(2)} / day</span>`],
@@ -765,7 +765,7 @@ function renderOvmlTab() {
       labels: sGrid,
       datasets: [
         { label: "Expiration Net PnL (₹)", data: expPnl, borderColor: "#FF9900", borderWidth: 2, pointRadius: 0 },
-        { label: "Current T+0 Mark-to-Market PnL (₹)", data: mtmPnl, borderColor: "#00D2FF", borderWidth: 1.8, borderDash: [4, 2], pointRadius: 0 }
+        { label: "Current T+0 Mark-to-Market PnL (₹)", data: mtmPnl, borderColor: "#FF9900", borderWidth: 1.8, borderDash: [4, 2], pointRadius: 0 }
       ]
     },
     options: { responsive: true, maintainAspectRatio: false, animation: false }
@@ -799,7 +799,7 @@ function renderIpoTab() {
   document.getElementById("ipo-kpi-strip").innerHTML = [
     ["Upcoming Pipeline Size", `₹${formatUnit(totalPipelineCr, 0)} ${APP_STATE.unitScale}`, "text-[#FF9900]"],
     ["Active Bidding Issues", `${openCount} Live Mainboard IPOs`, "num-pos"],
-    ["Avg QIB Subscription", "31.4x Institutional", "text-[#00D2FF]"],
+    ["Avg QIB Subscription", "31.4x Institutional", "text-[#FF9900]"],
     ["Avg Ind. GMP Premium", "+21.5% Listing Ind.", "num-pos"],
     ["2024–2026 NSE Listings", `${recent2024_2026.length} Listed Cos`, "text-[#00E676]"],
     ["Anchor Lock-In Rule", "30D (50%) / 90D (50%)", "text-[#FF9900]"]
@@ -816,7 +816,7 @@ function renderIpoTab() {
       <td class="text-right">${ip.band}</td>
       <td class="text-right">₹${formatUnit(ip.mcapCr, 0)}</td>
       <td class="text-right">${ip.pe.toFixed(1)}x</td>
-      <td class="text-right text-[#00D2FF]">${ip.qib} / ${ip.hni} / ${ip.ret}</td>
+      <td class="text-right text-[#FF9900]">${ip.qib} / ${ip.hni} / ${ip.ret}</td>
       <td class="text-right font-bold num-pos">+${ip.gmpPct.toFixed(1)}%</td>
     </tr>`;
   }).join("");
@@ -856,7 +856,7 @@ function renderIpoInspector(ip) {
     </div>
     <div class="bevel-inset p-2 space-y-1 text-[11px]">
       <div class="font-bold text-xs text-[#FF9900]">${ip.name}</div>
-      <div class="text-[10px] text-[#00D2FF]">${ip.sec} | Window: ${ip.window}</div>
+      <div class="text-[10px] text-[#FF9900]">${ip.sec} | Window: ${ip.window}</div>
       <table class="inst-table mt-1">
         <tbody>
           <tr><td>Total Issue Size</td><td class="text-right font-bold">₹${formatUnit(ip.sizeCr, 0)} ${APP_STATE.unitScale}</td></tr>

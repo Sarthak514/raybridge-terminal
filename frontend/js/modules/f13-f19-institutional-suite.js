@@ -30,12 +30,12 @@ function renderEctrTab() {
               <div class="bevel-panel p-2 space-y-1">
                 <div class="flex items-center justify-between border-b border-gray-700 pb-0.5">
                   <span class="font-bold text-[#FF9900]">[OFFICIAL CONCALL ${t.quarter}] ${g.metric}</span>
-                  <span class="text-[10px] text-[#00D2FF] font-bold">${t.speaker}</span>
+                  <span class="text-[10px] text-[#FF9900] font-bold">${t.speaker}</span>
                 </div>
                 <p class="text-[11px] leading-snug text-gray-200">${g.commentary}</p>
                 <div class="flex items-center justify-between text-[10px] bg-black/40 px-1.5 py-0.5 border-l-2 border-[#00E676] text-[#00E676] font-bold">
                   <span>Sentiment: ${g.sentiment} | Verified Exchange Filing</span>
-                  <a href="${t.pdfUrl}" target="_blank" rel="noopener" class="underline text-[#00D2FF]">[PDF] Official NSE Filing</a>
+                  <a href="${t.pdfUrl}" target="_blank" rel="noopener" class="underline text-[#FF9900]">[PDF] Official NSE Filing</a>
                 </div>
               </div>
             `).join("");
@@ -61,10 +61,10 @@ function renderEctrTab() {
 
   document.getElementById("ectr-kpi-strip").innerHTML = [
     ["FY27E Rev Growth Guide", `${gGuideLow}% – ${gGuideHigh}% YoY`, "text-[#00E676]"],
-    ["FY27E EBITDA Margin Guide", `${opmGuideLow}% – ${opmGuideHigh}%`, "text-[#00D2FF]"],
+    ["FY27E EBITDA Margin Guide", `${opmGuideLow}% – ${opmGuideHigh}%`, "text-[#FF9900]"],
     ["8Q Guidance Hit Rate", `${hitRatePct}% (${beatCount}/8 Qtrs)`, "text-[#FF9900]"],
     ["Order Book / Visibility", `${orderBookMultiple}x FY26 Rev`, "text-[#00E676]"],
-    ["Planned FY27E Capex", `₹${formatUnit(capexGuide)} ${APP_STATE.unitScale}`, "text-[#00D2FF]"],
+    ["Planned FY27E Capex", `₹${formatUnit(capexGuide)} ${APP_STATE.unitScale}`, "text-[#FF9900]"],
     ["Auditor CARO / KAM Status", s.series === "BZ" ? "EMPHASIS OF MATTER" : "UNQUALIFIED CLEAN", s.series === "BZ" ? "num-neg" : "num-pos"]
   ].map(k => `<div class="bevel-inset p-1"><div class="opacity-70">${k[0]}</div><div class="font-bold ${k[2]}">${k[1]}</div></div>`).join("");
 
@@ -154,7 +154,7 @@ function renderEctrTab() {
       `₹${formatUnit(d.pl[8].rdExp)}`,
       `₹${formatUnit(d.pl[9].rdExp)} (${d.tax[9].rdSalesPct.toFixed(2)}%)`,
       `₹${formatUnit(d.pl[9].rdExp * 1.15)}`,
-      "<span class='text-[#00D2FF] font-bold'>STRATEGIC MOAT</span>"
+      "<span class='text-[#FF9900] font-bold'>STRATEGIC MOAT</span>"
     ]
   ];
 
@@ -166,7 +166,7 @@ function renderEctrTab() {
       <td class="text-right">${r[3]}</td>
       <td class="text-right">${r[4]}</td>
       <td class="text-right font-bold">${r[5]}</td>
-      <td class="text-right font-bold text-[#00D2FF]">${r[6]}</td>
+      <td class="text-right font-bold text-[#FF9900]">${r[6]}</td>
       <td class="font-bold">${r[7]}</td>
     </tr>
   `).join("");
@@ -220,7 +220,7 @@ function renderEctrTab() {
     <div class="bevel-panel p-2 space-y-1">
       <div class="flex items-center justify-between border-b border-gray-700 pb-0.5">
         <span class="font-bold text-[#FF9900]">[${b.cat}] ${b.title}</span>
-        <span class="text-[10px] text-[#00D2FF] font-bold">${b.speaker}</span>
+        <span class="text-[10px] text-[#FF9900] font-bold">${b.speaker}</span>
       </div>
       <p class="text-[11px] leading-snug">${b.text}</p>
       <div class="text-[10px] bg-black/40 px-1.5 py-0.5 border-l-2 border-[#00E676] text-[#00E676] font-bold">
@@ -238,7 +238,7 @@ function renderEctrTab() {
     ["CARO Clause (i): PPE & Title Deeds", "100% Fixed Assets physically verified; title deeds held in company name", "<span class='num-pos'>PASS (CLEAN)</span>"],
     ["CARO Clause (ii): Inventory & Working Cap", "Quarterly stock statements filed with consortium banks match books", "<span class='num-pos'>PASS (CLEAN)</span>"],
     ["CARO Clause (iii): Loans to Related Parties", "No prejudicial loans granted to promoter/related entities under Sec 185", "<span class='num-pos'>PASS (CLEAN)</span>"],
-    ["KAM #1: Ind-AS 115 Revenue Cut-off", "Automated ERP controls verified across dispatch & e-way bills", "<span class='text-[#00D2FF] font-bold'>ROUTINE KAM</span>"],
+    ["KAM #1: Ind-AS 115 Revenue Cut-off", "Automated ERP controls verified across dispatch & e-way bills", "<span class='text-[#FF9900] font-bold'>ROUTINE KAM</span>"],
     ["KAM #2: Contingent Tax & Legal Claims", `Disputed indirect/direct tax matters ₹${formatUnit(d.bs[9].netWorth * 0.042)} ${APP_STATE.unitScale} disclosed`, "<span class='text-[#FF9900] font-bold'>MONITORED</span>"],
     ["CARO Clause (vii): Undisputed Statutory Dues", "GST, PF, ESI, Income Tax & Customs deposited regularly; zero arrears >6m", "<span class='num-pos'>PASS (CLEAN)</span>"],
     ["CARO Clause (ix): Term Loan End-Use Audit", "Term loans applied for stated capex purposes; zero diversion of funds", "<span class='num-pos'>PASS (CLEAN)</span>"],
@@ -250,9 +250,9 @@ function renderEctrTab() {
   document.getElementById("tbody-ectr-filings").innerHTML = [
     ["14-Oct-2026", "Reg. 30 Deck", `<a href="${nseLink}" target="_blank" rel="noopener" class="underline hover:text-[#FF9900]">${s.symbol} ${qtr} Investor Presentation & KPI Factbook [EXT]</a>`, "<span class='num-pos'>POSITIVE</span>"],
     ["12-Oct-2026", "Reg. 30 Concall", `<a href="${nseLink}" target="_blank" rel="noopener" class="underline hover:text-[#FF9900]">Official Transcript of ${qtr} Earnings Conference Call [EXT]</a>`, "<span class='num-pos'>CONSTRUCTIVE</span>"],
-    ["10-Oct-2026", "Reg. 33 Audited", `<a href="${nseLink}" target="_blank" rel="noopener" class="underline hover:text-[#FF9900]">Consolidated & Standalone Ind-AS Financial Results (${qtr}) [EXT]</a>`, "<span class='text-[#00D2FF] font-bold'>STATUTORY</span>"],
-    ["01-Oct-2026", "Reg. 31 SHP", `<a href="${nseLink}" target="_blank" rel="noopener" class="underline hover:text-[#FF9900]">Quarterly Shareholding Pattern & Promoter Pledge Filing [EXT]</a>`, "<span class='text-[#00D2FF] font-bold'>FILING</span>"],
-    ["24-Sep-2026", "Reg. 23(9) RPT", `<a href="${nseLink}" target="_blank" rel="noopener" class="underline hover:text-[#FF9900]">Half-Yearly Related-Party Transactions (Ind-AS 24) Disclosure [EXT]</a>`, "<span class='text-[#00D2FF] font-bold'>GOVERNANCE</span>"],
+    ["10-Oct-2026", "Reg. 33 Audited", `<a href="${nseLink}" target="_blank" rel="noopener" class="underline hover:text-[#FF9900]">Consolidated & Standalone Ind-AS Financial Results (${qtr}) [EXT]</a>`, "<span class='text-[#FF9900] font-bold'>STATUTORY</span>"],
+    ["01-Oct-2026", "Reg. 31 SHP", `<a href="${nseLink}" target="_blank" rel="noopener" class="underline hover:text-[#FF9900]">Quarterly Shareholding Pattern & Promoter Pledge Filing [EXT]</a>`, "<span class='text-[#FF9900] font-bold'>FILING</span>"],
+    ["24-Sep-2026", "Reg. 23(9) RPT", `<a href="${nseLink}" target="_blank" rel="noopener" class="underline hover:text-[#FF9900]">Half-Yearly Related-Party Transactions (Ind-AS 24) Disclosure [EXT]</a>`, "<span class='text-[#FF9900] font-bold'>GOVERNANCE</span>"],
     ["19-Sep-2026", "Reg. 30 IR Meet", `<a href="${nseLink}" target="_blank" rel="noopener" class="underline hover:text-[#FF9900]">Institutional Investor & Analyst Plant Visit Schedule [EXT]</a>`, "<span class='num-pos'>ACTIVE IR</span>"]
   ].map(r => `<tr><td>${r[0]}</td><td class="font-bold text-[#FF9900]">${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join("");
 }
@@ -502,11 +502,11 @@ function renderBacktestTab() {
 
   document.getElementById("bt-kpi-strip").innerHTML = [
     [`${horizonYrs}Y Strategy CAGR`, `${stratCagr}%`, "num-pos"],
-    [`${benchName} CAGR`, `${niftyCagr}%`, "text-[#00D2FF]"],
+    [`${benchName} CAGR`, `${niftyCagr}%`, "text-[#FF9900]"],
     ["Annualized Alpha", `${netAlphaCagr >= 0 ? "+" : ""}${netAlphaCagr}%`, netAlphaCagr >= 0 ? "num-pos" : "num-neg"],
     ["Terminal NAV (FY26)", `₹${formatUnit(stratNav, 1)} Cr`, "text-[#FF9900]"],
     ["Sharpe / Sortino", `${sharpe}x / ${sortino}x`, "text-[#00E676]"],
-    ["Calmar / Profit F.", `${calmar}x / ${profitFactor}x`, "text-[#00D2FF]"],
+    ["Calmar / Profit F.", `${calmar}x / ${profitFactor}x`, "text-[#FF9900]"],
     ["Max Drawdown", `${maxDd.toFixed(1)}%`, "num-neg"],
     ["Win Rate vs Bench", `${Math.round((winYears / years.length) * 100)}% (${winYears}/${years.length}Y)`, "text-[#FF9900]"]
   ].map(k => `<div class="bevel-inset p-1"><div class="opacity-70">${k[0]}</div><div class="font-bold ${k[2]}">${k[1]}</div></div>`).join("");
@@ -520,7 +520,7 @@ function renderBacktestTab() {
       <td class="text-right font-bold ${r.alpha >= 0 ? "num-pos" : "num-neg"}">${r.alpha >= 0 ? "+" : ""}${r.alpha.toFixed(1)}%</td>
       <td class="text-right font-bold text-[#FF9900]">₹${r.stratNav.toFixed(1)}</td>
       <td class="text-right">₹${r.niftyNav.toFixed(1)}</td>
-      <td class="font-bold text-[#00D2FF] cursor-pointer" onclick="selectStock('${r.topStock}');switchMdiTab('dossier')">${r.sigNote || r.topStock}</td>
+      <td class="font-bold text-[#FF9900] cursor-pointer" onclick="selectStock('${r.topStock}');switchMdiTab('dossier')">${r.sigNote || r.topStock}</td>
     </tr>
   `).join("");
 
@@ -569,7 +569,7 @@ function renderBacktestTab() {
         {
           label: `${benchName} (CAGR ${niftyCagr}%)`,
           data: niftyNavSeries,
-          borderColor: "#00D2FF",
+          borderColor: "#FF9900",
           borderWidth: 1.8,
           borderDash: [4, 2],
           pointRadius: 2,
@@ -673,7 +673,7 @@ function renderRedflagTab() {
     ["CWIP / Gross Block", `${fm.cwipPctGb}%`, fm.cwipPctGb <= 20 ? "num-pos" : "num-neg"],
     ["Promoter Pledge %", `${s.pledgePct.toFixed(1)}%`, s.pledgePct === 0 ? "num-pos" : "num-neg"],
     ["CFO / EBITDA Conv.", `${fm.cfoEbPct.toFixed(1)}%`, fm.cfoEbPct >= 70 ? "num-pos" : "num-neg"],
-    ["Audit Fee / PAT", `${fm.audFeePctPat}%`, "text-[#00D2FF]"],
+    ["Audit Fee / PAT", `${fm.audFeePctPat}%`, "text-[#FF9900]"],
     ["3Y Debtor Days Δ", `${fm.recDayDivergence >= 0 ? "+" : ""}${fm.recDayDivergence}d`, fm.recDayDivergence <= 10 ? "num-pos" : "num-neg"],
     ["Other Inc / PBT", `${fm.othIncPctPbt}%`, fm.othIncPctPbt <= 22 ? "num-pos" : "text-[#FF9900]"]
   ].map(k => `<div class="bevel-inset p-1"><div class="opacity-70">${k[0]}</div><div class="font-bold ${k[2]}">${k[1]}</div></div>`).join("");
@@ -699,7 +699,7 @@ function renderRedflagTab() {
       <td class="text-right">${r[1]}</td>
       <td class="text-right">${r[2]}</td>
       <td class="text-right font-bold">${r[3]}</td>
-      <td class="text-right text-[#00D2FF]">${r[4]}</td>
+      <td class="text-right text-[#FF9900]">${r[4]}</td>
       <td class="font-bold ${r[5] ? "num-pos" : "num-neg"}">${r[5] ? "PASS (CLEAN)" : "RED FLAG / WATCH"}</td>
     </tr>
   `).join("");
@@ -771,7 +771,7 @@ function renderCompTab() {
   if (stocks.length === 0) stocks.push(s);
 
   const dossiers = stocks.map(st => generateFullCompanyDossier(st, APP_STATE.consolMode));
-  const colors = ["#FF9900", "#00D2FF", "#00E676", "#E040FB"];
+  const colors = ["#FF9900", "#FFFFFF", "#8B949E", "#586069"];
 
   document.getElementById("thead-comp-matrix").innerHTML = `<tr>
     <th>Tearsheet Metric / Ratio (${getUnitName()})</th>
@@ -989,7 +989,7 @@ function renderRdcfTab() {
       datasets: [{
         label: "Annualized Growth Rate (%)",
         data: [s.salesCagr5y, impliedCagr, 12.8, 10.5],
-        backgroundColor: ["#00D2FF", "#FF9900", "#00E676", "#8B5CF6"]
+        backgroundColor: ["#FF9900", "#FFFFFF", "#8B949E", "#586069"]
       }]
     },
     options: { responsive: true, maintainAspectRatio: false, animation: false }
@@ -1126,7 +1126,7 @@ function renderMemoTab() {
     <div class="bevel-panel p-3 space-y-2 ic-memo-page">
       <div class="flex flex-wrap items-center justify-between border-b-2 border-[#FF9900] pb-1.5">
         <div>
-          <div class="text-[10px] font-bold text-[#00D2FF]">RAYBRIDGE INSTITUTIONAL EQUITY RESEARCH — INVESTMENT COMMITTEE (IC) DOSSIER [PAGE 1 OF 2]</div>
+          <div class="text-[10px] font-bold text-[#FF9900]">RAYBRIDGE INSTITUTIONAL EQUITY RESEARCH — INVESTMENT COMMITTEE (IC) DOSSIER [PAGE 1 OF 2]</div>
           <h2 class="text-base font-bold text-[#FF9900]">${s.name.toUpperCase()} (${s.symbol} IN Equity | ISIN: ${s.isin})</h2>
           <div class="text-[10px] opacity-85">${s.sectorName} | Ownership: ${s.group} | Listed: ${s.listDate}</div>
         </div>

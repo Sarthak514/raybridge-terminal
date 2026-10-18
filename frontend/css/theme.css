@@ -8,30 +8,30 @@
 
     /* DEFAULT: BLOOMBERG PROFESSIONAL TERMINAL + CAPITALINE AWS HYBRID DARK PALETTE */
     :root {
-      --win-bg: #070A0F;
-      --win-surface: #0E131B;
-      --win-panel: #131A24;
-      --win-white: #090D13;
-      --win-border-light: #2A3648;
-      --win-border-mid: #1B2432;
-      --win-border-dark: #030508;
+      --win-bg: #000000;
+      --win-surface: #0A0E17;
+      --win-panel: #0E131B;
+      --win-white: #06090F;
+      --win-border-light: #212836;
+      --win-border-mid: #161D28;
+      --win-border-dark: #000000;
       --win-title-start: #000000;
-      --win-title-end: #141E30;
+      --win-title-end: #0A0E17;
       --win-title-text: #FF9900;
-      --win-text: #E6EDF3;
+      --win-text: #FFFFFF;
       --win-muted: #8B949E;
       --win-accent: #FF9900;
-      --win-cyan: #00D2FF;
-      --win-row-alt: #0D1219;
-      --win-row-hover: #1C2738;
+      --win-cyan: #FF9900;
+      --win-row-alt: #080C13;
+      --win-row-hover: #141C2B;
       --win-row-sel: #FF9900;
       --win-row-sel-text: #000000;
-      --win-grid: #1E293B;
+      --win-grid: #1A2230;
       --win-up: #00E676;
       --win-down: #FF3B30;
-      --win-header-bg: #161F2C;
-      --win-subbar-start: #1B2838;
-      --win-subbar-end: #0F1722;
+      --win-header-bg: #0E131B;
+      --win-subbar-start: #141B28;
+      --win-subbar-end: #0A0E17;
       --win-subbar-text: #FF9900;
     }
 

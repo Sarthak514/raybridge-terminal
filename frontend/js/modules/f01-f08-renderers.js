@@ -269,7 +269,7 @@ function selectStock(symbol) {
       calibEl.className = "px-1.5 py-0.5 bg-green-900 text-[#00E676] border border-green-500 text-[9px] font-bold";
     } else {
       calibEl.textContent = "NSE REGISTRY + SECTOR MODEL";
-      calibEl.className = "px-1.5 py-0.5 bg-blue-950 text-[#00D2FF] border border-blue-500 text-[9px] font-bold";
+      calibEl.className = "px-1.5 py-0.5 bg-blue-950 text-[#FF9900] border border-blue-500 text-[9px] font-bold";
     }
   }
   if (provEl) {
@@ -355,7 +355,7 @@ function renderDossierTab() {
     ["RayBridge / NSE Ticker", `<b>${s.symbol} IN Equity</b>`],
     ["Full Legal Entity Name", `<b>${s.name}</b>`],
     ["ISIN Code (NSDL/CDSL)", `<b class="text-[#FF9900]">${s.isin}</b>`],
-    ["Exchange Instrument Key", `<code class="text-[#00D2FF]">${s.upstoxKey}</code>`],
+    ["Exchange Instrument Key", `<code class="text-[#FF9900]">${s.upstoxKey}</code>`],
     ["Trading Segment / Series", seriesDesc],
     ["Date of Initial NSE Listing", `${s.listDate} (Vintage: ${vintage} Years)`],
     ["Face Value / Paid-Up Value", `₹${s.faceValue.toFixed(2)} / ₹${s.paidUp.toFixed(2)} per Equity Share`],
@@ -365,7 +365,7 @@ function renderDossierTab() {
     ["Corporate Identity No (CIN)", cinCode],
     ["Issued Equity Shares", `${(d.sharesCr * 10000000).toLocaleString("en-IN", { maximumFractionDigits: 0 })} (${d.sharesCr.toFixed(2)} Cr)`],
     ["Beta (vs. Nifty 50) & 30D Vol", `${s.beta.toFixed(2)}x | 30D Annualized σ: ${(16 + s.beta * 8).toFixed(1)}%`],
-    ["Verifiable Exchange Links", `<a href="https://www.nseindia.com/get-quote/equity/${encodeURIComponent(s.symbol)}" target="_blank" rel="noopener" class="text-[#00E676] underline font-bold">NSE Live Quote [EXT]</a> | <a href="https://www.screener.in/company/${encodeURIComponent(s.symbol)}/" target="_blank" rel="noopener" class="text-[#00D2FF] underline font-bold">Ind-AS Filings [EXT]</a> | <a href="https://www.bseindia.com/stock-share-price/x/${encodeURIComponent(s.symbol)}/" target="_blank" rel="noopener" class="text-[#FF9900] underline font-bold">BSE Registry [EXT]</a>`]
+    ["Verifiable Exchange Links", `<a href="https://www.nseindia.com/get-quote/equity/${encodeURIComponent(s.symbol)}" target="_blank" rel="noopener" class="text-[#00E676] underline font-bold">NSE Live Quote [EXT]</a> | <a href="https://www.screener.in/company/${encodeURIComponent(s.symbol)}/" target="_blank" rel="noopener" class="text-[#FF9900] underline font-bold">Ind-AS Filings [EXT]</a> | <a href="https://www.bseindia.com/stock-share-price/x/${encodeURIComponent(s.symbol)}/" target="_blank" rel="noopener" class="text-[#FF9900] underline font-bold">BSE Registry [EXT]</a>`]
   ];
   document.getElementById("tbody-entity-registry").innerHTML = regRows.map(r => `<tr><td class="font-bold opacity-80 w-44">${r[0]}</td><td>${r[1]}</td></tr>`).join("");
 
@@ -617,7 +617,7 @@ function renderDossierSegments(s, d) {
     const sgRoce = s.roce * sg.roceMult;
     return `<tr>
       <td class="font-bold">${sg.name}</td>
-      <td><code class="text-[#00D2FF]">${sg.nic}</code></td>
+      <td><code class="text-[#FF9900]">${sg.nic}</code></td>
       <td class="text-right">${sg.util.toFixed(1)}%</td>
       <td class="text-right font-bold">${formatUnit(sgRev)}</td>
       <td class="text-right">${(sg.share * 100).toFixed(1)}%</td>
@@ -711,10 +711,10 @@ function renderPriceChart(s) {
 
     if (overlay === "SMA") {
       datasets.push({ label: "SMA 20", data: sma20, borderColor: "#00E676", borderWidth: 1.2, borderDash: [3, 3], pointRadius: 0, fill: false });
-      datasets.push({ label: "SMA 50", data: sma50, borderColor: "#00D2FF", borderWidth: 1.2, pointRadius: 0, fill: false });
+      datasets.push({ label: "SMA 50", data: sma50, borderColor: "#FF9900", borderWidth: 1.2, pointRadius: 0, fill: false });
     } else if (overlay === "BOLL") {
-      datasets.push({ label: "Bollinger Upper (+2σ)", data: sma20.map(p => +(p * 1.045).toFixed(2)), borderColor: "#00D2FF", borderWidth: 1, borderDash: [2, 2], pointRadius: 0, fill: false });
-      datasets.push({ label: "Bollinger Lower (-2σ)", data: sma20.map(p => +(p * 0.955).toFixed(2)), borderColor: "#00D2FF", borderWidth: 1, borderDash: [2, 2], pointRadius: 0, fill: false });
+      datasets.push({ label: "Bollinger Upper (+2σ)", data: sma20.map(p => +(p * 1.045).toFixed(2)), borderColor: "#FF9900", borderWidth: 1, borderDash: [2, 2], pointRadius: 0, fill: false });
+      datasets.push({ label: "Bollinger Lower (-2σ)", data: sma20.map(p => +(p * 0.955).toFixed(2)), borderColor: "#FF9900", borderWidth: 1, borderDash: [2, 2], pointRadius: 0, fill: false });
     } else if (overlay === "BANDS") {
       datasets.push({ label: "Upper Envelope (+5%)", data: prices.map(p => +(p * 1.05).toFixed(2)), borderColor: "#94A3B8", borderWidth: 1, borderDash: [2, 2], pointRadius: 0, fill: false });
       datasets.push({ label: "Lower Envelope (-5%)", data: prices.map(p => +(p * 0.95).toFixed(2)), borderColor: "#94A3B8", borderWidth: 1, borderDash: [2, 2], pointRadius: 0, fill: false });
@@ -1131,7 +1131,7 @@ function renderFinancialCharts(d) {
     data: {
       labels: yrs,
       datasets: [
-        { label: "Net Sales", data: d.pl.map(x => x.netSales), backgroundColor: "#00D2FF" },
+        { label: "Net Sales", data: d.pl.map(x => x.netSales), backgroundColor: "#FF9900" },
         { label: "EBITDA", data: d.pl.map(x => x.ebitda), backgroundColor: "#FF9900" },
         { label: "PAT", data: d.pl.map(x => x.pat), backgroundColor: "#00E676" }
       ]
@@ -1146,7 +1146,7 @@ function renderFinancialCharts(d) {
     data: {
       labels: yrs,
       datasets: [
-        { label: "Operating Cash Flow (CFO)", data: d.cf.map(x => x.cfo), borderColor: "#00D2FF", backgroundColor: "rgba(0,210,255,0.12)", fill: true, tension: 0.2 },
+        { label: "Operating Cash Flow (CFO)", data: d.cf.map(x => x.cfo), borderColor: "#FF9900", backgroundColor: "rgba(0,210,255,0.12)", fill: true, tension: 0.2 },
         { label: "Free Cash Flow (FCFF)", data: d.cf.map(x => x.fcff), borderColor: "#00E676", borderWidth: 2, tension: 0.2 },
         { label: "Total Gross Debt", data: d.bs.map(x => x.totalDebt), borderColor: "#FF3B30", borderDash: [4, 2], tension: 0.2 }
       ]
@@ -1167,8 +1167,8 @@ function renderRatiosTab() {
 
   document.getElementById("dupont-cards-box").innerHTML = `
     <div class="grid grid-cols-5 gap-1 text-center">
-      <div class="bevel-outset p-1"><div class="text-[9px] opacity-75">1. Tax Burden</div><div class="font-bold text-xs text-[#00D2FF]">${r9.taxBurden.toFixed(2)}</div><div class="text-[9px]">PAT / PBT</div></div>
-      <div class="bevel-outset p-1"><div class="text-[9px] opacity-75">2. Int Burden</div><div class="font-bold text-xs text-[#00D2FF]">${r9.intBurden.toFixed(2)}</div><div class="text-[9px]">PBT / EBIT</div></div>
+      <div class="bevel-outset p-1"><div class="text-[9px] opacity-75">1. Tax Burden</div><div class="font-bold text-xs text-[#FF9900]">${r9.taxBurden.toFixed(2)}</div><div class="text-[9px]">PAT / PBT</div></div>
+      <div class="bevel-outset p-1"><div class="text-[9px] opacity-75">2. Int Burden</div><div class="font-bold text-xs text-[#FF9900]">${r9.intBurden.toFixed(2)}</div><div class="text-[9px]">PBT / EBIT</div></div>
       <div class="bevel-outset p-1"><div class="text-[9px] opacity-75">3. EBIT Margin</div><div class="font-bold text-xs text-[#FF9900]">${r9.ebitPct.toFixed(1)}%</div><div class="text-[9px]">EBIT / Sales</div></div>
       <div class="bevel-outset p-1"><div class="text-[9px] opacity-75">4. Asset Turn</div><div class="font-bold text-xs text-[#00E676]">${r9.assetTurn.toFixed(2)}x</div><div class="text-[9px]">Sales / Assets</div></div>
       <div class="bevel-outset p-1"><div class="text-[9px] opacity-75">5. Eq Mult</div><div class="font-bold text-xs">${r9.eqMult.toFixed(2)}x</div><div class="text-[9px]">Assets / NW</div></div>
@@ -1179,7 +1179,7 @@ function renderRatiosTab() {
     </div>
     <div class="bevel-panel p-1 mt-1 text-[10px] flex justify-between items-center">
       <span><b>3-Stage ROCE:</b> NOPAT Margin ${(r9.ebitPct * 0.75).toFixed(1)}% × Capital Turn ${(d.pl[9].totalRev / Math.max(1, d.bs[9].capEmployed)).toFixed(2)}x</span>
-      <span class="font-bold text-[#00D2FF]">= ${r9.rocePct.toFixed(1)}% ROCE</span>
+      <span class="font-bold text-[#FF9900]">= ${r9.rocePct.toFixed(1)}% ROCE</span>
     </div>
   `;
 
@@ -1330,7 +1330,7 @@ function renderShareholdingTab() {
       labels: ["Promoter Group", "FII / FPI", "Mutual Funds & DII", "Retail & Bodies Corporate"],
       datasets: [{
         data: [pBase, fBase, dBase, pubBase],
-        backgroundColor: ["#FF9900", "#00D2FF", "#00E676", "#8B5CF6"]
+        backgroundColor: ["#FF9900", "#FFFFFF", "#8B949E", "#586069"]
       }]
     },
     options: { responsive: true, maintainAspectRatio: false, animation: false, plugins: { legend: { position: "right" } } }
@@ -1441,7 +1441,7 @@ function renderPeersTab() {
       labels: top12.map(x => x.symbol),
       datasets: [
         { label: "ROE (%)", data: top12.map(x => x.roe), backgroundColor: "#FF9900" },
-        { label: "ROCE (%)", data: top12.map(x => x.roce), backgroundColor: "#00D2FF" },
+        { label: "ROCE (%)", data: top12.map(x => x.roce), backgroundColor: "#FF9900" },
         { label: "OPM (%)", data: top12.map(x => x.opm), backgroundColor: "#00E676" }
       ]
     },
@@ -1481,7 +1481,7 @@ function renderPeersTab() {
     zBody.innerHTML = eqrvRows.map(r => {
       const z = r[6];
       const vsSec = r[5];
-      const sig = z < -0.5 ? "<span class='num-pos'>ATTRACTIVE DISC.</span>" : (z > 0.8 ? "<span class='num-neg'>RICH PREMIUM</span>" : "<span class='text-[#00D2FF] font-bold'>FAIR HISTORICAL BAND</span>");
+      const sig = z < -0.5 ? "<span class='num-pos'>ATTRACTIVE DISC.</span>" : (z > 0.8 ? "<span class='num-neg'>RICH PREMIUM</span>" : "<span class='text-[#FF9900] font-bold'>FAIR HISTORICAL BAND</span>");
       return `<tr>
         <td class="font-bold">${r[0]}</td>
         <td class="text-right font-bold text-[#FF9900]">${r[1].toFixed(2)}${r[7]}</td>
@@ -1519,7 +1519,7 @@ function renderPeersTab() {
         <td class="font-bold">${r[0]}</td>
         <td class="text-right">₹${formatUnit(r[1])}</td>
         <td class="text-right">${r[2] > 0 ? r[2].toFixed(1) + "%" : "-"}</td>
-        <td class="text-right text-[#00D2FF]">${r[3]}</td>
+        <td class="text-right text-[#FF9900]">${r[3]}</td>
       </tr>`).join("") + `<tr class="total-row">
         <td>ENTERPRISE VALUE (EV) &amp; WACC</td>
         <td class="text-right">₹${formatUnit(s.ev)}</td>
@@ -1568,10 +1568,10 @@ function renderScreenerTab() {
   } else {
     let html = "";
     if (APP_STATE.screenerSeries !== "ALL") {
-      html += `<span class="bevel-outset px-1.5 py-0.5 font-bold text-[#00D2FF]">SERIES = '${APP_STATE.screenerSeries}'</span>`;
+      html += `<span class="bevel-outset px-1.5 py-0.5 font-bold text-[#FF9900]">SERIES = '${APP_STATE.screenerSeries}'</span>`;
     }
     if (APP_STATE.screenerSector !== "ALL") {
-      html += `<span class="bevel-outset px-1.5 py-0.5 font-bold text-[#00D2FF]">NIC_SECTOR = '${APP_STATE.screenerSector}'</span>`;
+      html += `<span class="bevel-outset px-1.5 py-0.5 font-bold text-[#FF9900]">NIC_SECTOR = '${APP_STATE.screenerSector}'</span>`;
     }
     APP_STATE.screenerRules.forEach((r, idx) => {
       html += `<span class="bevel-outset px-1.5 py-0.5 flex items-center gap-1">
@@ -1727,7 +1727,7 @@ function renderDcfTab() {
     data: {
       labels: ["2-Stage FCFF DCF", "EV/EBITDA Sector", "P/E Peer Multiple", "P/BV Historical", "52-Week High/Low"],
       datasets: [
-        { label: "Bear / Low (₹)", data: [+(baseRes.ivPerShare * 0.88).toFixed(1), +(s.price * 0.85).toFixed(1), +(s.price * 0.82).toFixed(1), +(s.price * 0.78).toFixed(1), +(s.price * 0.68).toFixed(1)], backgroundColor: "#00D2FF" },
+        { label: "Bear / Low (₹)", data: [+(baseRes.ivPerShare * 0.88).toFixed(1), +(s.price * 0.85).toFixed(1), +(s.price * 0.82).toFixed(1), +(s.price * 0.78).toFixed(1), +(s.price * 0.68).toFixed(1)], backgroundColor: "#FF9900" },
         { label: "Base / Fair Value (₹)", data: [+(baseRes.ivPerShare).toFixed(1), +(s.price * 1.06).toFixed(1), +(s.price * 1.04).toFixed(1), +(s.price * 0.98).toFixed(1), +(s.price).toFixed(1)], backgroundColor: "#FF9900" },
         { label: "Bull / High (₹)", data: [+(baseRes.ivPerShare * 1.15).toFixed(1), +(s.price * 1.22).toFixed(1), +(s.price * 1.18).toFixed(1), +(s.price * 1.14).toFixed(1), +(s.price * 1.29).toFixed(1)], backgroundColor: "#00E676" }
       ]
@@ -1773,7 +1773,7 @@ async function renderUpstoxTab(endpointType = "QUOTE") {
       [`${baseName} Strategic Tech Associates Ltd.`, "Associate Entity", "India", "26.0%", "3.2%", formatUnit(nw * 0.05)]
     ];
     subBody.innerHTML = subs.map(r => `<tr>
-      <td class="font-bold text-[#00D2FF]">${r[0]}</td>
+      <td class="font-bold text-[#FF9900]">${r[0]}</td>
       <td>${r[1]}</td>
       <td>${r[2]}</td>
       <td class="text-right font-bold">${r[3]}</td>

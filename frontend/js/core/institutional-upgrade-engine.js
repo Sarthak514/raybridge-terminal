@@ -400,7 +400,7 @@ renderMacroTab = function(isFastTick = false) {
       const vOb = getVerifiedOrderBook(s, rev);
       const obHtml = (s.sectorCode === "281" || s.sectorCode === "429" || VERIFIED_ORDER_BOOKS[s.symbol])
         ? `<span class="px-1.5 py-0.5 bg-green-950 text-[#00E676] border border-green-500 font-bold">Verified Order Book: ₹${formatUnit(vOb.orderBookCr, 0)} ${APP_STATE.unitScale} (${vOb.btb}x Rev)</span>`
-        : `<span class="px-1.5 py-0.5 bg-blue-950 text-[#00D2FF] border border-blue-500 font-bold">FY26 Audited Sales: ₹${formatUnit(rev, 0)} ${APP_STATE.unitScale}</span>`;
+        : `<span class="px-1.5 py-0.5 bg-blue-950 text-[#FF9900] border border-blue-500 font-bold">FY26 Audited Sales: ₹${formatUnit(rev, 0)} ${APP_STATE.unitScale}</span>`;
 
       mindCard.innerHTML = `
         <div class="lg:col-span-7 bevel-inset p-2 space-y-1">
@@ -412,14 +412,14 @@ renderMacroTab = function(isFastTick = false) {
           <div class="flex flex-wrap items-center gap-1.5 pt-0.5 text-[10px]">
             <span class="text-[#8B949E] font-bold">Relevant Drivers for ${s.symbol}:</span>
             ${mind.primaryCommodities.map(c => `<span class="px-1.5 py-0.2 bg-[#161F2C] text-[#00E676] border border-[#00E676] font-bold">${c}</span>`).join("")}
-            <span class="px-1.5 py-0.2 bg-[#161F2C] text-[#00D2FF]">Export FOB: <b>${mind.exportPct}%</b> | Import CIF: <b>${mind.importPct}%</b> (Net FX: <b>${mind.netForexPct >= 0 ? "+" : ""}${mind.netForexPct}%</b>)</span>
+            <span class="px-1.5 py-0.2 bg-[#161F2C] text-[#FF9900]">Export FOB: <b>${mind.exportPct}%</b> | Import CIF: <b>${mind.importPct}%</b> (Net FX: <b>${mind.netForexPct >= 0 ? "+" : ""}${mind.netForexPct}%</b>)</span>
           </div>
         </div>
         <div class="lg:col-span-5 bevel-inset p-2 space-y-1 text-[10px]">
-          <div class="font-bold text-[#00D2FF] border-b border-gray-700 pb-0.5">2. Native Programmatic Formula (Executed in JS — Zero AI Guesswork):</div>
+          <div class="font-bold text-[#FF9900] border-b border-gray-700 pb-0.5">2. Native Programmatic Formula (Executed in JS — Zero AI Guesswork):</div>
           <div><code class="text-[#00E676]">Net Cost/Rev Impact (₹ Cr) = FY26_Sales × BOM_Share% × Shock_% × (1 - PassThrough_Hedge%)</code></div>
           <div><code class="text-[#FF9900]">Δ OPM (bps) = (Net_EBITDA_Impact / FY26_Sales) × 10,000</code></div>
-          <div><code class="text-[#00D2FF]">Δ PAT (₹ Cr) = Net_EBITDA_Impact × (1 - Effective_Tax_${d.tax[9].effTaxRate.toFixed(1)}%)</code></div>
+          <div><code class="text-[#FF9900]">Δ PAT (₹ Cr) = Net_EBITDA_Impact × (1 - Effective_Tax_${d.tax[9].effTaxRate.toFixed(1)}%)</code></div>
           <div class="text-[#8B949E]">Non-applicable commodities for <b>${s.symbol}</b> automatically carry <b>0.0% BOM Exposure</b> (= <b>0 bps / ₹0.00 Cr</b>).</div>
         </div>
       `;
@@ -445,7 +445,7 @@ renderMacroTab = function(isFastTick = false) {
         name, baseStr, shockStr, bomPct, hedgePct,
         proof: bomPct <= 0.001
           ? `<span class="opacity-65">No Exposure (0.0% BOM for ${s.symbol}) &rarr; Δ = ₹0.00 Cr</span>`
-          : `${channelNote} <span class="text-[#00D2FF]">[0% Shock Applied]</span>`,
+          : `${channelNote} <span class="text-[#FF9900]">[0% Shock Applied]</span>`,
         opmBps: 0, patDeltaCr: 0, epsPct: 0
       };
     }
@@ -547,7 +547,7 @@ renderMacroTab = function(isFastTick = false) {
     return `<tr>
       <td class="font-bold text-[#FF9900]">${r.name}</td>
       <td class="text-right font-bold">${r.baseStr}</td>
-      <td class="text-right font-bold text-[#00D2FF]">${r.shockStr}</td>
+      <td class="text-right font-bold text-[#FF9900]">${r.shockStr}</td>
       <td class="text-right font-bold">${r.bomPct.toFixed(1)}%</td>
       <td class="text-right">${r.hedgePct}%</td>
       <td class="text-[10px]">${r.proof}</td>
@@ -850,7 +850,7 @@ function populateCapitalineTableFields() {
         <input type="checkbox" class="cap-fld-chk" data-fld="${f.field}" ${checked} />
         <span class="font-bold text-white">${f.label}</span>
       </label>
-      <span class="text-[9px] text-[#00D2FF] flex-shrink-0">[${f.tableName} | ${f.period}]</span>
+      <span class="text-[9px] text-[#FF9900] flex-shrink-0">[${f.tableName} | ${f.period}]</span>
     </div>`;
   }).join("");
 }
@@ -873,7 +873,7 @@ renderScreenerTab = function() {
         const meta = allFieldsMap[r.field] || { tableName: "Ratios", period: "FY26" };
         return `<tr>
           <td class="font-bold">${idx + 1}</td>
-          <td class="text-[#00D2FF] font-bold">${r.tableName || meta.tableName}</td>
+          <td class="text-[#FF9900] font-bold">${r.tableName || meta.tableName}</td>
           <td class="font-bold text-white">${r.label}</td>
           <td>${r.period || meta.period}</td>
           <td>Desc ↓</td>
@@ -1064,8 +1064,8 @@ function renderShareholdingDrilldown(catFilter) {
     totValCr += valCr;
     totValUsdMn += valUsdMn;
 
-    const catBadgeColor = h.cat === "PROMOTER" ? "bg-amber-900 text-[#FFD54F]" :
-                          (h.cat === "FII" ? "bg-blue-950 text-[#00D2FF]" :
+    const catBadgeColor = h.cat === "PROMOTER" ? "bg-amber-900 text-[#FF9900]" :
+                          (h.cat === "FII" ? "bg-blue-950 text-[#FF9900]" :
                           (["MF", "INS", "BANK"].includes(h.cat) ? "bg-green-950 text-[#00E676]" : "bg-purple-950 text-purple-300"));
     const qoqCls = qoqBps > 0 ? "num-pos" : (qoqBps < 0 ? "num-neg" : "opacity-70");
 
@@ -1079,7 +1079,7 @@ function renderShareholdingDrilldown(catFilter) {
       <td class="text-right font-bold text-[#FF9900]">${h.q4.toFixed(2)}%</td>
       <td class="text-right font-bold ${qoqCls}">${qoqBps >= 0 ? "+" : ""}${qoqBps} bps</td>
       <td class="text-right font-bold text-[#00E676]">₹${formatUnit(valCr, 2)} ${APP_STATE.unitScale}</td>
-      <td class="text-right text-[#00D2FF]">$${valUsdMn.toFixed(1)}M</td>
+      <td class="text-right text-[#FF9900]">$${valUsdMn.toFixed(1)}M</td>
     </tr>`;
   }).join("");
 
@@ -1098,7 +1098,7 @@ function renderShareholdingDrilldown(catFilter) {
   if (kpiStrip) {
     kpiStrip.innerHTML = [
       ["Promoter Group Value", `₹${formatUnit(s.mcap * (s.promoter / 100), 1)} ${APP_STATE.unitScale} (${s.promoter.toFixed(2)}%)`, "text-[#FF9900]"],
-      ["FII / FPI Institutional Value", `₹${formatUnit(s.mcap * (s.fii / 100), 1)} ${APP_STATE.unitScale} (${s.fii.toFixed(2)}%)`, "text-[#00D2FF]"],
+      ["FII / FPI Institutional Value", `₹${formatUnit(s.mcap * (s.fii / 100), 1)} ${APP_STATE.unitScale} (${s.fii.toFixed(2)}%)`, "text-[#FF9900]"],
       ["Mutual Funds & DII Value", `₹${formatUnit(s.mcap * (s.dii / 100), 1)} ${APP_STATE.unitScale} (${s.dii.toFixed(2)}%)`, "text-[#00E676]"],
       ["Selected Cohort Market Value", `₹${formatUnit(totValCr, 1)} ${APP_STATE.unitScale} ($${totValUsdMn.toFixed(1)} Mn)`, "text-white"]
     ].map(k => `<div class="bevel-inset p-1"><div class="opacity-70">${k[0]}</div><div class="font-bold ${k[2]}">${k[1]}</div></div>`).join("");
@@ -1407,7 +1407,7 @@ initWorkstation = function() {
     const connBadge = document.getElementById("upstox-conn-badge");
     if (connBadge) {
       connBadge.textContent = `[FETCHING GENUINE AUDITED FILINGS & EXACT BSE PDFs FOR ${sym}...]`;
-      connBadge.className = "px-1.5 py-0.5 bg-amber-950 text-[#FFD54F] border border-[#FFD54F] text-[10px] font-bold animate-pulse";
+      connBadge.className = "px-1.5 py-0.5 bg-amber-950 text-[#FF9900] border border-[#FF9900] text-[10px] font-bold animate-pulse";
     }
 
     fetch(`${gatewayBase}/api/stocks/${encodeURIComponent(sym)}`)

@@ -50,7 +50,7 @@ function renderMarketPulseKPIs(data) {
       "MARKET SESSION & STATUS",
       data.session ? data.session.sessionStatus.replace("NSE/BSE SESSION: ", "") : "OFFICIAL IST SESSION",
       data.session ? data.session.istTime : "",
-      "text-[#00D2FF]",
+      "text-[#FF9900]",
       data.session ? data.session.exchange : "National Stock Exchange of India"
     ],
     [
@@ -121,7 +121,7 @@ function updateMarketSessionUI() {
   } else if (activeSim) {
     if (connBadge) {
       connBadge.textContent = "AFTER-HOURS REPLAY SIMULATION: ACTIVE (USER ENABLED)";
-      connBadge.className = "px-1.5 py-0.5 bg-blue-900 text-[#00D2FF] border border-[#00D2FF] text-[10px] font-bold";
+      connBadge.className = "px-1.5 py-0.5 bg-blue-900 text-[#FF9900] border border-[#FF9900] text-[10px] font-bold";
     }
     if (tickInd) tickInd.className = "inline-block w-2 h-2 rounded-full bg-cyan-400";
     if (tickLbl) tickLbl.textContent = "After-Hrs Sim: ON";
@@ -129,7 +129,7 @@ function updateMarketSessionUI() {
   } else {
     if (connBadge) {
       connBadge.textContent = "MARKET CLOSED — OFFICIAL NSE/BSE CLOSE (16-OCT-2026 15:30 IST)";
-      connBadge.className = "px-1.5 py-0.5 bg-amber-950 text-[#FFD54F] border border-[#FF9900] text-[10px] font-bold";
+      connBadge.className = "px-1.5 py-0.5 bg-amber-950 text-[#FF9900] border border-[#FF9900] text-[10px] font-bold";
     }
     if (syncPill) syncPill.textContent = "OFFICIAL CLOSE LOCKED: 16-OCT-2026 15:30 IST";
     if (tickInd) tickInd.className = "inline-block w-2 h-2 rounded-full bg-amber-400";
@@ -170,7 +170,7 @@ function renderMarketPulseTab() {
     ["BSE SENSEX (30)", "74,729.27", "+436.65 (+0.59%)", "num-pos", "P/E: 22.41x | MCap: ₹428.6L Cr"],
     ["NSE NIFTY BANK", "55,844.00", "+33.50 (+0.06%)", "num-pos", "P/E: 14.85x | P/B: 2.42x | 12 Banks"],
     ["NIFTY MIDCAP 50", "16,946.30", "-10.00 (-0.06%)", "num-neg", "P/E: 29.40x | Broad Market"],
-    ["INDIA VIX & BREADTH", "14.06 VIX", "1,542 Adv / 968 Dec", "text-[#00D2FF]", "Low Volatility Institutional Regime"],
+    ["INDIA VIX & BREADTH", "14.06 VIX", "1,542 Adv / 968 Dec", "text-[#FF9900]", "Low Volatility Institutional Regime"],
     ["FII & DII NET FLOWS", "DII +₹3,842 Cr", "FII -₹1,418 Cr (Cash)", "text-[#FF9900]", "Source: NSE/BSE Provisional Tape"]
   ];
   kpiEl.innerHTML = kpis.map(k => `
@@ -218,7 +218,7 @@ function renderMarketPulseTab() {
       labels,
       datasets: [
         { label: "NSE Nifty 50 (LHS)", data: niftyPts, borderColor: "#FF9900", backgroundColor: "rgba(255,153,0,0.14)", borderWidth: 2.2, pointRadius: 2.5, fill: true, yAxisID: "y" },
-        { label: "BSE Sensex 30 (RHS)", data: sensexPts, borderColor: "#00D2FF", borderWidth: 1.8, borderDash: [4, 2], pointRadius: 2, fill: false, yAxisID: "y1" }
+        { label: "BSE Sensex 30 (RHS)", data: sensexPts, borderColor: "#FF9900", borderWidth: 1.8, borderDash: [4, 2], pointRadius: 2, fill: false, yAxisID: "y1" }
       ]
     },
     options: {
@@ -259,7 +259,7 @@ function renderMarketPulseTab() {
       <td class="text-right num-pos">+${r[5].toFixed(1)}%</td>
       <td class="text-right">${r[6]}</td>
       <td class="text-right">${r[7]}</td>
-      <td class="font-bold text-[#00D2FF] hover:underline" data-open-sym="${r[8]}">${r[9]}</td>
+      <td class="font-bold text-[#FF9900] hover:underline" data-open-sym="${r[8]}">${r[9]}</td>
     </tr>
   `).join("");
 
@@ -313,7 +313,7 @@ function renderMarketPulseTab() {
   if (macroTbody) macroTbody.innerHTML = macroRows.map(r => `
     <tr>
       <td class="font-bold text-[#FF9900]">${r[0]}</td>
-      <td class="text-[#00D2FF]">${r[1]}</td>
+      <td class="text-[#FF9900]">${r[1]}</td>
       <td class="text-right font-bold text-white">${r[2]}</td>
       <td class="text-right num-pos">${r[3]}</td>
       <td class="truncate max-w-[180px]" title="${r[4]}">${r[4]}</td>

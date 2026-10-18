@@ -64,7 +64,7 @@
       background-color: #FF9900;
       color: #000000 !important;
       font-weight: bold;
-      border: 1px solid #FFD54F;
+      border: 1px solid #FF9900;
     }
 
     body.theme-capitaline .win-btn-primary,
@@ -75,7 +75,7 @@
     }
 
     .blp-fkey {
-      background: linear-gradient(180deg, #FFD54F 0%, #FF9900 100%);
+      background: #FF9900;
       color: #000000 !important;
       font-weight: bold;
       font-size: 10px;
@@ -211,27 +211,34 @@
     .text-center { text-align: center !important; }
 
     .mdi-tab {
-      background-color: var(--win-surface);
+      background-color: #0A0E17;
       color: var(--win-muted);
       border: 1px solid var(--win-border-light);
       border-bottom: none;
-      padding: 3px 7px;
+      padding: 4px 9px;
       font-size: 10px;
       font-weight: bold;
       cursor: pointer;
       white-space: nowrap;
-      margin-right: 1px;
+      margin-right: 2px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      transition: background-color 0.1s, color 0.1s;
     }
 
     .mdi-tab:hover {
-      color: var(--win-text);
+      background-color: #141C2B;
+      color: #FFFFFF;
+      border-color: #3B4B61;
     }
 
     .mdi-tab.active {
-      background-color: var(--win-accent);
-      color: #000000 !important;
+      background-color: #000000 !important;
+      color: #FF9900 !important;
       font-weight: bold;
-      border-top: 2px solid #FFFFFF;
+      border: 1px solid #FF9900 !important;
+      border-top: 2px solid #FF9900 !important;
+      border-bottom: 2px solid #000000 !important;
       z-index: 2;
     }
 
@@ -379,21 +386,21 @@
 
     /* CHROME-STYLE TOP BROWSER TAB BAR (PRE-DEFINED WORKSPACES) */
     .chrome-tabbar {
-      background: linear-gradient(180deg, #04060A 0%, #0B1018 100%);
+      background: #000000;
       padding: 4px 8px 0 8px;
       display: flex;
       align-items: flex-end;
-      gap: 4px;
+      gap: 6px;
       border-bottom: 2px solid #FF9900;
       user-select: none;
     }
     .chrome-tab {
       position: relative;
-      background: #121924;
-      color: #94A3B8;
-      border: 1px solid #2A3648;
+      background: #0A0E17;
+      color: #8B949E;
+      border: 1px solid #212836;
       border-bottom: none;
-      border-radius: 7px 7px 0 0;
+      border-radius: 4px 4px 0 0;
       padding: 5px 14px;
       font-size: 11px;
       font-weight: bold;
@@ -406,32 +413,27 @@
       white-space: nowrap;
     }
     .chrome-tab:hover {
-      background: #1A2434;
+      background: #141C2B;
       color: #FFFFFF;
     }
-    .chrome-tab.active {
-      background: linear-gradient(180deg, #1F2B3E 0%, #0E131B 100%);
-      color: #FF9900 !important;
-      border-color: #FF9900;
-      border-top: 2px solid #FF9900;
-      z-index: 5;
-      box-shadow: 0 -2px 10px rgba(255, 153, 0, 0.2);
-    }
+    .chrome-tab.active,
     .chrome-tab.blp-pro-tab.active {
-      background: linear-gradient(180deg, #2A1600 0%, #0D0904 100%);
-      color: #00E676 !important;
-      border-color: #00E676;
-      border-top: 2px solid #00E676;
-      box-shadow: 0 -2px 12px rgba(0, 230, 118, 0.25);
+      background: #000000 !important;
+      color: #FF9900 !important;
+      border-color: #FF9900 !important;
+      border-top: 2px solid #FF9900 !important;
+      border-bottom: 1px solid #000000 !important;
+      z-index: 5;
+      box-shadow: none !important;
     }
     .chrome-tab-badge {
       padding: 1px 5px;
-      border-radius: 3px;
+      border-radius: 2px;
       font-size: 9px;
       font-weight: bold;
-      background: #090D13;
-      color: #00D2FF;
-      border: 1px solid #2A3648;
+      background: #0E1420;
+      color: #FF9900;
+      border: 1px solid #212836;
     }
 
     @media print {
@@ -551,7 +553,7 @@
       padding: 2px 6px;
       background: linear-gradient(180deg, #1E3A5F 0%, #0F243C 100%);
       color: #00E676 !important;
-      border: 1px solid #00D2FF;
+      border: 1px solid #FF9900;
       font-weight: bold;
       font-size: 10px;
       text-decoration: none !important;
@@ -807,14 +809,18 @@
       color: #000000 !important;
       border-color: #FFFFFF;
     }
-    .dd-seg-chip {
-      border-color: #00D2FF;
-      color: #00D2FF;
+        .dd-seg-chip {
+      border-color: #212836;
+      color: #8B949E;
+    }
+    .dd-seg-chip:hover {
+      border-color: #FF9900;
+      color: #FFFFFF;
     }
     .dd-seg-chip.active {
-      background-color: #00D2FF;
+      background-color: #FF9900;
       color: #000000 !important;
-      border-color: #FFFFFF;
+      border-color: #FF9900;
     }
 
 

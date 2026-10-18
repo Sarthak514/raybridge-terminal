@@ -148,8 +148,8 @@ function switchMdiTab(tabName) {
   const stockBanner = document.getElementById("active-stock-banner");
   const ondemandBanner = document.getElementById("ondemand-stock-facts-banner");
   const isMarketView = (tabName === "market" || tabName === "screener");
-  if (stockBanner) stockBanner.classList.toggle("hidden", isMarketView);
-  if (ondemandBanner) ondemandBanner.classList.toggle("hidden", isMarketView);
+  if (stockBanner) stockBanner.classList.toggle("hidden", isMarketView && !APP_STATE.forceShowActiveStockBanner);
+  if (ondemandBanner) ondemandBanner.classList.toggle("hidden", isMarketView && !APP_STATE.forceShowActiveStockBanner);
 
   const bc = document.getElementById("active-module-breadcrumb");
   if (bc && targetBtn) {

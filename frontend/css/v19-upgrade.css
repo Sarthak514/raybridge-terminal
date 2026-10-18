@@ -26,7 +26,7 @@
     left: 0 !important;
     z-index: 20 !important;
     background-color: var(--win-surface) !important;
-    border-right: 1px solid var(--win-accent) !important;
+    border-right: 1px solid var(--win-border-light) !important;
   }
   #tbl-exec-summary thead th:first-child,
   #tbl-financial-statement thead th:first-child,
@@ -57,8 +57,11 @@
   }
 
   /* 2. PIC 1 FIX: ULTRA-COMPACT TOP CHROME & COLLAPSIBLE SECURITY DETAILS FOR MAXIMUM DASHBOARD SPACE */
-  body.compact-header-mode #active-stock-banner .grid.grid-cols-3 {
+  body.compact-header-mode #stock-val-strip {
     display: none !important;
+  }
+  body:not(.compact-header-mode) #stock-val-strip {
+    display: grid !important;
   }
   body.compact-header-mode #ondemand-stock-facts-banner .ondemand-facts-row2 {
     display: none !important;
@@ -110,19 +113,19 @@
   .yr-pill-btn.active {
     background: #FF9900;
     color: #000000 !important;
-    border-color: #FFD54F;
+    border-color: #FF9900;
   }
   .yr-preset-btn {
     padding: 1px 6px;
     font-size: 9.5px;
     font-weight: bold;
-    border: 1px solid #00D2FF;
-    background: #0A1929;
-    color: #00D2FF;
+    border: 1px solid #FF9900;
+    background: #0A0E17;
+    color: #FF9900;
     cursor: pointer;
   }
   .yr-preset-btn.active, .yr-preset-btn:hover {
-    background: #00D2FF;
+    background: #FF9900;
     color: #000000 !important;
   }
 

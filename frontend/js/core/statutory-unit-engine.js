@@ -329,11 +329,11 @@ function propagateStatutoryUnitLabelsAcrossDOM(stock, cacheEntry) {
   const mcapEl = document.getElementById("hdr-mcap");
   if (mcapEl) mcapEl.innerHTML = `₹${formatUnit(stock.mcap)} ${sfx} <span class="text-[#00E676] text-[9px]">${tag}</span>`;
   const evEl = document.getElementById("hdr-ev");
-  if (evEl) evEl.innerHTML = `₹${formatUnit(stock.ev)} ${sfx} <span class="text-[#00D2FF] text-[9px]">${tag}</span>`;
+  if (evEl) evEl.innerHTML = `₹${formatUnit(stock.ev)} ${sfx} <span class="text-[#FF9900] text-[9px]">${tag}</span>`;
 
   const calibEl = document.getElementById("hdr-calib-badge");
   if (calibEl) {
-    calibEl.innerHTML = `[ON-DEMAND SYNCED] | STATUTORY UNIT: <span class="text-[#FFD54F]">${tag.toUpperCase()}</span>`;
+    calibEl.innerHTML = `[ON-DEMAND SYNCED] | STATUTORY UNIT: <span class="text-[#FF9900]">${tag.toUpperCase()}</span>`;
   }
 
   // 2. Render / Update the On-Demand Search-Fetched Latest Financials & Facts Banner right below #active-stock-banner

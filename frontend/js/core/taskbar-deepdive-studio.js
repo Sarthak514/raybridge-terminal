@@ -6,7 +6,7 @@
 const CAPITALINE_FUNCTION_TREE = {
   EQUITY: [
     {
-      id: "market", code: "HOME", label: "Market Performance & Benchmark Pulse",
+      id: "market", code: "HOME", label: "Market Performance & Pulse",
       subs: [
         { id: "PULSE", label: "BSE Sensex & NSE Nifty 50 Area Chart", action: () => { switchMdiTab("market"); switchCapMarketIndex("SENSEX"); } },
         { id: "NIFTY_PULSE", label: "NSE Nifty 50 Benchmark Trajectory", action: () => { switchMdiTab("market"); switchCapMarketIndex("NIFTY"); } },
@@ -17,7 +17,7 @@ const CAPITALINE_FUNCTION_TREE = {
       ]
     },
     {
-      id: "dossier", code: "F1", label: "Company Dossier, Segments & L2 Depth",
+      id: "dossier", code: "F1", label: "DES Description & Profile",
       subs: [
         { id: "DES_OVERVIEW", label: "Corporate Master Registry & Valuation Strip", action: () => { switchMdiTab("dossier"); } },
         { id: "DES_CHART_1Y", label: "Technical Price & Moving Average Chart (1Y)", action: () => { switchMdiTab("dossier"); setDossierChartTf("1Y", "SMA"); } },
@@ -29,7 +29,7 @@ const CAPITALINE_FUNCTION_TREE = {
       ]
     },
     {
-      id: "financials", code: "F2", label: "Audited Financial Statements (10Y / 8Q)",
+      id: "financials", code: "F2", label: "FA Financial Analysis (10Y/8Q)",
       subs: [
         { id: "FIN_PL", label: "1. Profit & Loss Account (32 Items, 10Y)", action: () => { selectFinSchedule("PL"); } },
         { id: "FIN_BS", label: "2. Audited Balance Sheet (34 Items, 10Y)", action: () => { selectFinSchedule("BS"); } },
@@ -43,7 +43,7 @@ const CAPITALINE_FUNCTION_TREE = {
       ]
     },
     {
-      id: "ratios", code: "F3", label: "Financial Ratios, DuPont & Altman Z",
+      id: "ratios", code: "F3", label: "CRPR Ratios & Solvency",
       subs: [
         { id: "RAT_ALL", label: "Complete 36 Institutional Ratios Matrix (10Y)", action: () => { selectRatioSub("ALL"); } },
         { id: "RAT_DUPONT", label: "5-Stage DuPont ROE & ROCE Decomposition", action: () => { switchMdiTab("ratios"); scrollToSection("dupont-cards-box"); } },
@@ -56,7 +56,7 @@ const CAPITALINE_FUNCTION_TREE = {
       ]
     },
     {
-      id: "shareholding", code: "F4", label: "SEBI Reg. 31 Shareholding & Corporate Actions",
+      id: "shareholding", code: "F4", label: "HDS Holders & Ownership",
       subs: [
         { id: "SHP_ALL", label: "8-Quarter Ownership Trend & All Major Holders", action: () => { switchMdiTab("shareholding"); renderShareholdingDrilldown("ALL"); } },
         { id: "SHP_PROMOTER", label: "A. Promoters & Promoter Group Entities", action: () => { switchMdiTab("shareholding"); renderShareholdingDrilldown("PROMOTER"); } },
@@ -68,7 +68,7 @@ const CAPITALINE_FUNCTION_TREE = {
       ]
     },
     {
-      id: "peers", code: "F5", label: "NIC Sector Peer Comps & Relative Valuation",
+      id: "peers", code: "F5", label: "RV Relative Valuation",
       subs: [
         { id: "PEER_SECTOR", label: "Automatic NIC Sector Peers (2,605 Universe)", action: () => { switchMdiTab("peers"); setPeerCohortMode("SECTOR"); } },
         { id: "PEER_BASKET", label: "Custom User Peer Comparison Basket", action: () => { switchMdiTab("peers"); setPeerCohortMode("BASKET"); } },
@@ -77,7 +77,7 @@ const CAPITALINE_FUNCTION_TREE = {
       ]
     },
     {
-      id: "screener", code: "F6", label: "Capitaline AWS 2,605-Stock Screener",
+      id: "screener", code: "F6", label: "EQS Equity Screener",
       subs: [
         { id: "SCR_BUILDER", label: "15-Table Cascading Field Query Builder", action: () => { switchMdiTab("screener"); } },
         { id: "SCR_COMPOUNDERS", label: "Preset: Quality Compounders (ROE >= 18%)", action: () => { switchMdiTab("screener"); applyPresetScreen("COMPOUNDERS"); } },
@@ -89,7 +89,7 @@ const CAPITALINE_FUNCTION_TREE = {
       ]
     },
     {
-      id: "dcf", code: "F7", label: "2-Stage FCFF DCF & CAPM Valuation",
+      id: "dcf", code: "F7", label: "DCF Discounted Cash Flow",
       subs: [
         { id: "DCF_BASE", label: "Base Case 2-Stage FCFF Intrinsic Valuation", action: () => { switchMdiTab("dcf"); triggerDcfScenario("BASE"); } },
         { id: "DCF_BULL", label: "Bull Case Operating & WACC Scenario", action: () => { switchMdiTab("dcf"); triggerDcfScenario("BULL"); } },
@@ -98,7 +98,7 @@ const CAPITALINE_FUNCTION_TREE = {
       ]
     },
     {
-      id: "upstox", code: "F8", label: "Subsidiaries, Debt Covenants & Calibration",
+      id: "upstox", code: "F8", label: "CORP Capital Structure & Debt",
       subs: [
         { id: "CORP_SUBS", label: "AOC-1 Subsidiaries, Associates & JVs", action: () => { switchMdiTab("upstox"); } },
         { id: "CORP_BONDS", label: "NCD Bonds, Bank Lines & Covenant Ledger", action: () => { switchMdiTab("upstox"); scrollToSection("tbody-corp-bonds"); } },
@@ -106,7 +106,7 @@ const CAPITALINE_FUNCTION_TREE = {
       ]
     },
     {
-      id: "splc", code: "F9", label: "SPLC 10x10 Supply Chain Network",
+      id: "splc", code: "F9", label: "SPLC Supply Chain Network",
       subs: [
         { id: "SPLC_MAP", label: "Interactive 10 Sellers x 10 Buyers Network Map", action: () => { switchMdiTab("splc"); } },
         { id: "SPLC_SUP", label: "Top 10 Upstream Suppliers & Cost Schedule", action: () => { switchMdiTab("splc"); scrollToSection("tbody-splc-suppliers"); } },
@@ -115,14 +115,14 @@ const CAPITALINE_FUNCTION_TREE = {
       ]
     },
     {
-      id: "anr", code: "F10", label: "Broker Consensus (ANR) & Earnings Surprises",
+      id: "anr", code: "F10", label: "ANR Analyst Recommendations",
       subs: [
         { id: "ANR_CONS", label: "15 Institutional Broker Ratings & Targets", action: () => { switchMdiTab("anr"); } },
         { id: "ANR_SURP", label: "8-Quarter Revenue & EPS Surprise History", action: () => { switchMdiTab("anr"); scrollToSection("tbody-ern-surprises"); } }
       ]
     },
     {
-      id: "omon", code: "F11", label: "NSE Options Chain & Black-Scholes Greeks",
+      id: "omon", code: "F11", label: "OMON Option Monitor & Greeks",
       subs: [
         { id: "OMON_NEAR", label: "Near-Month NSE Options Chain (15 Strikes)", action: () => { switchMdiTab("omon"); setOmonExpiry("NEAR"); } },
         { id: "OMON_NEXT", label: "Mid-Month NSE Options Chain & IV Skew", action: () => { switchMdiTab("omon"); setOmonExpiry("NEXT"); } },
@@ -130,7 +130,7 @@ const CAPITALINE_FUNCTION_TREE = {
       ]
     },
     {
-      id: "port", code: "F12", label: "Portfolio Risk, Parametric VaR & Stress Test",
+      id: "port", code: "F12", label: "PORT Portfolio & VaR Risk",
       subs: [
         { id: "PORT_VAR", label: "Holdings, Weights & 95%/99% Daily VaR", action: () => { switchMdiTab("port"); } },
         { id: "PORT_CORR", label: "Pairwise Return Correlation Matrix", action: () => { switchMdiTab("port"); scrollToSection("tbl-port-corr"); } },
@@ -138,7 +138,7 @@ const CAPITALINE_FUNCTION_TREE = {
       ]
     },
     {
-      id: "ectr", code: "F13", label: "Exchange Filings, Concall & Guidance Bridge",
+      id: "ectr", code: "F13", label: "ECTR Filings & Transcripts",
       subs: [
         { id: "ECTR_BRIDGE", label: "Management Guidance vs. 10Y Ind-AS Actuals", action: () => { switchMdiTab("ectr"); APP_STATE.ectrTopic = "ALL"; renderEctrTab(); } },
         { id: "ECTR_CONCALL", label: "Parsed Earnings Call Transcript & Q&A", action: () => { switchMdiTab("ectr"); scrollToSection("ectr-transcript-feed"); } },
@@ -146,7 +146,7 @@ const CAPITALINE_FUNCTION_TREE = {
       ]
     },
     {
-      id: "backtest", code: "F14", label: "10-Year Quantitative Strategy Backtester",
+      id: "backtest", code: "F14", label: "BTST Strategy Backtest",
       subs: [
         { id: "BT_SINGLE", label: "Single-Equity 10Y Buy & Hold + Div Backtest", action: () => { switchMdiTab("backtest"); setBacktestMode("SINGLE", "BUY_HOLD"); } },
         { id: "BT_GOLDEN", label: "SMA 50/200 Golden Cross Trend System", action: () => { switchMdiTab("backtest"); setBacktestMode("SINGLE", "GOLDEN_CROSS"); } },
@@ -155,7 +155,7 @@ const CAPITALINE_FUNCTION_TREE = {
       ]
     },
     {
-      id: "redflag", code: "F15", label: "Forensic Accounting & Governance Scanner",
+      id: "redflag", code: "F15", label: "FRNS Forensic Accounting",
       subs: [
         { id: "RF_AUDIT", label: "12-Pillar Balance Sheet & Accrual Audit", action: () => { switchMdiTab("redflag"); } },
         { id: "RF_RPT", label: "Ind-AS 24 Related-Party & Contingent Liab.", action: () => { switchMdiTab("redflag"); scrollToSection("tbody-rf-rpt-cont"); } },
@@ -163,21 +163,21 @@ const CAPITALINE_FUNCTION_TREE = {
       ]
     },
     {
-      id: "comp", code: "F16", label: "4-Stock Side-by-Side Tearsheet Comparator",
+      id: "comp", code: "F16", label: "COMP Comparative Matrix",
       subs: [
         { id: "COMP_ALL", label: "Normalized 4-Stock Side-by-Side Tearsheet", action: () => { switchMdiTab("comp"); } },
         { id: "COMP_PEERS", label: "Auto-Load Top 4 NIC Sector Leaders", action: () => { switchMdiTab("comp"); document.getElementById("btn-comp-sector-peers").click(); } }
       ]
     },
     {
-      id: "rdcf", code: "F17", label: "Reverse DCF & Market-Implied Expectations",
+      id: "rdcf", code: "F17", label: "RDCF Reverse DCF Solver",
       subs: [
         { id: "RDCF_10Y", label: "10-Year Market-Implied Revenue CAGR Solver", action: () => { switchMdiTab("rdcf"); } },
         { id: "RDCF_MAT", label: "WACC vs. EBITDA Margin Implied Growth Matrix", action: () => { switchMdiTab("rdcf"); scrollToSection("tbody-rdcf-matrix"); } }
       ]
     },
     {
-      id: "macro", code: "F18", label: "Macro & 26-Commodity Shock Attribution",
+      id: "macro", code: "F18", label: "SHOK Macro Sensitivity",
       subs: [
         { id: "MAC_MIND", label: "Corporate Business Mind & Native BOM Formula", action: () => { switchMdiTab("macro"); } },
         { id: "MAC_26", label: "26-Commodity Real-Time Registry & Impact", action: () => { switchMdiTab("macro"); scrollToSection("panel-master-26-commodities"); } },
@@ -186,7 +186,7 @@ const CAPITALINE_FUNCTION_TREE = {
       ]
     },
     {
-      id: "memo", code: "F19", label: "2-Page Institutional Investment Committee Pack",
+      id: "memo", code: "F19", label: "MEMO Institutional Tear Sheet",
       subs: [
         { id: "MEMO_P1", label: "Page 1: Thesis, Catalysts & 10Y Financials", action: () => { switchMdiTab("memo"); } },
         { id: "MEMO_P2", label: "Page 2: SPLC Value Chain, Forensics & Peers", action: () => { switchMdiTab("memo"); } }
@@ -195,7 +195,7 @@ const CAPITALINE_FUNCTION_TREE = {
   ],
   BLP: [
     {
-      id: "gmm", code: "F20", label: "GMM Multi-Asset Streams & L2 Depth",
+      id: "gmm", code: "F20", label: "GMM Global Markets Monitor",
       subs: [
         { id: "GMM_ALL", label: "All 28 Global & Domestic Cross-Asset Streams", action: () => { switchMdiTab("gmm"); APP_STATE.gmmCategory = "ALL"; renderGmmTab(); } },
         { id: "GMM_EQ", label: "Global & Indian Equity Benchmark Indices", action: () => { switchMdiTab("gmm"); APP_STATE.gmmCategory = "EQ"; renderGmmTab(); } },
@@ -205,7 +205,7 @@ const CAPITALINE_FUNCTION_TREE = {
       ]
     },
     {
-      id: "fi", code: "F21", label: "FI / YAS Fixed Income & Bond Calculator",
+      id: "fi", code: "F21", label: "YAS Fixed Income & Yield",
       subs: [
         { id: "FI_ALL", label: "All 27 Sovereign, SDL, Muni & Corp Bonds", action: () => { switchMdiTab("fi"); APP_STATE.fiCategory = "ALL"; renderFiTab(); } },
         { id: "FI_GSEC", label: "GOI Sovereign G-Sec Benchmarks (CCIL)", action: () => { switchMdiTab("fi"); APP_STATE.fiCategory = "GSEC"; renderFiTab(); } },
@@ -215,7 +215,7 @@ const CAPITALINE_FUNCTION_TREE = {
       ]
     },
     {
-      id: "gprsi", code: "F22", label: "GP / RSI OHLC Candlesticks & Technicals",
+      id: "gprsi", code: "F22", label: "GP Technical Chart & RSI",
       subs: [
         { id: "GP_60D", label: "60-Day OHLC Candlesticks + Bollinger Bands", action: () => { switchMdiTab("gprsi"); APP_STATE.gprsiBars = 60; renderGpRsiTab(); } },
         { id: "GP_120D", label: "120-Day OHLC Candlesticks + SMA/EMA Ribbon", action: () => { switchMdiTab("gprsi"); APP_STATE.gprsiBars = 120; renderGpRsiTab(); } },
@@ -225,7 +225,7 @@ const CAPITALINE_FUNCTION_TREE = {
       ]
     },
     {
-      id: "ovml", code: "F23", label: "OVML OTC & Exotic Options Pricing Engine",
+      id: "ovml", code: "F23", label: "OVML Volatility & Exotics",
       subs: [
         { id: "OVML_BSM", label: "1. Vanilla European Option (Black-Scholes)", action: () => { setOvmlModel("BSM"); } },
         { id: "OVML_FX", label: "2. Garman-Kohlhagen Foreign Exchange Option", action: () => { setOvmlModel("GK_FX"); } },
@@ -236,7 +236,7 @@ const CAPITALINE_FUNCTION_TREE = {
       ]
     },
     {
-      id: "ipo", code: "F24", label: "IPO & Equity Capital Markets (ECM) Desk",
+      id: "ipo", code: "F24", label: "ECM Capital Markets Desk",
       subs: [
         { id: "IPO_ALL", label: "All 12 Upcoming Mainboard IPO Pipeline", action: () => { switchMdiTab("ipo"); APP_STATE.ipoFilter = "ALL"; renderIpoTab(); } },
         { id: "IPO_OPEN", label: "Currently Open / Active Bidding IPO Issues", action: () => { switchMdiTab("ipo"); APP_STATE.ipoFilter = "OPEN"; renderIpoTab(); } },
@@ -245,7 +245,7 @@ const CAPITALINE_FUNCTION_TREE = {
       ]
     },
     {
-      id: "fxip", code: "F25", label: "FXIP FX Forwards, CIP & Corporate Hedging",
+      id: "fxip", code: "F25", label: "FXIP Foreign Exchange & CIP",
       subs: [
         { id: "FX_USDINR", label: "USD / INR Forward Outrights & NDF Curve", action: () => { switchMdiTab("fxip"); document.getElementById("fxip-pair").value = "USDINR"; renderFxipTab(); } },
         { id: "FX_EURINR", label: "EUR / INR Cross Forward Curve", action: () => { switchMdiTab("fxip"); document.getElementById("fxip-pair").value = "EURINR"; renderFxipTab(); } },
@@ -253,14 +253,14 @@ const CAPITALINE_FUNCTION_TREE = {
       ]
     },
     {
-      id: "swpm", code: "F26", label: "SWPM INR MIBOR OIS & MIFOR Swap Pricer",
+      id: "swpm", code: "F26", label: "SWPM Swap Curve Manager",
       subs: [
         { id: "SWP_5Y", label: "5-Year Benchmark MIBOR OIS Swap & DV01", action: () => { switchMdiTab("swpm"); document.getElementById("swpm-tenor").value = "5"; renderSwpmTab(); } },
         { id: "SWP_10Y", label: "10-Year Long-End OIS & MIFOR Swap Curve", action: () => { switchMdiTab("swpm"); document.getElementById("swpm-tenor").value = "10"; renderSwpmTab(); } }
       ]
     },
     {
-      id: "wirp", code: "F27", label: "WIRP Central Bank Implied Rate Probability",
+      id: "wirp", code: "F27", label: "WIRP World Interest Rate Prob",
       subs: [
         { id: "WIRP_RBI", label: "Reserve Bank of India (RBI MPC Repo Path)", action: () => { switchMdiTab("wirp"); APP_STATE.wirpCb = "RBI"; renderWirpTab(); } },
         { id: "WIRP_FED", label: "US Federal Reserve (FOMC SOFR Path)", action: () => { switchMdiTab("wirp"); APP_STATE.wirpCb = "FED"; renderWirpTab(); } },
@@ -268,7 +268,7 @@ const CAPITALINE_FUNCTION_TREE = {
       ]
     },
     {
-      id: "ccrv", code: "F28", label: "CCRV Sovereign & Corporate Credit Curves",
+      id: "ccrv", code: "F28", label: "CCRV Credit Spread Curves",
       subs: [
         { id: "CCRV_MAT", label: "GOI G-Sec vs. SDL vs. AAA/AA+ Spread Matrix", action: () => { switchMdiTab("ccrv"); } }
       ]
@@ -396,7 +396,7 @@ function renderFunctionTreeSidebar() {
       <div class="func-tree-main ${isActiveMain ? 'active-main' : ''}" data-tree-main="${fn.id}">
         <div class="flex items-start gap-1.5 flex-1 min-w-0">
           <span class="tree-caret-toggle text-[10px] font-bold text-[#FF9900] w-3.5 text-center flex-shrink-0 mt-0.5 hover:text-white" title="Click to Collapse / Expand Sub-Functions">${isExpanded ? '▾' : '▸'}</span>
-          <span class="px-1 py-0.2 bg-black/60 text-[#00D2FF] text-[9px] font-bold border border-gray-700 flex-shrink-0 mt-0.5">${fn.code}</span>
+          <span class="px-1 py-0.2 bg-black text-[#FF9900] text-[9px] font-bold border border-[#FF9900]/40 flex-shrink-0 mt-0.5">${fn.code}</span>
           <span class="tree-main-label">${fn.label}</span>
         </div>
         <span class="text-[9px] opacity-75 ml-1 flex-shrink-0">(${fn.subs.length})</span>
@@ -423,7 +423,7 @@ function renderFunctionTreeSidebar() {
   if (pillBox && activeNode) {
     pillBox.innerHTML = activeNode.subs.map(sub => {
       const isAct = APP_STATE.activeSubFunction === sub.id;
-      return `<button class="win-btn !px-2 !py-0 text-[10px] ${isAct ? 'active' : ''}" data-top-sub-main="${activeNode.id}" data-top-sub-id="${sub.id}">${sub.label}</button>`;
+      return `<button class="win-btn !px-2 !py-0 text-[10px] ${isAct ? 'active !text-[#FF9900] !border-[#FF9900] !bg-[#000000]' : 'text-[#8B949E] hover:text-white'}" data-top-sub-main="${activeNode.id}" data-top-sub-id="${sub.id}">${sub.label}</button>`;
     }).join("");
   }
 }
@@ -519,7 +519,7 @@ window.setCapMarketPeriod = function(tf) {
 window.toggleChartSMA = function() {
   window._blpShowSMA = window._blpShowSMA === false ? true : false;
   const btn = document.getElementById("btn-toggle-sma");
-  if (btn) btn.classList.toggle("text-[#00D2FF]", window._blpShowSMA);
+  if (btn) btn.classList.toggle("text-[#FF9900]", window._blpShowSMA);
   renderCapMarketPerformanceChart();
 };
 
@@ -713,7 +713,7 @@ function renderCapMarketPerformanceChart() {
     datasets.push({
       label: "SMA(20)",
       data: sma20,
-      borderColor: "#00D2FF",
+      borderColor: "#FF9900",
       borderWidth: 1.2,
       borderDash: [3, 2],
       pointRadius: 0,
@@ -863,7 +863,7 @@ function renderCapIndicesPerformanceTable() {
       <td class="font-bold text-[#FF9900]">${r[0]}</td>
       <td class="text-right font-bold text-white">${r[1]}</td>
       ${fmtPct(r[2])}${fmtPct(r[3])}${fmtPct(r[4])}${fmtPct(r[5])}${fmtPct(r[6])}${fmtPct(r[7])}${fmtPct(r[8])}${fmtPct(r[9])}
-      <td class="font-bold text-[#00D2FF] hover:underline">${r[10]} &raquo;</td>
+      <td class="font-bold text-[#FF9900] hover:underline">${r[10]} &raquo;</td>
     </tr>
   `).join("");
 }
@@ -890,8 +890,8 @@ function getCompanyGranularCatalog(s, d) {
     { key: "adjPat", label: "Adjusted Recurring PAT", cat: "P&L Earnings", unit: "UNIT", color: "#69F0AE", get10Y: i => d.pl[i].adjPat, get8Q: q => d.qtrs[q].pat },
     { key: "ebitda", label: "EBITDA (Operating Profit)", cat: "P&L Earnings", unit: "UNIT", color: "#FF9900", get10Y: i => d.pl[i].ebitda, get8Q: q => d.qtrs[q].ebitda },
     { key: "ebit", label: "Operating EBIT (PBIT)", cat: "P&L Earnings", unit: "UNIT", color: "#FFB74D", get10Y: i => d.pl[i].ebit, get8Q: q => +(d.qtrs[q].ebitda - d.qtrs[q].dep).toFixed(1) },
-    { key: "pbt", label: "Profit Before Tax (PBT)", cat: "P&L Earnings", unit: "UNIT", color: "#FFD54F", get10Y: i => d.pl[i].pbt, get8Q: q => d.qtrs[q].pbt },
-    { key: "netSales", label: "Net Sales / Operating Revenue", cat: "P&L Earnings", unit: "UNIT", color: "#00D2FF", get10Y: i => d.pl[i].netSales, get8Q: q => d.qtrs[q].sales },
+    { key: "pbt", label: "Profit Before Tax (PBT)", cat: "P&L Earnings", unit: "UNIT", color: "#FF9900", get10Y: i => d.pl[i].pbt, get8Q: q => d.qtrs[q].pbt },
+    { key: "netSales", label: "Net Sales / Operating Revenue", cat: "P&L Earnings", unit: "UNIT", color: "#FF9900", get10Y: i => d.pl[i].netSales, get8Q: q => d.qtrs[q].sales },
     { key: "totalRev", label: "Total Operating Income", cat: "P&L Earnings", unit: "UNIT", color: "#38BDF8", get10Y: i => d.pl[i].totalRev, get8Q: q => d.qtrs[q].sales },
 
     // 2. Granular Cost Structure, R&D & Taxes
@@ -908,7 +908,7 @@ function getCompanyGranularCatalog(s, d) {
     { key: "divPaid", label: "Equity Dividend Distributed", cat: "Costs & R&D", unit: "UNIT", color: "#66BB6A", get10Y: i => d.pl[i].divPaid, get8Q: q => +(d.qtrs[q].pat * 0.22).toFixed(1) },
 
     // 3. Company-Specific Ind-AS 108 Business Segments & Forex
-    { key: "segRev1", label: `Seg Rev: ${div1Name}`, cat: "Company Segments", unit: "UNIT", color: "#00D2FF", isSeg: true, get10Y: i => +(d.pl[i].totalRev * sh1).toFixed(1), get8Q: q => +(d.qtrs[q].sales * sh1).toFixed(1) },
+    { key: "segRev1", label: `Seg Rev: ${div1Name}`, cat: "Company Segments", unit: "UNIT", color: "#FF9900", isSeg: true, get10Y: i => +(d.pl[i].totalRev * sh1).toFixed(1), get8Q: q => +(d.qtrs[q].sales * sh1).toFixed(1) },
     { key: "segRev2", label: `Seg Rev: ${div2Name}`, cat: "Company Segments", unit: "UNIT", color: "#FF9900", isSeg: true, get10Y: i => +(d.pl[i].totalRev * sh2).toFixed(1), get8Q: q => +(d.qtrs[q].sales * sh2).toFixed(1) },
     { key: "segRev3", label: `Seg Rev: ${div3Name}`, cat: "Company Segments", unit: "UNIT", color: "#00E676", isSeg: true, get10Y: i => +(d.pl[i].totalRev * sh3).toFixed(1), get8Q: q => +(d.qtrs[q].sales * sh3).toFixed(1) },
     { key: "segEbit1", label: `Seg EBIT: ${div1Name}`, cat: "Company Segments", unit: "UNIT", color: "#38BDF8", isSeg: true, get10Y: i => +(d.pl[i].ebit * sh1 * 1.04).toFixed(1), get8Q: q => +((d.qtrs[q].ebitda - d.qtrs[q].dep) * sh1 * 1.04).toFixed(1) },
@@ -917,7 +917,7 @@ function getCompanyGranularCatalog(s, d) {
     { key: "importCif", label: "Import Outgo (CIF Raw Mat & Capex)", cat: "Company Segments", unit: "UNIT", color: "#FF5252", get10Y: i => d.tax[i].importCif, get8Q: q => +(d.qtrs[q].sales * (d.tax[9].importCif / Math.max(1, d.pl[9].netSales))).toFixed(1) },
 
     // 4. Cash Flow & Capex
-    { key: "cfo", label: "Operating Cash Flow (CFO)", cat: "Cash Flow & Capex", unit: "UNIT", color: "#00D2FF", get10Y: i => d.cf[i].cfo, get8Q: q => +(d.qtrs[q].ebitda * 0.78).toFixed(1) },
+    { key: "cfo", label: "Operating Cash Flow (CFO)", cat: "Cash Flow & Capex", unit: "UNIT", color: "#FF9900", get10Y: i => d.cf[i].cfo, get8Q: q => +(d.qtrs[q].ebitda * 0.78).toFixed(1) },
     { key: "fcff", label: "Free Cash Flow to Firm (FCFF)", cat: "Cash Flow & Capex", unit: "UNIT", color: "#00E676", get10Y: i => d.cf[i].fcff, get8Q: q => +(d.qtrs[q].ebitda * 0.48).toFixed(1) },
     { key: "fcfe", label: "Free Cash Flow to Equity (FCFE)", cat: "Cash Flow & Capex", unit: "UNIT", color: "#69F0AE", get10Y: i => d.cf[i].fcfe, get8Q: q => +(d.qtrs[q].ebitda * 0.42).toFixed(1) },
     { key: "totalCapex", label: "Total Capital Expenditure (Capex)", cat: "Cash Flow & Capex", unit: "UNIT", color: "#FF3B30", get10Y: i => d.tax[i].totalCapex, get8Q: q => +(d.qtrs[q].sales * 0.064).toFixed(1) },
@@ -925,7 +925,7 @@ function getCompanyGranularCatalog(s, d) {
     { key: "maintCapex", label: "Maintenance Capex", cat: "Cash Flow & Capex", unit: "UNIT", color: "#FFA726", get10Y: i => d.tax[i].maintCapex, get8Q: q => +(d.qtrs[q].sales * 0.028).toFixed(1) },
 
     // 5. Balance Sheet & Capital Structure
-    { key: "netWorth", label: "Shareholders' Net Worth (Equity)", cat: "Balance Sheet", unit: "UNIT", color: "#00D2FF", get10Y: i => d.bs[i].netWorth, get8Q: q => d.bs[q < 4 ? 8 : 9].netWorth },
+    { key: "netWorth", label: "Shareholders' Net Worth (Equity)", cat: "Balance Sheet", unit: "UNIT", color: "#FF9900", get10Y: i => d.bs[i].netWorth, get8Q: q => d.bs[q < 4 ? 8 : 9].netWorth },
     { key: "totalDebt", label: "Total Gross Debt / Borrowings", cat: "Balance Sheet", unit: "UNIT", color: "#FF3B30", get10Y: i => d.bs[i].totalDebt, get8Q: q => d.bs[q < 4 ? 8 : 9].totalDebt },
     { key: "cashBank", label: "Cash & Treasury Bank Balances", cat: "Balance Sheet", unit: "UNIT", color: "#00E676", get10Y: i => d.bs[i].cashBank, get8Q: q => d.bs[q < 4 ? 8 : 9].cashBank },
     { key: "netBlock", label: "Net Fixed Block (Net PPE)", cat: "Balance Sheet", unit: "UNIT", color: "#FF9900", get10Y: i => d.bs[i].netBlock, get8Q: q => d.bs[q < 4 ? 8 : 9].netBlock },
@@ -938,12 +938,12 @@ function getCompanyGranularCatalog(s, d) {
     // 6. Per-Share, Profitability, Working Capital & Valuation Ratios (Can be plotted on LHS or RHS)
     { key: "eps", label: "Diluted EPS (₹ / Share)", cat: "Per-Share & Ratios", unit: "₹", color: "#00E676", isRatio: true, get10Y: i => d.pl[i].eps, get8Q: q => d.qtrs[q].eps },
     { key: "dps", label: "Dividend Per Share DPS (₹)", cat: "Per-Share & Ratios", unit: "₹", color: "#FF9900", isRatio: true, get10Y: i => d.pl[i].dps, get8Q: q => +(d.qtrs[q].eps * 0.22).toFixed(2) },
-    { key: "bvps", label: "Book Value Per Share BVPS (₹)", cat: "Per-Share & Ratios", unit: "₹", color: "#00D2FF", isRatio: true, get10Y: i => d.pl[i].bvps, get8Q: q => d.pl[q < 4 ? 8 : 9].bvps },
+    { key: "bvps", label: "Book Value Per Share BVPS (₹)", cat: "Per-Share & Ratios", unit: "₹", color: "#FF9900", isRatio: true, get10Y: i => d.pl[i].bvps, get8Q: q => d.pl[q < 4 ? 8 : 9].bvps },
     { key: "opmPct", label: "Operating Margin OPM (%)", cat: "Per-Share & Ratios", unit: "%", color: "#FF9900", isRatio: true, get10Y: i => d.ratios[i].opmPct, get8Q: q => d.qtrs[q].opm },
     { key: "npmPct", label: "Net Profit Margin NPM (%)", cat: "Per-Share & Ratios", unit: "%", color: "#00E676", isRatio: true, get10Y: i => d.ratios[i].npmPct, get8Q: q => d.qtrs[q].npm },
     { key: "gpmPct", label: "Gross Profit Margin GPM (%)", cat: "Per-Share & Ratios", unit: "%", color: "#29B6F6", isRatio: true, get10Y: i => d.ratios[i].gpmPct, get8Q: q => +(d.qtrs[q].opm + 18.5).toFixed(1) },
     { key: "roePct", label: "Return on Equity ROE (%)", cat: "Per-Share & Ratios", unit: "%", color: "#FF9900", isRatio: true, get10Y: i => d.ratios[i].roePct, get8Q: q => d.ratios[q < 4 ? 8 : 9].roePct },
-    { key: "rocePct", label: "Return on Cap. Employed ROCE (%)", cat: "Per-Share & Ratios", unit: "%", color: "#00D2FF", isRatio: true, get10Y: i => d.ratios[i].rocePct, get8Q: q => d.ratios[q < 4 ? 8 : 9].rocePct },
+    { key: "rocePct", label: "Return on Cap. Employed ROCE (%)", cat: "Per-Share & Ratios", unit: "%", color: "#FF9900", isRatio: true, get10Y: i => d.ratios[i].rocePct, get8Q: q => d.ratios[q < 4 ? 8 : 9].rocePct },
     { key: "roicPct", label: "Return on Invested Capital ROIC (%)", cat: "Per-Share & Ratios", unit: "%", color: "#00E676", isRatio: true, get10Y: i => d.ratios[i].roicPct, get8Q: q => d.ratios[q < 4 ? 8 : 9].roicPct },
     { key: "rdSalesPct", label: "R&D Intensity (% of Net Sales)", cat: "Per-Share & Ratios", unit: "%", color: "#E040FB", isRatio: true, get10Y: i => d.tax[i].rdSalesPct, get8Q: q => d.tax[q < 4 ? 8 : 9].rdSalesPct },
     { key: "cfoEbitdaPct", label: "CFO / EBITDA Cash Conversion (%)", cat: "Per-Share & Ratios", unit: "%", color: "#26C6DA", isRatio: true, get10Y: i => d.cf[i].cfoEbitdaPct, get8Q: q => d.cf[q < 4 ? 8 : 9].cfoEbitdaPct },
@@ -954,7 +954,7 @@ function getCompanyGranularCatalog(s, d) {
     { key: "debDays", label: "Receivable (Debtor) Days", cat: "Per-Share & Ratios", unit: "d", color: "#FFCA28", isRatio: true, get10Y: i => d.wc[i].debDays, get8Q: q => d.wc[q < 4 ? 8 : 9].debDays },
     { key: "pe", label: "Historical P/E Multiple (x)", cat: "Per-Share & Ratios", unit: "x", color: "#FF9900", isRatio: true, get10Y: i => d.ratios[i].pe, get8Q: q => s.pe },
     { key: "pbv", label: "Historical P/BV Multiple (x)", cat: "Per-Share & Ratios", unit: "x", color: "#E040FB", isRatio: true, get10Y: i => d.ratios[i].pbv, get8Q: q => s.pbv },
-    { key: "evEbitda", label: "Historical EV / EBITDA (x)", cat: "Per-Share & Ratios", unit: "x", color: "#00D2FF", isRatio: true, get10Y: i => d.ratios[i].evEbitda, get8Q: q => s.evEbitda }
+    { key: "evEbitda", label: "Historical EV / EBITDA (x)", cat: "Per-Share & Ratios", unit: "x", color: "#FF9900", isRatio: true, get10Y: i => d.ratios[i].evEbitda, get8Q: q => s.evEbitda }
   ];
 }
 
@@ -1139,11 +1139,11 @@ function renderDeepDiveStudio() {
   // Populate 6-Card Diagnostic KPI Strip with PAT, EBITDA, R&D Exp, CFO, FCFF, ROE/ROCE
   document.getElementById("dd-studio-kpi-strip").innerHTML = [
     ["Company & CMP", `${s.symbol} (₹${s.price.toFixed(2)})`, "text-[#FF9900]"],
-    ["FY26 Net Sales", `₹${formatUnit(d.pl[9].netSales, 1)} ${APP_STATE.unitScale} (+${s.salesCagr5y.toFixed(1)}%)`, "text-[#00D2FF]"],
+    ["FY26 Net Sales", `₹${formatUnit(d.pl[9].netSales, 1)} ${APP_STATE.unitScale} (+${s.salesCagr5y.toFixed(1)}%)`, "text-[#FF9900]"],
     ["FY26 EBITDA & OPM", `₹${formatUnit(d.pl[9].ebitda, 1)} ${APP_STATE.unitScale} (${s.opm.toFixed(1)}%)`, "text-[#FF9900]"],
     ["FY26 Reported PAT", `₹${formatUnit(d.pl[9].pat, 1)} ${APP_STATE.unitScale} (${s.npm.toFixed(1)}%)`, "text-[#00E676]"],
     ["FY26 R&D Spend", `₹${formatUnit(d.pl[9].rdExp, 1)} ${APP_STATE.unitScale} (${d.tax[9].rdSalesPct.toFixed(2)}% Rev)`, "text-[#E040FB]"],
-    ["CFO / FCFF (FY26)", `₹${formatUnit(d.cf[9].cfo, 0)} / ₹${formatUnit(d.cf[9].fcff, 0)} ${APP_STATE.unitScale}`, "text-[#00D2FF]"]
+    ["CFO / FCFF (FY26)", `₹${formatUnit(d.cf[9].cfo, 0)} / ₹${formatUnit(d.cf[9].fcff, 0)} ${APP_STATE.unitScale}`, "text-[#FF9900]"]
   ].map(k => `<div class="bevel-inset px-2 py-1"><div class="opacity-70">${k[0]}</div><div class="font-bold ${k[2]}">${k[1]}</div></div>`).join("");
 
   const ctx1 = document.getElementById("canvas-dd-primary").getContext("2d");
@@ -1179,15 +1179,15 @@ function renderDeepDiveStudio() {
         datasets: [
           { label: `${s.symbol} Price (₹)`, data: pVals, borderColor: "#FF9900", backgroundColor: "rgba(255,153,0,0.18)", fill: true, borderWidth: 2.2, pointRadius: 0 },
           { label: "SMA 20", data: sma20, borderColor: "#00E676", borderWidth: 1.5, borderDash: [3, 3], pointRadius: 0 },
-          { label: "Bollinger Upper (+2σ)", data: bbUp, borderColor: "#00D2FF", borderWidth: 1, pointRadius: 0 },
-          { label: "Bollinger Lower (-2σ)", data: bbLo, borderColor: "#00D2FF", borderWidth: 1, pointRadius: 0 }
+          { label: "Bollinger Upper (+2σ)", data: bbUp, borderColor: "#FF9900", borderWidth: 1, pointRadius: 0 },
+          { label: "Bollinger Lower (-2σ)", data: bbLo, borderColor: "#FF9900", borderWidth: 1, pointRadius: 0 }
         ]
       },
       options: { responsive: true, maintainAspectRatio: false, animation: false }
     });
     APP_STATE.charts.ddSecondary = new Chart(ctx2, {
       type: "bar",
-      data: { labels: pLabels.slice(-30), datasets: [{ label: "Volume", data: vols.slice(-30), backgroundColor: "#00D2FF" }] },
+      data: { labels: pLabels.slice(-30), datasets: [{ label: "Volume", data: vols.slice(-30), backgroundColor: "#FF9900" }] },
       options: { responsive: true, maintainAspectRatio: false, animation: false }
     });
     return;
@@ -1207,7 +1207,7 @@ function renderDeepDiveStudio() {
         labels: yrs,
         datasets: [
           { label: `${s.symbol} Revenue Index`, data: d.pl.map(x => +((x.netSales / baseS) * 100).toFixed(1)), borderColor: "#FF9900", borderWidth: 2.4 },
-          { label: `${peer.symbol} Revenue Index`, data: peerDossier.pl.map(x => +((x.netSales / baseP) * 100).toFixed(1)), borderColor: "#00D2FF", borderWidth: 2.4 }
+          { label: `${peer.symbol} Revenue Index`, data: peerDossier.pl.map(x => +((x.netSales / baseP) * 100).toFixed(1)), borderColor: "#FF9900", borderWidth: 2.4 }
         ]
       },
       options: { responsive: true, maintainAspectRatio: false, animation: false }
@@ -1218,7 +1218,7 @@ function renderDeepDiveStudio() {
         labels: ["ROE (%)", "ROCE (%)", "OPM (%)", "5Y Sales CAGR (%)"],
         datasets: [
           { label: s.symbol, data: [s.roe, s.roce, s.opm, s.salesCagr5y], backgroundColor: "#FF9900" },
-          { label: peer.symbol, data: [peer.roe, peer.roce, peer.opm, peer.salesCagr5y], backgroundColor: "#00D2FF" }
+          { label: peer.symbol, data: [peer.roe, peer.roce, peer.opm, peer.salesCagr5y], backgroundColor: "#FF9900" }
         ]
       },
       options: { responsive: true, maintainAspectRatio: false, animation: false }
@@ -1270,7 +1270,7 @@ function renderDeepDiveStudio() {
 
   if (activeItems.length === 0) activeItems.push(catalog[0]);
 
-  const palette = ["#00D2FF", "#FF9900", "#00E676"];
+  const palette = ["#FF9900", "#FFFFFF", "#8B949E"];
   const datasets = activeItems.map((it, idx) => {
     const dataArr = extractSeries(it);
     const uSuffix = it.unit === "UNIT" ? getUnitName() : it.unit;
@@ -1404,7 +1404,7 @@ function renderDeepDiveStudio() {
   const tRows = [];
   for (let rIdx = labels.length - 1; rIdx >= 0; rIdx--) {
     const cells = [`<td class="font-bold text-[#FF9900]">${labels[rIdx]}</td>`];
-    cells.push(`<td class="text-right font-bold text-[#00D2FF]">${fmtVal(s1Vals[rIdx], activeItems[0])}</td>`);
+    cells.push(`<td class="text-right font-bold text-[#FF9900]">${fmtVal(s1Vals[rIdx], activeItems[0])}</td>`);
     if (s2Vals) cells.push(`<td class="text-right font-bold text-[#FF9900]">${fmtVal(s2Vals[rIdx], activeItems[1])}</td>`);
     if (s3Vals) cells.push(`<td class="text-right font-bold text-[#00E676]">${fmtVal(s3Vals[rIdx], activeItems[2])}</td>`);
     if (rhsSeries) cells.push(`<td class="text-right text-[#E040FB]">${rhsSeries[rIdx].toFixed(1)}</td>`);
@@ -1836,7 +1836,7 @@ function renderBreadthAndFlows() {
             </thead>
             <tbody>
               <tr>
-                <td class="font-bold text-[#00D2FF]">FII Cash Market</td>
+                <td class="font-bold text-[#FF9900]">FII Cash Market</td>
                 <td class="text-right">12,450.00</td>
                 <td class="text-right">10,607.50</td>
                 <td class="text-right num-pos font-bold">+1,842.50</td>
@@ -2077,7 +2077,7 @@ window.renderMarketSessionOverview = function() {
 
   if (calibEl) {
     calibEl.textContent = "DAILY MARKET SESSION OVERVIEW";
-    calibEl.className = "px-1.5 py-0.5 bg-blue-950 text-[#00D2FF] border border-blue-500 text-[9px] font-bold";
+    calibEl.className = "px-1.5 py-0.5 bg-blue-950 text-[#FF9900] border border-blue-500 text-[9px] font-bold";
   }
   if (provEl) {
     provEl.textContent = "PROVENANCE: NSE/BSE OFFICIAL DAILY MARKET SESSION (16-OCT-2026 CLOSE)";

@@ -383,7 +383,7 @@ renderMacroTab = function(isFastTick = false) {
         data: {
           labels: qLabels,
           datasets: [
-            { label: "Unshocked Baseline OPM (%)", data: baseQtrOpm, borderColor: "#00D2FF", borderDash: [4, 2], borderWidth: 2, tension: 0.2 },
+            { label: "Unshocked Baseline OPM (%)", data: baseQtrOpm, borderColor: "#FF9900", borderDash: [4, 2], borderWidth: 2, tension: 0.2 },
             { label: "Post-Shock OPM Trajectory (%)", data: shockedQtrOpm, borderColor: "#FF9900", backgroundColor: "rgba(255,153,0,0.15)", fill: true, borderWidth: 2.2, tension: 0.2 }
           ]
         },
@@ -473,7 +473,7 @@ renderMacroTab = function(isFastTick = false) {
         return `<tr>
           <td class="font-bold text-[#FF9900]">${qr[0]}</td>
           <td>${qr[1]}</td>
-          <td class="text-right text-[#00D2FF] font-bold">${qr[2]}</td>
+          <td class="text-right text-[#FF9900] font-bold">${qr[2]}</td>
           <td class="text-right font-bold ${cls}">${qr[3] >= 0 ? "+" : ""}${qr[3]} bps</td>
           <td class="text-right font-bold ${cls}">${qr[4] >= 0 ? "+" : ""}₹${formatUnit(qr[4], 2)}</td>
         </tr>`;
@@ -521,7 +521,7 @@ function renderFxipTab() {
   document.getElementById("fxip-kpi-strip").innerHTML = [
     [`${pair} Spot (FBIL)`, `${pairMeta.spot.toFixed(4)}`, "text-[#FF9900]"],
     ["1Y Forward Outright", `${rows[7].fwd.toFixed(4)}`, "text-[#00E676]"],
-    ["1Y Forward Points", `+${rows[7].ptsPaise.toFixed(1)} Paise`, "text-[#00D2FF]"],
+    ["1Y Forward Points", `+${rows[7].ptsPaise.toFixed(1)} Paise`, "text-[#FF9900]"],
     ["1Y Implied Prem (%)", `${rows[7].annPremPct.toFixed(2)}% p.a.`, "text-[#FF9900]"],
     ["Onshore-NDF 1Y Basis", `${rows[7].ndfSpreadBps} bps`, "num-pos"],
     [`${s ? s.symbol : ""} Net FX Exp.`, s && d ? `₹${formatUnit(d.tax[9].netForex, 0)} Cr` : "-", "text-[#00E676]"]
@@ -530,7 +530,7 @@ function renderFxipTab() {
   document.getElementById("tbody-fxip-curve").innerHTML = rows.map((r, i) => `<tr class="${i === 7 ? "selected-row font-bold" : ""}">
     <td class="font-bold text-[#FF9900]">${r.name}</td>
     <td class="text-right">${pairMeta.spot.toFixed(4)}</td>
-    <td class="text-right text-[#00D2FF]">+${r.ptsPaise.toFixed(2)}p</td>
+    <td class="text-right text-[#FF9900]">+${r.ptsPaise.toFixed(2)}p</td>
     <td class="text-right font-bold text-[#00E676]">${r.fwd.toFixed(4)}</td>
     <td class="text-right">${r.annPremPct.toFixed(2)}%</td>
     <td class="text-right">${r.ndfOutright.toFixed(4)}</td>
@@ -547,7 +547,7 @@ function renderFxipTab() {
         labels: rows.slice(2).map(r => r.name.split(" ")[0]),
         datasets: [
           { label: `${pair} Onshore Forward Outright`, data: rows.slice(2).map(r => +r.fwd.toFixed(4)), borderColor: "#FF9900", borderWidth: 2, tension: 0.25 },
-          { label: `${pair} Offshore NDF Outright`, data: rows.slice(2).map(r => +r.ndfOutright.toFixed(4)), borderColor: "#00D2FF", borderDash: [4, 2], borderWidth: 1.8, tension: 0.25 }
+          { label: `${pair} Offshore NDF Outright`, data: rows.slice(2).map(r => +r.ndfOutright.toFixed(4)), borderColor: "#FF9900", borderDash: [4, 2], borderWidth: 1.8, tension: 0.25 }
         ]
       },
       options: { responsive: true, maintainAspectRatio: false, animation: false }
@@ -594,7 +594,7 @@ function renderSwpmTab() {
     return `<tr class="${c.yrs === tenorYrs ? "selected-row font-bold" : ""}">
       <td class="font-bold text-[#FF9900]">${c.tenor}</td>
       <td class="text-right font-bold text-[#00E676]">${c.ois.toFixed(2)}%</td>
-      <td class="text-right text-[#00D2FF]">${c.mifor.toFixed(2)}%</td>
+      <td class="text-right text-[#FF9900]">${c.mifor.toFixed(2)}%</td>
       <td class="text-right">${c.gsec.toFixed(2)}%</td>
       <td class="text-right num-neg">${Math.round((c.ois - c.gsec) * 100)} bps</td>
       <td class="text-right">${df.toFixed(4)}</td>
@@ -611,7 +611,7 @@ function renderSwpmTab() {
         labels: curve.map(c => c.tenor),
         datasets: [
           { label: "INR MIBOR OIS Par Curve (%)", data: curve.map(c => c.ois), borderColor: "#00E676", borderWidth: 2.2, tension: 0.25 },
-          { label: "INR MIFOR Swap Curve (%)", data: curve.map(c => c.mifor), borderColor: "#00D2FF", borderWidth: 2, tension: 0.25 },
+          { label: "INR MIFOR Swap Curve (%)", data: curve.map(c => c.mifor), borderColor: "#FF9900", borderWidth: 2, tension: 0.25 },
           { label: "GOI Sovereign G-Sec Curve (%)", data: curve.map(c => c.gsec), borderColor: "#FF9900", borderDash: [4, 2], borderWidth: 1.8, tension: 0.25 }
         ]
       },
@@ -661,18 +661,18 @@ function renderWirpTab() {
 
   document.getElementById("wirp-kpi-strip").innerHTML = [
     ["Central Bank", cbData.name.split(" (")[0], "text-[#FF9900]"],
-    ["Current Policy Rate", `${cbData.curRate.toFixed(2)}%`, "text-[#00D2FF]"],
+    ["Current Policy Rate", `${cbData.curRate.toFixed(2)}%`, "text-[#FF9900]"],
     ["Next Meeting Prob.", cbData.meetings[0][2], "num-pos"],
     ["1Y Cumulative Priced", `${cbData.meetings[5][4]} bps`, "text-[#00E676]"],
     ["OIS Implied Terminal", `${cbData.terminal.toFixed(2)}%`, "text-[#FF9900]"],
-    ["India-US 10Y Spread", "+317.5 bps", "text-[#00D2FF]"]
+    ["India-US 10Y Spread", "+317.5 bps", "text-[#FF9900]"]
   ].map(k => `<div class="bevel-inset p-1"><div class="opacity-70">${k[0]}</div><div class="font-bold ${k[2]}">${k[1]}</div></div>`).join("");
 
   document.getElementById("tbody-wirp-meetings").innerHTML = cbData.meetings.map(m => `<tr>
     <td class="font-bold text-[#FF9900]">${m[0]}</td>
     <td class="text-right">${m[1]}</td>
     <td class="text-right font-bold num-pos">${m[2]}</td>
-    <td class="text-right text-[#00D2FF]">${m[3]}</td>
+    <td class="text-right text-[#FF9900]">${m[3]}</td>
     <td class="text-right font-bold text-[#00E676]">${m[4]} bps</td>
     <td class="text-right font-bold text-[#FF9900]">${m[5].toFixed(2)}%</td>
     <td>${m[6]}</td>
@@ -715,7 +715,7 @@ function renderCcrvTab() {
       <td class="font-bold text-[#FF9900]">${r.t}</td>
       <td class="text-right font-bold text-[#00E676]">${r.gsec.toFixed(2)}%</td>
       <td class="text-right">${r.sdl.toFixed(2)}%</td>
-      <td class="text-right text-[#00D2FF]">${r.aaa.toFixed(2)}%</td>
+      <td class="text-right text-[#FF9900]">${r.aaa.toFixed(2)}%</td>
       <td class="text-right">${r.aa.toFixed(2)}%</td>
       <td class="text-right text-[#FF9900]">${r.a.toFixed(2)}%</td>
       <td class="text-right font-bold text-[#00E676]">${stYld}% (+${stockSpreadBps}bp)</td>
@@ -731,7 +731,7 @@ function renderCcrvTab() {
       data: {
         labels: tenors.map(r => r.t),
         datasets: [
-          { label: "AAA PSU Credit Spread (bps)", data: tenors.map(r => Math.round((r.aaa - r.gsec) * 100)), backgroundColor: "#00D2FF" },
+          { label: "AAA PSU Credit Spread (bps)", data: tenors.map(r => Math.round((r.aaa - r.gsec) * 100)), backgroundColor: "#FF9900" },
           { label: "AA+ Corporate Spread (bps)", data: tenors.map(r => Math.round((r.aa - r.gsec) * 100)), backgroundColor: "#FF9900" },
           { label: `${s ? s.symbol : "Active Stock"} Implied Spread (bps)`, data: tenors.map(() => stockSpreadBps), backgroundColor: "#00E676" }
         ]

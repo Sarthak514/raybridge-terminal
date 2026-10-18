@@ -12,13 +12,41 @@ APP_STATE.splcActiveDisclosureIdx = 0;
 function toggleCompactHeaderMode(forceState) {
   APP_STATE.compactHeaderMode = typeof forceState === "boolean" ? forceState : !APP_STATE.compactHeaderMode;
   document.body.classList.toggle("compact-header-mode", APP_STATE.compactHeaderMode);
+  
+  const strip = document.getElementById("stock-val-strip");
+  const banner = document.getElementById("active-stock-banner");
   const btn = document.getElementById("btn-toggle-compact-hdr");
-  if (btn) {
-    btn.innerHTML = APP_STATE.compactHeaderMode
-      ? "<span>▼ Expand 9-Metric Strip</span>"
-      : "<span>▲ Compact Header (Max Screen)</span>";
-    btn.classList.toggle("active", !APP_STATE.compactHeaderMode);
+
+  if (APP_STATE.compactHeaderMode) {
+    APP_STATE.forceShowActiveStockBanner = false;
+    if (strip) {
+      strip.classList.add("hidden");
+      strip.style.display = "none";
+    }
+    // If on market or screener broad tab, collapse the stock-specific banner
+    if (banner && (APP_STATE.activeTab === "market" || APP_STATE.activeTab === "screener")) {
+      banner.classList.add("hidden");
+    }
+    if (btn) {
+      btn.innerHTML = "<span>▼ 9-METRICS</span>";
+      btn.classList.remove("active");
+    }
+  } else {
+    APP_STATE.forceShowActiveStockBanner = true;
+    if (banner) {
+      banner.classList.remove("hidden");
+      banner.style.display = "";
+    }
+    if (strip) {
+      strip.classList.remove("hidden");
+      strip.style.display = "grid";
+    }
+    if (btn) {
+      btn.innerHTML = "<span>▲ 9-METRICS</span>";
+      btn.classList.add("active");
+    }
   }
+
   // Resize charts cleanly to fill the newly freed vertical screen space
   requestAnimationFrame(() => {
     Object.values(APP_STATE.charts || {}).forEach(ch => {
@@ -84,7 +112,7 @@ function buildYearSelectorBarHtml(barId) {
   return `
     <div id="${barId}" class="year-selector-bar no-print">
       <div class="flex items-center gap-1 flex-wrap">
-        <span class="font-bold text-[#FF9900]">[YEAR HORIZON FILTER]:</span> <span class="text-[10px] text-[#00D2FF] font-mono">${listInfo}</span>
+        <span class="font-bold text-[#FF9900]">[YEAR HORIZON FILTER]:</span> <span class="text-[10px] text-[#FF9900] font-mono">${listInfo}</span>
         ${presetBtns}
       </div>
       <div class="flex items-center gap-0.5 flex-wrap">
@@ -260,7 +288,7 @@ function evaluateSplcConcentrationCap(item, side, s) {
     return {
       tier: "WATCH",
       badgeText: `[MODERATE CONCENTRATION]: ${estClients} (Max Single ~${(share * 0.28).toFixed(1)}%)`,
-      badgeCls: "bg-amber-950 text-[#FFD54F] border border-[#FF9900]",
+      badgeCls: "bg-amber-950 text-[#FF9900] border border-[#FF9900]",
       clientCountEst: estClients,
       maxSingleSharePct: +(share * 0.28).toFixed(1),
       resilienceImpact: -4,
@@ -310,7 +338,7 @@ function getSplcLiveDisclosureTriggers(s, d, model) {
       regClause: "SEBI LODR Reg. 30 Para B.6 (Plant Shutdown / Supply Disruption)",
       eventType: "UPSTREAM FEEDSTOCK SUPPLY DISRUPTION (+8% Spot Cost)",
       severity: "MARGIN WATCH (AMBER)",
-      sevCls: "bg-amber-950 text-[#FFD54F] border border-[#FF9900]",
+      sevCls: "bg-amber-950 text-[#FF9900] border border-[#FF9900]",
       affectedSide: "SUP",
       affectedNodeIdx: 0,
       revImpactPct: -0.45,
@@ -416,7 +444,7 @@ renderSplcTab = function() {
         </div>
 
         <div class="lg:col-span-4 bevel-inset p-1.5 space-y-0.5">
-          <div class="font-bold text-[#00D2FF] flex justify-between">
+          <div class="font-bold text-[#FF9900] flex justify-between">
             <span>3. CONCENTRATION CAP &amp; RESILIENCE SCORE:</span>
             <span class="px-1 bg-[#161F2C] text-[#00E676] font-bold">Score: ${resilienceScore} / 100</span>
           </div>
@@ -430,7 +458,7 @@ renderSplcTab = function() {
             <span class="text-[#FF9900]">${activeTrig.latency}</span>
           </div>
           <div class="truncate font-bold text-white" title="${activeTrig.eventType}">${activeTrig.eventType}</div>
-          <div class="text-[9px] text-[#00D2FF] truncate" title="${activeTrig.propagationPath}">${activeTrig.propagationPath}</div>
+          <div class="text-[9px] text-[#FF9900] truncate" title="${activeTrig.propagationPath}">${activeTrig.propagationPath}</div>
         </div>
       </div>
 
@@ -451,12 +479,12 @@ renderSplcTab = function() {
           <tbody>
             ${triggers.map((tr, tIdx) => `
               <tr class="${tIdx === APP_STATE.splcActiveDisclosureIdx ? 'selected-row font-bold' : 'cursor-pointer'}" onclick="APP_STATE.splcActiveDisclosureIdx=${tIdx};inspectSplcNode('${tr.affectedSide}', ${tr.affectedNodeIdx});renderSplcTab()">
-                <td class="font-bold text-[#FF9900]">${tr.ts} <span class="text-[9px] text-[#00D2FF]">(${tr.latency.split(' ')[0]})</span></td>
+                <td class="font-bold text-[#FF9900]">${tr.ts} <span class="text-[9px] text-[#FF9900]">(${tr.latency.split(' ')[0]})</span></td>
                 <td class="font-bold text-white">${tr.filingEntity}</td>
                 <td><span class="px-1 py-0.2 text-[9px] font-bold ${tr.sevCls}">${tr.eventType}</span></td>
                 <td class="text-right font-bold ${tr.revImpactPct >= 0 ? 'num-pos' : 'num-neg'}">${tr.revImpactPct >= 0 ? '+' : ''}${tr.revImpactPct}%</td>
                 <td class="text-right font-bold ${tr.opmImpactBps >= 0 ? 'num-pos' : 'num-neg'}">${tr.opmImpactBps >= 0 ? '+' : ''}${tr.opmImpactBps} bps</td>
-                <td class="text-[10px] text-[#00D2FF]">${tr.propagationPath}</td>
+                <td class="text-[10px] text-[#FF9900]">${tr.propagationPath}</td>
                 <td><button class="win-btn !px-1.5 !py-0 text-[9px] font-bold">[ highlight ]</button></td>
               </tr>
             `).join("")}
@@ -477,7 +505,7 @@ renderSplcTab = function() {
         <div class="splc-node ${idx === 0 ? 'active-node' : ''} ${isAlerted ? 'splc-nse-alert-flash' : ''}" data-splc-side="SUP" data-splc-idx="${idx}">
           <div class="flex justify-between items-center gap-1">
             <span class="font-bold text-[#FF9900] truncate">${sup.name}</span>
-            <span class="px-1 bg-[#161F2C] text-[#00D2FF] font-bold text-[10px] flex-shrink-0">${sup.share.toFixed(1)}% Cost</span>
+            <span class="px-1 bg-[#161F2C] text-[#FF9900] font-bold text-[10px] flex-shrink-0">${sup.share.toFixed(1)}% Cost</span>
           </div>
           <div class="flex justify-between items-center text-[10px] opacity-90 mt-0.5">
             <span class="truncate">${sup.role} ${sup.ticker ? `<b class="text-[#00E676]">[${sup.ticker}]</b>` : ""}</span>
@@ -507,7 +535,7 @@ renderSplcTab = function() {
             <span class="px-1 bg-[#161F2C] text-[#00E676] font-bold text-[10px] flex-shrink-0">${cust.share.toFixed(1)}% Rev</span>
           </div>
           <div class="flex justify-between items-center text-[10px] opacity-90 mt-0.5">
-            <span class="truncate">${cust.contract} ${cust.ticker ? `<b class="text-[#00D2FF]">[${cust.ticker}]</b>` : ""}</span>
+            <span class="truncate">${cust.contract} ${cust.ticker ? `<b class="text-[#FF9900]">[${cust.ticker}]</b>` : ""}</span>
             <span class="font-bold flex-shrink-0">₹${formatUnit(cust.rev)} ${sfx}</span>
           </div>
           <div class="flex flex-wrap items-center justify-between gap-1 mt-1 pt-0.5 border-t border-gray-800">
@@ -532,7 +560,7 @@ renderSplcTab = function() {
           <td class="text-right font-bold text-[#FF9900]">${sup.share.toFixed(1)}%</td>
           <td class="text-right font-bold">₹${formatUnit(sup.spend)} ${sfx}</td>
           <td>
-            <div><b class="text-[#00D2FF]">${cd.cmdtySym} (${cd.pctChg >= 0 ? '+' : ''}${cd.pctChg}%)</b> &rarr; <b class="${bpsCls}">ΔCOGS ${cd.cogsDeltaCr >= 0 ? '+' : ''}₹${formatUnit(cd.cogsDeltaCr, 2)} (${cd.opmBps >= 0 ? '+' : ''}${cd.opmBps} bps OPM)</b></div>
+            <div><b class="text-[#FF9900]">${cd.cmdtySym} (${cd.pctChg >= 0 ? '+' : ''}${cd.pctChg}%)</b> &rarr; <b class="${bpsCls}">ΔCOGS ${cd.cogsDeltaCr >= 0 ? '+' : ''}₹${formatUnit(cd.cogsDeltaCr, 2)} (${cd.opmBps >= 0 ? '+' : ''}${cd.opmBps} bps OPM)</b></div>
             <div class="text-[9px] opacity-80">${sup.terms} | ${sup.risk}</div>
           </td>
         </tr>
@@ -550,7 +578,7 @@ renderSplcTab = function() {
           <td>${cust.contract} <div class="mt-0.5"><span class="splc-conc-cap-badge ${cc.badgeCls}">${cc.badgeText}</span></div></td>
           <td class="text-right font-bold text-[#00E676]">${cust.share.toFixed(1)}%</td>
           <td class="text-right font-bold">₹${formatUnit(cust.rev)} ${sfx}</td>
-          <td>${cust.terms} <span class="text-[9px] text-[#00D2FF]">(${cc.clientCountEst})</span></td>
+          <td>${cust.terms} <span class="text-[9px] text-[#FF9900]">(${cc.clientCountEst})</span></td>
         </tr>
       `;
     }).join("") + `<tr class="total-row"><td colspan="2">TOTAL TOP-10 DOWNSTREAM BUYERS (SPLC RESILIENCE SCORE: ${resilienceScore}/100)</td><td class="text-right">100.0%</td><td class="text-right">₹${formatUnit(rev)} ${sfx}</td><td>Concentration-Cap Audited</td></tr>`;
@@ -578,7 +606,7 @@ inspectSplcNode = function(side, idx) {
     const cd = computeSplcNodeCommodityDelta(item, s, d);
     const bpsCls = cd.opmBps >= 0 ? "num-pos" : "num-neg";
     extraHtml += `
-      <div><b>Live Commodity-to-COGS Linkage:</b> Bound to <b class="text-[#00D2FF]">${cd.cmdtySym} (${cd.cmdtyLast} ${cd.cmdtyUnit} | ${cd.pctChg >= 0 ? '+' : ''}${cd.pctChg}%)</b> &rarr; Unhedged COGS Δ: <b class="${bpsCls}">${cd.cogsDeltaCr >= 0 ? '+' : ''}₹${formatUnit(cd.cogsDeltaCr, 2)} (${cd.opmBps >= 0 ? '+' : ''}${cd.opmBps} bps OPM)</b></div>
+      <div><b>Live Commodity-to-COGS Linkage:</b> Bound to <b class="text-[#FF9900]">${cd.cmdtySym} (${cd.cmdtyLast} ${cd.cmdtyUnit} | ${cd.pctChg >= 0 ? '+' : ''}${cd.pctChg}%)</b> &rarr; Unhedged COGS Δ: <b class="${bpsCls}">${cd.cogsDeltaCr >= 0 ? '+' : ''}₹${formatUnit(cd.cogsDeltaCr, 2)} (${cd.opmBps >= 0 ? '+' : ''}${cd.opmBps} bps OPM)</b></div>
     `;
   }
   extraHtml += `</div>`;
@@ -592,8 +620,8 @@ window.addEventListener("DOMContentLoaded", function() {
   if (titleBarRight && !document.getElementById("btn-toggle-compact-hdr")) {
     const compBtn = document.createElement("button");
     compBtn.id = "btn-toggle-compact-hdr";
-    compBtn.className = "win-btn !px-1.5 !py-0 font-bold text-[#00D2FF]";
-    compBtn.title = "Toggle Compact Header Mode to maximize main dashboard screen height (Pic 1 Fix)";
+    compBtn.className = "win-btn !px-2 !py-0.5 font-bold text-[#FF9900] border border-[#FF9900]/60 hover:border-[#FF9900] bg-[#0E131B] text-[10px]";
+    compBtn.title = "Toggle 9-Metric Institutional Valuation Strip & Collapsible Security Header";
     compBtn.addEventListener("click", () => toggleCompactHeaderMode());
     titleBarRight.insertBefore(compBtn, titleBarRight.children[1]);
   }

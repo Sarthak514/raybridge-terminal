@@ -181,11 +181,11 @@ function renderMaster26CommoditiesPanel() {
     return `<tr data-audit-source="${mc.source}" data-audit-pdf="${mc.pdfUrl}" data-audit-metric="${mc.name} (${mc.sym})" data-audit-std="Official Exchange Settlement (17-Oct-2026)">
       <td class="font-bold text-[#FF9900]">${mc.sym}</td>
       <td class="font-bold text-white">${mc.name}</td>
-      <td><span class="px-1 bg-[#161F2C] text-[#00D2FF] text-[9px] font-bold">${mc.cat}</span></td>
+      <td><span class="px-1 bg-[#161F2C] text-[#FF9900] text-[9px] font-bold">${mc.cat}</span></td>
       <td class="text-right font-bold text-[#00E676]">${fmtPx} <span class="text-[9px] opacity-75">${mc.unit}</span></td>
       <td class="text-right font-bold ${cls}">${live.chg >= 0 ? "+" : ""}${live.chg.toFixed(live.dec)} (${live.pct >= 0 ? "+" : ""}${live.pct.toFixed(2)}%)</td>
-      <td class="text-right text-[#FFD54F] font-bold">${fmtRange}</td>
-      <td class="text-[#00D2FF]"><a href="${mc.pdfUrl}" target="_blank" rel="noopener" class="underline hover:text-[#FF9900]">${mc.source} [PDF/EXT]</a></td>
+      <td class="text-right text-[#FF9900] font-bold">${fmtRange}</td>
+      <td class="text-[#FF9900]"><a href="${mc.pdfUrl}" target="_blank" rel="noopener" class="underline hover:text-[#FF9900]">${mc.source} [PDF/EXT]</a></td>
       <td class="text-[10px]">${mc.impact}</td>
     </tr>`;
   }).join("");
@@ -200,7 +200,7 @@ function renderMaster26CommoditiesPanel() {
         : (live.unit.includes("$") ? `$${live.last.toFixed(live.dec)} ${mc.unit.replace("$", "")}` : `${live.last.toFixed(live.dec)} ${mc.unit}`);
       return `<tr data-audit-source="${mc.source}" data-audit-pdf="${mc.pdfUrl}" data-audit-metric="${mc.name}">
         <td class="font-bold text-[#FF9900]">${mc.name} <span class="text-[9px] text-[#00E676]">(24H High: ${mc.high24h})</span></td>
-        <td class="text-[#00D2FF]"><a href="${mc.pdfUrl}" target="_blank" rel="noopener" class="underline">${mc.source}</a></td>
+        <td class="text-[#FF9900]"><a href="${mc.pdfUrl}" target="_blank" rel="noopener" class="underline">${mc.source}</a></td>
         <td class="text-right font-bold text-white">${fmtPx}</td>
         <td class="text-right ${cls}">${live.pct >= 0 ? "+" : ""}${live.pct.toFixed(2)}%</td>
         <td class="truncate max-w-[180px]" title="${mc.impact}">${mc.impact}</td>
@@ -1191,21 +1191,21 @@ initWorkstation = function() {
       <span><b class="text-[#FF9900]">SENSEX:</b> <span id="idx-sensex" class="font-bold">74,729.27</span> <span class="text-[#00E676]">(+0.59%)</span></span>
       <span><b class="text-[#FF9900]">NIFTY BANK:</b> <span id="idx-bank" class="font-bold">55,844.00</span> <span class="text-[#00E676]">(+0.06%)</span></span>
       <span><b class="text-[#FF9900]">INDIA VIX:</b> <span id="idx-vix" class="font-bold">14.06</span></span>
-      <span><b class="text-[#00D2FF]">IND 10Y:</b> <span id="idx-gsec">7.360%</span></span>
-      <span><b class="text-[#00D2FF]">REPO:</b> <span id="idx-repo">5.50%</span></span>
+      <span><b class="text-[#FF9900]">IND 10Y:</b> <span id="idx-gsec">7.360%</span></span>
+      <span><b class="text-[#FF9900]">REPO:</b> <span id="idx-repo">5.50%</span></span>
       <span><b class="text-[#00E676]">[26 CMDTY LIVE]</b></span>
-      <span><b class="text-[#00E676]">BRENT:</b> <span id="idx-brent" class="font-bold text-[#00E676]">$109.86</span> <span class="text-[9px] text-[#FFD54F]">(24H High: $110.20 | +3.72%)</span></span>
-      <span><b class="text-[#00D2FF]">WTI:</b> <span id="idx-wti" class="font-bold text-[#00E676]">$101.84</span> <span class="text-[9px] text-[#00E676]">(+3.95%)</span></span>
-      <span><b class="text-[#00D2FF]">NATGAS:</b> <span id="idx-natgas" class="font-bold">$3.12</span></span>
-      <span><b class="text-[#FFD54F]">GOLD 24K:</b> <span id="idx-gold" class="font-bold text-[#FFD54F]">₹1,48,950</span> <span class="text-[9px]">($4,166/oz)</span></span>
-      <span><b class="text-[#00D2FF]">SILVER:</b> <span id="idx-silver" class="font-bold">₹2,81,400</span> <span class="text-[9px]">($56.99/oz)</span></span>
-      <span><b class="text-[#00D2FF]">LME COPPER:</b> <span id="idx-copper" class="font-bold">$14,595</span></span>
-      <span><b class="text-[#00D2FF]">LME ALUM:</b> <span id="idx-alum" class="font-bold">$3,014</span></span>
-      <span><b class="text-[#00D2FF]">LME ZINC:</b> <span id="idx-zinc" class="font-bold">$3,739</span></span>
+      <span><b class="text-[#00E676]">BRENT:</b> <span id="idx-brent" class="font-bold text-[#00E676]">$109.86</span> <span class="text-[9px] text-[#FF9900]">(24H High: $110.20 | +3.72%)</span></span>
+      <span><b class="text-[#FF9900]">WTI:</b> <span id="idx-wti" class="font-bold text-[#00E676]">$101.84</span> <span class="text-[9px] text-[#00E676]">(+3.95%)</span></span>
+      <span><b class="text-[#FF9900]">NATGAS:</b> <span id="idx-natgas" class="font-bold">$3.12</span></span>
+      <span><b class="text-[#FF9900]">GOLD 24K:</b> <span id="idx-gold" class="font-bold text-[#FF9900]">₹1,48,950</span> <span class="text-[9px]">($4,166/oz)</span></span>
+      <span><b class="text-[#FF9900]">SILVER:</b> <span id="idx-silver" class="font-bold">₹2,81,400</span> <span class="text-[9px]">($56.99/oz)</span></span>
+      <span><b class="text-[#FF9900]">LME COPPER:</b> <span id="idx-copper" class="font-bold">$14,595</span></span>
+      <span><b class="text-[#FF9900]">LME ALUM:</b> <span id="idx-alum" class="font-bold">$3,014</span></span>
+      <span><b class="text-[#FF9900]">LME ZINC:</b> <span id="idx-zinc" class="font-bold">$3,739</span></span>
       <span><b class="text-[#FF9900]">HRC STEEL:</b> <span id="idx-steel" class="font-bold">$578</span></span>
       <span><b class="text-[#FF9900]">IRON ORE:</b> <span id="idx-iron" class="font-bold">$90.90</span></span>
       <span><b class="text-[#FF9900]">COKING COAL:</b> <span id="idx-coking" class="font-bold">$266.00</span></span>
-      <span><b class="text-[#00D2FF]">USD/INR:</b> <span id="idx-usdinr" class="font-bold">₹95.2330</span></span>
+      <span><b class="text-[#FF9900]">USD/INR:</b> <span id="idx-usdinr" class="font-bold">₹95.2330</span></span>
     `;
   }
 
@@ -1271,7 +1271,7 @@ initWorkstation = function() {
       </div>
       <div class="p-2 space-y-1 bg-[#0B1018]">
         <div class="flex items-center justify-between gap-1 border-b border-gray-700 pb-0.5">
-          <span id="audit-pop-entity" class="font-bold text-[#00D2FF] truncate">RELIANCE — Reliance Industries Ltd</span>
+          <span id="audit-pop-entity" class="font-bold text-[#FF9900] truncate">RELIANCE — Reliance Industries Ltd</span>
           <span class="px-1 bg-green-950 text-[#00E676] border border-green-500 text-[9px] font-bold flex-shrink-0">AUDITED SOURCE</span>
         </div>
         <div class="flex items-baseline justify-between gap-2">
@@ -1284,7 +1284,7 @@ initWorkstation = function() {
         </div>
         <div class="flex flex-wrap items-center gap-1 pt-1">
           <a id="audit-pop-pdf-link" href="https://www.bseindia.com/corporates/ann.html" target="_blank" rel="noopener" class="audit-pdf-btn">[PDF] Open Statutory Filing PDF</a>
-          <a id="audit-pop-nse-link" href="https://www.nseindia.com" target="_blank" rel="noopener" class="audit-pdf-btn !text-[#00D2FF]">[NSE NEAPS]</a>
+          <a id="audit-pop-nse-link" href="https://www.nseindia.com" target="_blank" rel="noopener" class="audit-pdf-btn !text-[#FF9900]">[NSE NEAPS]</a>
           <a id="audit-pop-bse-link" href="https://www.screener.in" target="_blank" rel="noopener" class="audit-pdf-btn !text-[#FF9900]">[XBRL / AUDIT]</a>
         </div>
       </div>
@@ -1404,7 +1404,7 @@ initWorkstation = function() {
       let html = `<div class="text-[10px] font-bold text-[#FF9900] uppercase px-1">Modules &amp; Workstations (${matchedTabs.length})</div>`;
       html += matchedTabs.map(t => `
         <div class="px-2 py-1 hover:bg-[#FF9900] hover:text-black cursor-pointer flex justify-between items-center border-b border-gray-800" onclick="document.getElementById('ux-cmd-palette-modal').classList.add('hidden');switchMdiTab('${t.tab}')">
-          <span class="font-bold text-[#00D2FF]">${t.label}</span>
+          <span class="font-bold text-[#FF9900]">${t.label}</span>
           <span class="text-[9px] px-1 bg-[#161F2C] text-white">${t.grp === 'BLP' ? 'Chrome Tab 2: Global Macro & Quant' : 'Chrome Tab 1: Core Equity'}</span>
         </div>
       `).join("");

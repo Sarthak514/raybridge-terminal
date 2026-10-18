@@ -262,11 +262,11 @@ function openExactStatutoryDocumentModal(customInfo) {
                        r[2].toLowerCase().includes(payload.metricLabel.toLowerCase().slice(0, 10));
       return `<tr class="${isTarget ? 'selected-row font-bold' : ''}">
         <td class="font-bold text-[#FF9900]">${r[0]}</td>
-        <td><code class="text-[#00D2FF] text-[10px]">${r[1]}</code></td>
+        <td><code class="text-[#FF9900] text-[10px]">${r[1]}</code></td>
         <td class="font-bold text-white">${r[2]}</td>
         <td class="text-right">${r[3]}</td>
         <td class="text-right font-bold text-[#00E676]">${r[4]}</td>
-        <td class="text-[10px] text-[#FFD54F]">${r[5]}</td>
+        <td class="text-[10px] text-[#FF9900]">${r[5]}</td>
       </tr>`;
     }).join("");
   }
@@ -349,7 +349,7 @@ function buildLiveInformationArbitrageFeed(s, d) {
       sym: s.symbol,
       reg: "SEBI (PIT) Reg. 7(2) & SAST Reg. 29",
       eventTag: "INSIDER / PROMOTER & DII ACCUMULATION",
-      flagColor: "bg-blue-950 text-[#00D2FF] border border-[#00D2FF]",
+      flagColor: "bg-blue-950 text-[#FF9900] border border-[#FF9900]",
       nlpScore: "+86 / 100 (SMART-MONEY BUY)",
       headline: `Form-C Continual Disclosure: Promoter group & domestic mutual fund schemes acquired ${(85000 + (h % 140000)).toLocaleString("en-IN")} equity shares via open-market/block window; zero promoter pledge (${s.pledgePct.toFixed(1)}%).`,
       clause: "SEBI Prohibition of Insider Trading Reg. 7(2)(a) XML Filing",
@@ -361,7 +361,7 @@ function buildLiveInformationArbitrageFeed(s, d) {
       sym: s.symbol,
       reg: "SEBI LODR Reg. 30 / Board Outcome",
       eventTag: "BOARD MEETING OUTCOME & CAPEX APPROVAL",
-      flagColor: "bg-amber-950 text-[#FFD54F] border border-[#FF9900]",
+      flagColor: "bg-amber-950 text-[#FF9900] border border-[#FF9900]",
       nlpScore: "+82 / 100 (ROCE ACCRETIVE)",
       headline: `Board of Directors outcome filed within 12 minutes of meeting conclusion: Approved FY27 brownfield capex budget of ₹${formatUnit(Math.abs(d.cf[9].capex) * 1.12, 0)} Cr funded 100% via internal CFO accruals (₹${formatUnit(d.cf[9].cfo, 0)} Cr).`,
       clause: "SEBI LODR Reg. 30 Para A.4 — Outcome of Board Meeting",
@@ -385,7 +385,7 @@ function buildLiveInformationArbitrageFeed(s, d) {
       sym: s.symbol,
       reg: "SEBI LODR Reg. 30 Para A.3 (Credit Rating)",
       eventTag: "CREDIT RATING REAFFIRMED / OUTLOOK",
-      flagColor: "bg-blue-950 text-[#00D2FF] border border-blue-400",
+      flagColor: "bg-blue-950 text-[#FF9900] border border-blue-400",
       nlpScore: "+84 / 100 (SOLVENCY STRONG)",
       headline: `Credit Rating Agency disclosure: Long-term bank facilities & NCDs reaffirmed at ${s.zScore > 2.8 ? "AAA / Stable" : "AA+ / Positive"} citing Altman Z-Score of ${s.zScore.toFixed(2)} and interest coverage of ${d.ratios[9].intCov.toFixed(1)}x.`,
       clause: "SEBI LODR Reg. 30 Para A(3) — Revision/Reaffirmation in Rating",
@@ -429,7 +429,7 @@ function renderSmartMoneyOrderFlowEngine() {
       const isAct = u.symbol === s.symbol ? "selected-row font-bold" : "cursor-pointer";
       const signal = mfDelta30dBps >= 120
         ? "<span class='px-1 bg-green-900 text-[#00E676] font-bold'>MF QUIET CORNERING (>1.2% Eq)</span>"
-        : (bulkPctEq >= 1.0 ? "<span class='px-1 bg-amber-900 text-[#FFD54F] font-bold'>BLOCK DEAL >0.5% EQ</span>" : "<span class='text-[#00D2FF] font-bold'>STEADY INST. ACCUMULATION</span>");
+        : (bulkPctEq >= 1.0 ? "<span class='px-1 bg-amber-900 text-[#FF9900] font-bold'>BLOCK DEAL >0.5% EQ</span>" : "<span class='text-[#FF9900] font-bold'>STEADY INST. ACCUMULATION</span>");
 
       return `<tr class="${isAct}" onclick="selectStock('${u.symbol}')">
         <td class="font-bold text-[#FF9900]">${u.symbol}</td>
@@ -437,7 +437,7 @@ function renderSmartMoneyOrderFlowEngine() {
         <td class="text-right">₹${formatUnit(u.mcap, 0)}</td>
         <td class="text-right font-bold num-pos">+${mfDelta30dBps} bps</td>
         <td class="text-right ${fiiDelta30dBps >= 0 ? 'num-pos' : 'num-neg'}">${fiiDelta30dBps >= 0 ? '+' : ''}${fiiDelta30dBps} bps</td>
-        <td class="text-right font-bold text-[#00D2FF]">${bulkPctEq}% Eq (₹${formatUnit(dealValCr, 1)} Cr)</td>
+        <td class="text-right font-bold text-[#FF9900]">${bulkPctEq}% Eq (₹${formatUnit(dealValCr, 1)} Cr)</td>
         <td class="text-right font-bold text-[#00E676]">${floatCorneredPct}% of Float</td>
         <td>${signal}</td>
       </tr>`;
@@ -451,7 +451,7 @@ function renderSmartMoneyOrderFlowEngine() {
       ["FII Index Futures Net OI", "+42,850 Contracts (64.2% Long)", "num-pos"],
       ["FII Stock Futures Net", `+₹${formatUnit(1842, 0)} Cr Net Long`, "num-pos"],
       ["DII / MF Cash & Block Flow", `+₹${formatUnit(3842, 0)} Cr (18th Straight Buy Day)`, "text-[#00E676]"],
-      [`${s.symbol} Deliverable / Short Ratio`, `Deliv: ${(54.2 + (s.hash % 18)).toFixed(1)}% | Short Vol: ${(4.8 + (s.hash % 6)).toFixed(1)}%`, "text-[#00D2FF]"]
+      [`${s.symbol} Deliverable / Short Ratio`, `Deliv: ${(54.2 + (s.hash % 18)).toFixed(1)}% | Short Vol: ${(4.8 + (s.hash % 6)).toFixed(1)}%`, "text-[#FF9900]"]
     ].map(k => `<div class="bevel-inset p-1"><div class="opacity-75">${k[0]}</div><div class="font-bold ${k[2]}">${k[1]}</div></div>`).join("");
   }
 }
@@ -534,11 +534,11 @@ function runSplcGraphGuidanceShockPropagation() {
     const passThroughElasticity = 0.68 - (idx * 0.06);
     const supRevShockPct = +(directRevPct * (supShare / 22) * passThroughElasticity).toFixed(2);
     const supEpsShockPct = +(supRevShockPct * 1.38).toFixed(2);
-    const flagCls = supEpsShockPct <= -2.0 ? "bg-red-950 text-[#FF3B30] border border-red-500" : (supEpsShockPct < 0 ? "bg-amber-950 text-[#FFD54F]" : "bg-green-950 text-[#00E676]");
+    const flagCls = supEpsShockPct <= -2.0 ? "bg-red-950 text-[#FF3B30] border border-red-500" : (supEpsShockPct < 0 ? "bg-amber-950 text-[#FF9900]" : "bg-green-950 text-[#00E676]");
     const flagTxt = supEpsShockPct <= -2.0 ? "PRE-REACTION SHORT / ALERT" : (supEpsShockPct < 0 ? "DOWNSTREAM DRAG" : "POSITIVE SPILLOVER");
 
     rows.push(`<tr class="cursor-pointer" onclick="selectStock('${linkedStock.symbol}')">
-      <td class="font-bold text-[#00D2FF]">[TIER-1 RPT] ${linkedStock.symbol}</td>
+      <td class="font-bold text-[#FF9900]">[TIER-1 RPT] ${linkedStock.symbol}</td>
       <td class="truncate max-w-[180px]">${sup.name}</td>
       <td>XBRL Ind-AS 24 / SPLC Directed Edge &rarr; ${s.symbol}</td>
       <td class="text-right font-bold">${supShare.toFixed(1)}% COGS</td>
@@ -661,7 +661,7 @@ initWorkstation = function() {
       arbTbody.innerHTML = feed.map(item => `
         <tr>
           <td class="font-bold text-[#FF9900]">${item.ts}</td>
-          <td class="text-[#00D2FF] font-bold">${item.latencyMs}</td>
+          <td class="text-[#FF9900] font-bold">${item.latencyMs}</td>
           <td>${item.reg}</td>
           <td><span class="px-1.5 py-0.2 text-[9px] font-bold ${item.flagColor}">${item.eventTag}</span></td>
           <td class="font-bold ${item.nlpScore.startsWith('+') ? 'num-pos' : 'num-neg'}">${item.nlpScore}</td>
@@ -677,7 +677,7 @@ initWorkstation = function() {
   if (shpTab && !document.getElementById("panel-smart-money-orderflow")) {
     const flowPanel = document.createElement("div");
     flowPanel.id = "panel-smart-money-orderflow";
-    flowPanel.className = "bevel-panel p-1.5 space-y-1.5 border border-[#00D2FF]";
+    flowPanel.className = "bevel-panel p-1.5 space-y-1.5 border border-[#FF9900]";
     flowPanel.innerHTML = `
       <div class="win-subbar flex-wrap gap-1">
         <span>2. INSTITUTIONAL ORDER FLOW &amp; SMART-MONEY CORNERING ENGINE (NSE BULK/BLOCK &gt;0.5% EQ OR &ge;₹10 CR + FII/DII DERIVATIVES PARSER)</span>

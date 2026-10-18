@@ -999,7 +999,7 @@ function renderSplcTab() {
   document.getElementById("splc-summary-metrics").innerHTML = `
     <span class="bevel-inset px-1.5 py-0.5">10-Buyer Inflow: <b class="text-[#00E676]">₹${formatUnit(rev)} ${APP_STATE.unitScale}</b></span>
     <span class="bevel-inset px-1.5 py-0.5">10-Seller Outflow: <b class="text-[#FF9900]">₹${formatUnit(opExp)} ${APP_STATE.unitScale}</b></span>
-    <span class="bevel-inset px-1.5 py-0.5">Net Value Added (EBITDA): <b class="text-[#00D2FF]">₹${formatUnit(ebitda)} ${APP_STATE.unitScale} (${s.opm.toFixed(1)}%)</b></span>
+    <span class="bevel-inset px-1.5 py-0.5">Net Value Added (EBITDA): <b class="text-[#FF9900]">₹${formatUnit(ebitda)} ${APP_STATE.unitScale} (${s.opm.toFixed(1)}%)</b></span>
   `;
 
   document.getElementById("splc-upstream-hdr").textContent = model.upstreamTitle;
@@ -1014,7 +1014,7 @@ function renderSplcTab() {
     <div class="splc-node ${idx === 0 ? "active-node" : ""}" data-splc-side="SUP" data-splc-idx="${idx}">
       <div class="flex justify-between items-center">
         <span class="font-bold text-[#FF9900] truncate">${sup.name}</span>
-        <span class="px-1 bg-[#161F2C] text-[#00D2FF] font-bold text-[10px] ml-1">${sup.share.toFixed(1)}% Cost</span>
+        <span class="px-1 bg-[#161F2C] text-[#FF9900] font-bold text-[10px] ml-1">${sup.share.toFixed(1)}% Cost</span>
       </div>
       <div class="flex justify-between items-center text-[10px] opacity-85 mt-0.5">
         <span class="truncate">${sup.role} ${sup.ticker ? `<b class="text-[#00E676]">[${sup.ticker}]</b>` : ""}</span>
@@ -1025,12 +1025,12 @@ function renderSplcTab() {
 
   // Render Center Active Company Hub
   document.getElementById("splc-center-hub").innerHTML = `
-    <div class="text-[10px] font-bold text-[#00D2FF] uppercase">CENTRAL VALUE-CHAIN ENTITY (10 SELLERS -> ${s.symbol} -> 10 BUYERS)</div>
+    <div class="text-[10px] font-bold text-[#FF9900] uppercase">CENTRAL VALUE-CHAIN ENTITY (10 SELLERS -> ${s.symbol} -> 10 BUYERS)</div>
     <div class="text-sm font-bold text-[#FF9900]">${s.symbol} IN Equity</div>
     <div class="text-[11px] font-bold truncate">${s.name}</div>
     <div class="grid grid-cols-3 gap-1 pt-1 text-[10px]">
       <div class="bevel-inset p-1"><div class="opacity-70">10-Seller Cost</div><div class="font-bold text-[#FF9900]">₹${formatUnit(opExp, 0)}</div></div>
-      <div class="bevel-inset p-1"><div class="opacity-70">EBITDA Margin</div><div class="font-bold text-[#00D2FF]">${s.opm.toFixed(1)}%</div></div>
+      <div class="bevel-inset p-1"><div class="opacity-70">EBITDA Margin</div><div class="font-bold text-[#FF9900]">${s.opm.toFixed(1)}%</div></div>
       <div class="bevel-inset p-1"><div class="opacity-70">10-Buyer Rev</div><div class="font-bold text-[#00E676]">₹${formatUnit(rev, 0)}</div></div>
     </div>
     <div class="text-[9px] opacity-80 pt-0.5">CCC: ${d.wc[9].cccDays} Days | Debtor Days (DSO): ${d.wc[9].debDays}d | Payable Days (DPO): ${d.wc[9].payDays}d</div>
@@ -1040,7 +1040,7 @@ function renderSplcTab() {
   const hhiBox = document.getElementById("splc-hhi-box");
   if (hhiBox) {
     hhiBox.innerHTML = `
-      <div class="font-bold text-[#00D2FF] border-b border-gray-700 pb-0.5">SUPPLY CHAIN CONCENTRATION &amp; HHI RISK METRICS</div>
+      <div class="font-bold text-[#FF9900] border-b border-gray-700 pb-0.5">SUPPLY CHAIN CONCENTRATION &amp; HHI RISK METRICS</div>
       <div class="grid grid-cols-2 gap-1 pt-0.5">
         <div>Top-3 Sellers Share: <b class="text-[#FF9900]">${supTop3}%</b> (HHI: ${supHhi})</div>
         <div>Top-3 Buyers Share: <b class="text-[#00E676]">${custTop3}%</b> (HHI: ${custHhi})</div>
@@ -1058,7 +1058,7 @@ function renderSplcTab() {
         <span class="px-1 bg-[#161F2C] text-[#00E676] font-bold text-[10px] ml-1">${cust.share.toFixed(1)}% Rev</span>
       </div>
       <div class="flex justify-between items-center text-[10px] opacity-85 mt-0.5">
-        <span class="truncate">${cust.contract} ${cust.ticker ? `<b class="text-[#00D2FF]">[${cust.ticker}]</b>` : ""}</span>
+        <span class="truncate">${cust.contract} ${cust.ticker ? `<b class="text-[#FF9900]">[${cust.ticker}]</b>` : ""}</span>
         <span class="font-bold flex-shrink-0">₹${formatUnit(cust.rev)} ${APP_STATE.unitScale}</span>
       </div>
     </div>
@@ -1075,7 +1075,7 @@ function renderSplcTab() {
       <td>${sup.role} (${sup.vintage})</td>
       <td class="text-right font-bold text-[#FF9900]">${sup.share.toFixed(1)}%</td>
       <td class="text-right font-bold">₹${formatUnit(sup.spend)} ${APP_STATE.unitScale}</td>
-      <td>${sup.terms} | <span class="text-[#00D2FF]">${sup.risk}</span></td>
+      <td>${sup.terms} | <span class="text-[#FF9900]">${sup.risk}</span></td>
     </tr>
   `).join("") + `<tr class="total-row"><td colspan="2">TOTAL TOP-10 UPSTREAM SELLERS / COST DRIVERS</td><td class="text-right">100.0%</td><td class="text-right">₹${formatUnit(opExp)} ${APP_STATE.unitScale}</td><td>10 Verified Upstream Channels</td></tr>`;
 
@@ -1102,7 +1102,7 @@ function renderSplcTab() {
       <td class="font-bold">${r[0]}</td>
       <td>${r[1]}</td>
       <td>${r[2]}</td>
-      <td class="text-right font-bold text-[#00D2FF]">${r[3]}</td>
+      <td class="text-right font-bold text-[#FF9900]">${r[3]}</td>
       <td>${r[4]}</td>
     </tr>
   `).join("");
@@ -1137,7 +1137,7 @@ function inspectSplcNode(side, idx) {
       <div><b>Seller / Input:</b> ${sup.name}</div>
       <div><b>Role &amp; Vintage:</b> ${sup.role} (${sup.vintage}) | <b>Cost Share:</b> <span class="text-[#FF9900] font-bold">${sup.share.toFixed(1)}% (₹${formatUnit(sup.spend)} ${APP_STATE.unitScale})</span></div>
       <div><b>Credit &amp; Settlement:</b> ${sup.terms} | <b>Origin:</b> ${sup.origin}</div>
-      <div><b>Risk &amp; Elasticity:</b> <span class="text-[#00D2FF] font-bold">${sup.risk}</span> — ${sup.elasticity}</div>
+      <div><b>Risk &amp; Elasticity:</b> <span class="text-[#FF9900] font-bold">${sup.risk}</span> — ${sup.elasticity}</div>
       ${jumpBtn}
     `;
   } else {
@@ -1290,12 +1290,12 @@ function renderOmonTab() {
       <td class="text-right">${cOi.toLocaleString("en-IN")}</td>
       <td class="text-right ${cChg >= 0 ? "num-pos" : "num-neg"}">${cChg >= 0 ? "+" : ""}${cChg.toLocaleString("en-IN")}</td>
       <td class="text-right">${skewIv}%</td>
-      <td class="text-right text-[#00D2FF]">${callDelta.toFixed(2)}</td>
+      <td class="text-right text-[#FF9900]">${callDelta.toFixed(2)}</td>
       <td class="text-right num-neg">${theta}</td>
       <td class="text-right font-bold num-pos">₹${callLtp.toFixed(2)}</td>
       <td class="text-center font-bold bg-[#161F2C] text-[#FF9900]">₹${K.toFixed(2)}</td>
       <td class="text-right font-bold num-neg">₹${putLtp.toFixed(2)}</td>
-      <td class="text-right text-[#00D2FF]">${putDelta}</td>
+      <td class="text-right text-[#FF9900]">${putDelta}</td>
       <td class="text-right num-neg">${theta}</td>
       <td class="text-right">${(skewIv + 0.8).toFixed(1)}%</td>
       <td class="text-right ${pChg >= 0 ? "num-pos" : "num-neg"}">${pChg >= 0 ? "+" : ""}${pChg.toLocaleString("en-IN")}</td>
@@ -1307,7 +1307,7 @@ function renderOmonTab() {
   const pcr = (totalPutOi / Math.max(1, totalCallOi)).toFixed(2);
   document.getElementById("omon-header-metrics").innerHTML = `
     <span>Underlying Spot: <b class="text-[#FF9900]">₹${spot.toFixed(2)}</b></span>
-    <span>ATM Strike: <b class="text-[#00D2FF]">₹${atmStrike.toFixed(2)}</b></span>
+    <span>ATM Strike: <b class="text-[#FF9900]">₹${atmStrike.toFixed(2)}</b></span>
     <span>ATM Implied Vol (IV): <b>${baseIv}%</b></span>
     <span>Put-Call Ratio (PCR OI): <b class="${pcr >= 1.0 ? "num-pos" : "num-neg"}">${pcr}x</b></span>
     <span>Max Pain Strike: <b>₹${atmStrike.toFixed(2)}</b></span>
