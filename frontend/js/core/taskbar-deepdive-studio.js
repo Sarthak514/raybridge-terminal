@@ -108,9 +108,9 @@ const CAPITALINE_FUNCTION_TREE = {
     {
       id: "splc", code: "F9", label: "SPLC Supply Chain Network",
       subs: [
-        { id: "SPLC_MAP", label: "Interactive 10 Sellers x 10 Buyers Network Map", action: () => { switchMdiTab("splc"); if (typeof setSplcViewMode === "function") setSplcViewMode("CHART"); scrollToSection("splc-chart-view"); } },
-        { id: "SPLC_SUP", label: "Top 10 Upstream Suppliers & Cost Schedule", action: () => { switchMdiTab("splc"); if (typeof setSplcViewMode === "function") setSplcViewMode("TABLE"); scrollToSection("tbody-splc-suppliers"); } },
-        { id: "SPLC_CUST", label: "Top 10 Downstream Buyers & Revenue Channels", action: () => { switchMdiTab("splc"); if (typeof setSplcViewMode === "function") setSplcViewMode("TABLE"); scrollToSection("tbody-splc-customers"); } },
+        { id: "SPLC_MAP", label: "Interactive Sellers x Buyers Network Map", action: () => { switchMdiTab("splc"); if (typeof setSplcViewMode === "function") setSplcViewMode("CHART"); scrollToSection("splc-chart-view"); } },
+        { id: "SPLC_SUP", label: "Upstream Suppliers & Cost Schedule", action: () => { switchMdiTab("splc"); if (typeof setSplcViewMode === "function") setSplcViewMode("TABLE"); scrollToSection("tbody-splc-suppliers"); } },
+        { id: "SPLC_CUST", label: "Downstream Buyers & Revenue Channels", action: () => { switchMdiTab("splc"); if (typeof setSplcViewMode === "function") setSplcViewMode("TABLE"); scrollToSection("tbody-splc-customers"); } },
         { id: "SPLC_PLANTS", label: "Plant Capacity, Utilization & Geographic Split", action: () => { switchMdiTab("splc"); if (typeof setSplcViewMode === "function") setSplcViewMode("TABLE"); scrollToSection("tbody-splc-plants"); } }
       ]
     },

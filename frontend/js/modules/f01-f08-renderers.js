@@ -1278,19 +1278,19 @@ function renderRatiosTab() {
 
   document.getElementById("dupont-cards-box").innerHTML = `
     <div class="grid grid-cols-5 gap-1 text-center">
-      <div class="bevel-outset p-1"><div class="text-[9px] opacity-75">1. Tax Burden</div><div class="font-bold text-xs text-[#FF9900]">${r9.taxBurden.toFixed(2)}</div><div class="text-[9px]">PAT / PBT</div></div>
-      <div class="bevel-outset p-1"><div class="text-[9px] opacity-75">2. Int Burden</div><div class="font-bold text-xs text-[#FF9900]">${r9.intBurden.toFixed(2)}</div><div class="text-[9px]">PBT / EBIT</div></div>
-      <div class="bevel-outset p-1"><div class="text-[9px] opacity-75">3. EBIT Margin</div><div class="font-bold text-xs text-[#FF9900]">${r9.ebitPct.toFixed(1)}%</div><div class="text-[9px]">EBIT / Sales</div></div>
-      <div class="bevel-outset p-1"><div class="text-[9px] opacity-75">4. Asset Turn</div><div class="font-bold text-xs text-[#00E676]">${r9.assetTurn.toFixed(2)}x</div><div class="text-[9px]">Sales / Assets</div></div>
-      <div class="bevel-outset p-1"><div class="text-[9px] opacity-75">5. Eq Mult</div><div class="font-bold text-xs">${r9.eqMult.toFixed(2)}x</div><div class="text-[9px]">Assets / NW</div></div>
+      <div class="bevel-outset p-1"><div class="text-[9px] opacity-75">1. Tax Burden</div><div class="font-bold text-xs text-[#FF9900]">${r9.taxBurden.toFixed(2)}</div><div class="text-[9px]">Tax Retention</div></div>
+      <div class="bevel-outset p-1"><div class="text-[9px] opacity-75">2. Int Burden</div><div class="font-bold text-xs text-[#FF9900]">${r9.intBurden.toFixed(2)}</div><div class="text-[9px]">Interest Efficiency</div></div>
+      <div class="bevel-outset p-1"><div class="text-[9px] opacity-75">3. EBIT Margin</div><div class="font-bold text-xs text-[#FF9900]">${r9.ebitPct.toFixed(1)}%</div><div class="text-[9px]">Operating Margin</div></div>
+      <div class="bevel-outset p-1"><div class="text-[9px] opacity-75">4. Asset Turn</div><div class="font-bold text-xs text-[#00E676]">${r9.assetTurn.toFixed(2)}x</div><div class="text-[9px]">Asset Turnover</div></div>
+      <div class="bevel-outset p-1"><div class="text-[9px] opacity-75">5. Eq Mult</div><div class="font-bold text-xs">${r9.eqMult.toFixed(2)}x</div><div class="text-[9px]">Financial Leverage</div></div>
+    </div>
+        <div class="bevel-panel p-1 mt-1 text-[10px] flex justify-between items-center">
+      <span><b>5-Stage DuPont Synthesis:</b> Comprehensive Profitability, Efficiency &amp; Leverage Decomposition</span>
+      <span class="font-bold text-[#FF9900]">${r9.roePct.toFixed(1)}% Return on Equity (ROE)</span>
     </div>
     <div class="bevel-panel p-1 mt-1 text-[10px] flex justify-between items-center">
-      <span><b>5-Stage DuPont:</b> ${r9.taxBurden.toFixed(2)} × ${r9.intBurden.toFixed(2)} × ${r9.ebitPct.toFixed(1)}% × ${r9.assetTurn.toFixed(2)} × ${r9.eqMult.toFixed(2)}</span>
-      <span class="font-bold text-[#FF9900]">= ${r9.roePct.toFixed(1)}% ROE</span>
-    </div>
-    <div class="bevel-panel p-1 mt-1 text-[10px] flex justify-between items-center">
-      <span><b>3-Stage ROCE:</b> NOPAT Margin ${(r9.ebitPct * 0.75).toFixed(1)}% × Capital Turn ${(d.pl[9].totalRev / Math.max(1, d.bs[9].capEmployed)).toFixed(2)}x</span>
-      <span class="font-bold text-[#FF9900]">= ${r9.rocePct.toFixed(1)}% ROCE</span>
+      <span><b>3-Stage ROCE Synthesis:</b> Core Operating Productivity &amp; Capital Velocity Decomposition</span>
+      <span class="font-bold text-[#FF9900]">${r9.rocePct.toFixed(1)}% Return on Capital Employed (ROCE)</span>
     </div>
   `;
 
@@ -1316,11 +1316,11 @@ function renderRatiosTab() {
   const ohlsonProb = Math.max(0.12, Math.min(28.5, 4.2 - zVal * 0.9 + s.de * 1.4)).toFixed(2);
 
   document.getElementById("tbody-forensic-scores").innerHTML = [
-    ["Altman X1 (Working Cap / Total Assets)", x1.toFixed(3), "Liquidity Cushion"],
-    ["Altman X2 (Retained Earnings / Assets)", x2.toFixed(3), "Cumulative Reinvestment"],
-    ["Altman X3 (EBIT / Total Assets)", x3.toFixed(3), "Operating Productivity"],
-    ["Altman X4 (Mkt Cap / Total Liabilities)", x4.toFixed(2) + "x", "Solvency Coverage"],
-    ["Altman X5 (Sales / Total Assets)", x5.toFixed(2) + "x", "Asset Velocity"],
+    ["Altman X1: Short-Term Liquidity Intensity", x1.toFixed(3), "Liquidity Cushion"],
+    ["Altman X2: Cumulative Retained Profitability", x2.toFixed(3), "Cumulative Reinvestment"],
+    ["Altman X3: Operating Return on Total Assets", x3.toFixed(3), "Operating Productivity"],
+    ["Altman X4: Market Equity Solvency Multiple", x4.toFixed(2) + "x", "Solvency Coverage"],
+    ["Altman X5: Total Asset Turnover Velocity", x5.toFixed(2) + "x", "Asset Velocity"],
     ["<b>Composite Altman Z-Score</b>", `<b>${zVal.toFixed(2)}</b>`, `<b class="${zVal >= 2.99 ? "num-pos" : "num-neg"}">${zZone}</b>`],
     ["Beneish DSRI (Days Sales Receivable Index)", dsri, dsri <= 1.08 ? "Normal Revenue Recognition" : "Elevated Receivables"],
     ["Beneish GMI & AQI (Gross Margin / Asset Qual)", `${gmi} / ${aqi}`, "Stable Margin & Capex Quality"],
@@ -1804,7 +1804,7 @@ function renderDcfTab() {
 
   const ke = (6.78 + s.beta * 5.6).toFixed(2);
   document.getElementById("tbody-dcf-bridge").innerHTML = [
-    ["CAPM Cost of Equity Ke (Rf 6.78% + β×ERP)", `${ke}% (β = ${s.beta.toFixed(2)})`],
+    ["Cost of Equity (Ke Benchmark)", `${ke}% (β = ${s.beta.toFixed(2)})`],
     ["PV of Stage-1 FCFF (FY27E–FY31E)", `₹${formatUnit(baseRes.pvFcff)} ${APP_STATE.unitScale}`],
     ["PV of Terminal Value (Gordon Growth)", `₹${formatUnit(baseRes.pvTerm)} ${APP_STATE.unitScale}`],
     ["<b>Implied Enterprise Value (EV)</b>", `<b>₹${formatUnit(baseRes.impliedEv)} ${APP_STATE.unitScale}</b>`],

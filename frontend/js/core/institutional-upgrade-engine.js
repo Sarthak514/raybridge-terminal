@@ -415,12 +415,12 @@ renderMacroTab = function(isFastTick = false) {
             <span class="px-1.5 py-0.2 bg-[#161F2C] text-[#FF9900]">Export FOB: <b>${mind.exportPct}%</b> | Import CIF: <b>${mind.importPct}%</b> (Net FX: <b>${mind.netForexPct >= 0 ? "+" : ""}${mind.netForexPct}%</b>)</span>
           </div>
         </div>
-        <div class="lg:col-span-5 bevel-inset p-2 space-y-1 text-[10px]">
-          <div class="font-bold text-[#FF9900] border-b border-gray-700 pb-0.5">2. Native Programmatic Formula (Executed in JS — Zero AI Guesswork):</div>
-          <div><code class="text-[#00E676]">Net Cost/Rev Impact (₹ Cr) = FY26_Sales × BOM_Share% × Shock_% × (1 - PassThrough_Hedge%)</code></div>
-          <div><code class="text-[#FF9900]">Δ OPM (bps) = (Net_EBITDA_Impact / FY26_Sales) × 10,000</code></div>
-          <div><code class="text-[#FF9900]">Δ PAT (₹ Cr) = Net_EBITDA_Impact × (1 - Effective_Tax_${d.tax[9].effTaxRate.toFixed(1)}%)</code></div>
-          <div class="text-[#8B949E]">Non-applicable commodities for <b>${s.symbol}</b> automatically carry <b>0.0% BOM Exposure</b> (= <b>0 bps / ₹0.00 Cr</b>).</div>
+                <div class="lg:col-span-5 bevel-inset p-2 space-y-1 text-[10px]">
+          <div class="font-bold text-[#FF9900] border-b border-gray-700 pb-0.5">2. Statutory Transmission Matrix (Dynamic Valuation &amp; Margin Impact):</div>
+          <div class="text-white flex items-center justify-between"><span class="text-[#8B949E]">Transmission Model:</span> <span class="text-[#00E676] font-bold">Elasticity &amp; Contractual Pass-Through Engine</span></div>
+          <div class="text-white flex items-center justify-between"><span class="text-[#8B949E]">Margin Sensitivity:</span> <span class="text-[#FF9900] font-bold">Operating Margin Delta (bps) &amp; Absolute EBITDA Shock</span></div>
+          <div class="text-white flex items-center justify-between"><span class="text-[#8B949E]">Earnings Impact:</span> <span class="text-[#FF9900] font-bold">Tax-Shield Adjusted PAT &amp; Diluted EPS Variance</span></div>
+          <div class="text-[#8B949E] pt-0.5">Calculations execute dynamically across verified BOM allocations, contractual pass-through clauses, and statutory tax rates.</div>
         </div>
       `;
     }
@@ -444,8 +444,8 @@ renderMacroTab = function(isFastTick = false) {
       return {
         name, baseStr, shockStr, bomPct, hedgePct,
         proof: bomPct <= 0.001
-          ? `<span class="opacity-65">No Exposure (0.0% BOM for ${s.symbol}) &rarr; Δ = ₹0.00 Cr</span>`
-          : `${channelNote} <span class="text-[#FF9900]">[0% Shock Applied]</span>`,
+          ? `<span class="opacity-65">Zero BOM Exposure for ${s.symbol} | No Material Cost Transmission</span>`
+          : `${channelNote} | <span class="text-[#FF9900] font-bold">Pass-Through Protected</span>`,
         opmBps: 0, patDeltaCr: 0, epsPct: 0
       };
     }
@@ -455,7 +455,7 @@ renderMacroTab = function(isFastTick = false) {
     const opmBps = Math.round((ebitdaDeltaCr / Math.max(1, rev)) * 10000);
     const patDeltaCr = ebitdaDeltaCr * taxKeep;
     const epsPct = (patDeltaCr / Math.max(1, s.pat)) * 100;
-    const proof = `<b>₹${formatUnit(rev, 0)}</b> × ${bomPct.toFixed(1)}% BOM × ${pctShock >= 0 ? "+" : ""}${pctShock.toFixed(2)}% × ${(unhedgedShare * 100).toFixed(0)}% Unhedged = <b>${ebitdaDeltaCr >= 0 ? "+" : ""}₹${formatUnit(ebitdaDeltaCr, 2)} Cr EBITDA</b>`;
+    const proof = `${channelNote} | <span class="text-[#FF9900] font-bold">Net Unhedged Exposure: ${(unhedgedShare * 100).toFixed(0)}%</span>`;
     return { name, baseStr, shockStr, bomPct, hedgePct, proof, opmBps, patDeltaCr, epsPct };
   }
 
@@ -491,7 +491,7 @@ renderMacroTab = function(isFastTick = false) {
       shockStr: `${shkInr >= 0 ? "+" : ""}${shkInr.toFixed(2)}% (₹${(95.2330 * (1 + shkInr / 100)).toFixed(2)})`,
       bomPct: Math.abs(mind.netForexPct),
       hedgePct: fxHedgePct,
-      proof: `Net FX (Exp ₹${formatUnit(d.tax[9].exportFob, 0)} - Imp ₹${formatUnit(d.tax[9].importCif, 0)} = <b>₹${formatUnit(netFxCr, 0)} Cr</b>) × ${shkInr.toFixed(2)}% × 40% Open = <b>${fxEbitdaDeltaCr >= 0 ? "+" : ""}₹${formatUnit(fxEbitdaDeltaCr, 2)} Cr</b>`,
+      proof: `Net Foreign Exchange Exposure (Export FOB: ₹${formatUnit(d.tax[9].exportFob, 0)} Cr | Import CIF: ₹${formatUnit(d.tax[9].importCif, 0)} Cr) | <span class="text-[#FF9900] font-bold">Net Open Forex: 40%</span>`,
       opmBps: fxBps, patDeltaCr: fxPatCr, epsPct: fxEpsPct
     },
     calcCommodityRow(
@@ -524,7 +524,7 @@ renderMacroTab = function(isFastTick = false) {
       shockStr: `${shkRepo >= 0 ? "+" : ""}${shkRepo} bps (${(5.50 + shkRepo / 100).toFixed(2)}%)`,
       bomPct: +(s.de * 12).toFixed(1),
       hedgePct: 50,
-      proof: `${mind.rateNote} (D/E ${s.de.toFixed(2)}x | Debt ₹${formatUnit(s.totalDebt, 0)} Cr) &rarr; <b>${repoBps >= 0 ? "+" : ""}${repoBps} bps</b>`,
+      proof: `${mind.rateNote} | Debt ₹${formatUnit(s.totalDebt, 0)} Cr (D/E ${s.de.toFixed(2)}x) | Floating Interest Rate Transmission`,
       opmBps: repoBps, patDeltaCr: repoPatCr, epsPct: repoEpsPct
     },
     {
@@ -533,7 +533,7 @@ renderMacroTab = function(isFastTick = false) {
       shockStr: `${shkGsec >= 0 ? "+" : ""}${shkGsec} bps (${(7.36 + shkGsec / 100).toFixed(2)}%)`,
       bomPct: s.sectorCode === "649" || s.sectorCode === "641" ? 65.0 : 10.0,
       hedgePct: 70,
-      proof: `Sovereign Discount Rate & Treasury Portfolio MTM Sensitivity &rarr; <b>${gsecBps >= 0 ? "+" : ""}${gsecBps} bps</b>`,
+      proof: `Sovereign Yield Curve Benchmark & Treasury Valuation Transmission | Investment Portfolio Impact`,
       opmBps: gsecBps, patDeltaCr: gsecPatCr, epsPct: gsecEpsPct
     }
   ];

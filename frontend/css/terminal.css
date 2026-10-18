@@ -53,11 +53,20 @@
       filter: brightness(1.1);
     }
 
-    .win-btn:active, .win-btn.active {
-      background-color: var(--win-accent);
-      color: #000000 !important;
+    .win-btn:active {
+      background-color: #24354D !important;
+      color: #FF9900 !important;
       font-weight: bold;
-      border-color: #FFFFFF;
+      border-color: #FF9900 !important;
+      box-shadow: inset 0 1px 3px rgba(0,0,0,0.6);
+    }
+
+    .win-btn.active {
+      background-color: #1F2E45 !important;
+      color: #FF9900 !important;
+      font-weight: bold;
+      border-color: #FF9900 !important;
+      box-shadow: 0 0 6px rgba(255, 153, 0, 0.35);
     }
 
     .win-btn-primary {
@@ -181,11 +190,19 @@
       background-color: var(--win-row-sel) !important;
       color: var(--win-row-sel-text) !important;
       font-weight: bold;
+      border-left: 3px solid #FF9900 !important;
     }
 
-    .inst-table tbody tr.selected-row td,
+    .inst-table tbody tr.selected-row td {
+      background-color: #172437 !important;
+      color: #FFB347 !important;
+      font-weight: bold;
+    }
+
+    .inst-table tbody tr.selected-row td:first-child,
     .inst-table tbody tr.selected-row span {
-      color: var(--win-row-sel-text) !important;
+      color: #FF9900 !important;
+      font-weight: bold;
     }
 
     .inst-table tr.section-row td {
@@ -805,9 +822,10 @@
       color: var(--win-text);
     }
     .dd-metric-chip.active {
-      background-color: var(--win-accent);
-      color: #000000 !important;
-      border-color: #FFFFFF;
+      background-color: #1F2E45 !important;
+      color: #FF9900 !important;
+      font-weight: bold;
+      border-color: #FF9900 !important;
     }
         .dd-seg-chip {
       border-color: #212836;
@@ -818,9 +836,10 @@
       color: #FFFFFF;
     }
     .dd-seg-chip.active {
-      background-color: #FF9900;
-      color: #000000 !important;
-      border-color: #FF9900;
+      background-color: #1F2E45 !important;
+      color: #FF9900 !important;
+      font-weight: bold;
+      border-color: #FF9900 !important;
     }
 
 
@@ -922,3 +941,6 @@ body.theme-capitaline #tab-market table.inst-table tr:hover td {
   border-color: #FF9900;
   color: #FFFFFF;
 }
+
+
+.shp-cat-btn.active { background-color: #1F2E45 !important; color: #FF9900 !important; border-color: #FF9900 !important; font-weight: bold !important; }

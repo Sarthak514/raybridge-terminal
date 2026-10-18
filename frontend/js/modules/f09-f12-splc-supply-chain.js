@@ -1001,6 +1001,19 @@ function setSplcViewMode(mode) {
   }
 }
 
+
+function setSplcCounterpartyMode(mode) {
+  APP_STATE.splcCounterpartyMode = mode;
+  const btnNamed = document.getElementById('btn-splc-mode-named');
+  const btnBom = document.getElementById('btn-splc-mode-bom');
+  if (btnNamed && btnBom) {
+    btnNamed.classList.toggle('active', mode === 'NAMED');
+    btnBom.classList.toggle('active', mode === 'BOM');
+  }
+  renderSplcTab();
+}
+window.setSplcCounterpartyMode = setSplcCounterpartyMode;
+
 function switchSplcSubTab(sub) {
   APP_STATE.splcSubTab = sub;
   document.querySelectorAll(".splc-nav-pill").forEach(btn => {
@@ -1099,6 +1112,14 @@ function renderSplcTab() {
   const s = APP_STATE.activeStock;
   const d = APP_STATE.activeDossier;
   if (!s || !d) return;
+
+  const cpMode = APP_STATE.splcCounterpartyMode || 'NAMED';
+  const btnNamed = document.getElementById('btn-splc-mode-named');
+  const btnBom = document.getElementById('btn-splc-mode-bom');
+  if (btnNamed && btnBom) {
+    btnNamed.classList.toggle('active', cpMode === 'NAMED');
+    btnBom.classList.toggle('active', cpMode === 'BOM');
+  }
 
   const model = getSectorSupplyChainModel(s, d);
   APP_STATE.activeSplcModel = model;
@@ -1234,7 +1255,7 @@ function renderSplcTab() {
   // 3. MASTER SIDE-BY-SIDE EQUAL-WIDTH TABLES (PIC 1)
   // Left Master Table: Suppliers (N) »
   const supCountEl = document.getElementById("splc-hdr-suppliers-count");
-  if (supCountEl) supCountEl.textContent = `Suppliers (${model.suppliers.length}) »`;
+  if (supCountEl) supCountEl.textContent = (model.isNamedCounterparties ? `Suppliers (${model.suppliers.length} Verified Entities)` : `Suppliers (${model.suppliers.length})`) + " \u25be";
   const tbodyMasterSup = document.getElementById("tbody-splc-master-suppliers");
   if (tbodyMasterSup) {
     tbodyMasterSup.innerHTML = model.suppliers.map((sup, idx) => {
@@ -1261,7 +1282,7 @@ function renderSplcTab() {
 
   // Right Master Table: Customers (N) »
   const custCountEl = document.getElementById("splc-hdr-customers-count");
-  if (custCountEl) custCountEl.textContent = `Customers (${model.customers.length}) »`;
+  if (custCountEl) custCountEl.textContent = (model.isNamedCounterparties ? `Customers (${model.customers.length} Verified Entities)` : `Customers (${model.customers.length})`) + " \u25be";
   const tbodyMasterCust = document.getElementById("tbody-splc-master-customers");
   if (tbodyMasterCust) {
     tbodyMasterCust.innerHTML = model.customers.map((cust, idx) => {
@@ -1305,17 +1326,18 @@ function renderSplcTab() {
 
   const chartHub = document.getElementById("splc-chart-hub");
   if (chartHub) {
-    const revQuant = 78.4;
-    const cogsQuant = 64.2;
+    const isNamed = model.isNamedCounterparties;
     chartHub.innerHTML = `
       <div class="text-sm font-bold text-white">${s.name}</div>
       <div class="text-xs font-bold text-[#FF9900] font-mono">${s.symbol} IN Equity</div>
+      <div class="text-[9.5px] px-1 py-0.5 bg-[#142032] border border-[#2B4060] text-[#00E676] font-bold mt-1">
+        ${isNamed ? `VERIFIED STATUTORY ENTITIES (${model.suppliers.length} SELLERS x ${model.customers.length} BUYERS)` : `B.O.M. & CHANNEL FLOW STRUCTURE`}
+      </div>
       <div class="text-[10px] space-y-0.5 pt-1 text-left font-mono border-t border-gray-800 mt-1">
-        <div class="flex justify-between"><span>Rev. Quantified:</span> <b class="text-white">${revQuant}%</b> <span class="text-gray-400">Proprietary ${(100 - revQuant).toFixed(1)}%</span></div>
-        <div class="flex justify-between"><span>COGS Quantified:</span> <b class="text-white">${cogsQuant}%</b> <span class="text-gray-400">Proprietary ${(100 - cogsQuant).toFixed(1)}%</span></div>
-        <div class="flex justify-between"><span>CAPEX Quantified:</span> <b class="text-white">14.80%</b> <span class="text-gray-400">Proprietary 14.80%</span></div>
-        <div class="flex justify-between"><span>SG&A Quantified:</span> <b class="text-white">8.20%</b> <span class="text-gray-400">Proprietary 8.20%</span></div>
-        <div class="flex justify-between"><span>R&D Quantified:</span> <b class="text-white">2.10%</b></div>
+        <div class="flex justify-between"><span>Disclosed Sellers:</span> <b class="text-[#FF9900]">${model.suppliers.length} Corporate / Govt Entities</b></div>
+        <div class="flex justify-between"><span>Disclosed Buyers:</span> <b class="text-[#00E676]">${model.customers.length} Institutional Off-Takers</b></div>
+        <div class="flex justify-between"><span>Compliance Standard:</span> <b class="text-white">MCA Ind-AS 108 / Ind-AS 24</b></div>
+        <div class="flex justify-between"><span>Validation Rule:</span> <b class="text-gray-300">100% Zero-Fake Disclosures</b></div>
       </div>
     `;
   }

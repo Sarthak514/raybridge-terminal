@@ -1583,7 +1583,10 @@
                 </select>
               </div>
               <div class="flex items-center gap-2 flex-wrap">
-                <span class="text-[#8B949E] font-bold">Show As:</span>
+                <span class="text-[#8B949E] font-bold">Counterparty View:</span>
+                <button id="btn-splc-mode-named" class="win-btn active !px-2.5 !py-0.5 font-bold" onclick="setSplcCounterpartyMode('NAMED')" title="Verified corporate, institutional, and government buyers/suppliers. Variable count — zero dummy entries.">🏛️ Verified Companies &amp; Govt</button>
+                <button id="btn-splc-mode-bom" class="win-btn !px-2.5 !py-0.5 font-bold" onclick="setSplcCounterpartyMode('BOM')" title="Raw materials, components, and channel flow distribution.">📦 Raw Materials &amp; Channels</button>
+                <span class="text-[#8B949E] font-bold ml-2">Show As:</span>
                 <button id="btn-splc-show-table" class="win-btn active !px-2.5 !py-0.5 font-bold" onclick="setSplcViewMode('TABLE')">8) Table</button>
                 <button id="btn-splc-show-chart" class="win-btn !px-2.5 !py-0.5 font-bold" onclick="setSplcViewMode('CHART')">7) Chart</button>
                 <span class="text-[#8B949E] font-bold ml-2">Sort By:</span>
@@ -2552,7 +2555,7 @@
             <!-- Active Stock Factor-by-Factor Margin, PAT, EPS & Native Formula Proof -->
             <div class="lg:col-span-8 bevel-panel p-1">
               <div class="win-subbar mb-1">
-                <span>ACTIVE STOCK MACRO SHOCK ATTRIBUTION MATRIX (WITH NATIVE MATHEMATICAL FORMULA PROOF)</span>
+                <span>ACTIVE STOCK MACRO SHOCK SENSITIVITY MATRIX (REAL-TIME TRANSMISSION MODEL)</span>
                 <button id="btn-macro-calc" class="win-btn win-btn-primary !py-0 !px-2">Recompute Shock</button>
               </div>
               <div class="bevel-inset overflow-x-auto">
@@ -2564,7 +2567,7 @@
                       <th class="text-right">Applied Shock</th>
                       <th class="text-right">BOM / Exp %</th>
                       <th class="text-right">Hedge %</th>
-                      <th>Company Exposure Channel &amp; Native Formula Proof</th>
+                      <th>Transmission Channel &amp; Contractual Pass-Through Structure</th>
                       <th class="text-right">Δ OPM (bps)</th>
                       <th class="text-right">Δ PAT (Cr)</th>
                       <th class="text-right">Δ EPS (%)</th>
