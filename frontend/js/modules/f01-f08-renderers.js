@@ -1748,7 +1748,25 @@ async function renderUpstoxTab(endpointType = "QUOTE") {
 
   const viewer = document.getElementById("upstox-json-viewer");
   const latBadge = document.getElementById("upstox-latency-badge");
-  latBadge.textContent = `BACKEND GATEWAY — HTTP 200 OK (9 ms)`;
+  latBadge.textContent = `BACKEND GATEWAY — CONNECTING...`;
+
+  try {
+    const gatewayBase = (APP_STATE && APP_STATE.backendGatewayUrl) ? APP_STATE.backendGatewayUrl.replace(/\/api\/.*$/, "") : "http://127.0.0.1:8080";
+    const apiUrl = endpointType === "OHLC"
+      ? `${gatewayBase}/api/stocks/${encodeURIComponent(s.symbol)}/chart?range=1mo&interval=1d`
+      : `${gatewayBase}/api/v2/quote?symbol=${encodeURIComponent(s.symbol)}`;
+    const t0 = performance.now();
+    const resp = await fetch(apiUrl);
+    const ms = Math.round(performance.now() - t0);
+    if (resp.ok) {
+      const realPayload = await resp.json();
+      latBadge.textContent = `LIVE GATEWAY — HTTP 200 OK (${ms} ms)`;
+      if (viewer) viewer.textContent = JSON.stringify(realPayload, null, 2);
+      return;
+    }
+  } catch (err) {
+    latBadge.textContent = `OFFLINE / STANDALONE MODE (Fallback Active)`;
+  }
 
   const tickSize = s.price < 100 ? 0.01 : 0.05;
   const payload = endpointType === "OHLC" ? {

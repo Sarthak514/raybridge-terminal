@@ -1383,6 +1383,44 @@ initWorkstation = function() {
 
   // Re-render active stock & screener with enriched v12.0 fields
   executeProwessScreener();
+
+  // Hook selectStock to dynamically fetch live quotes from backend gateway
+  const _origSelectStockForLiveSync = selectStock;
+  selectStock = function(symbol) {
+    _origSelectStockForLiveSync(symbol);
+
+    // Asynchronously sync real-time market price and metrics from live backend gateway
+    const sym = symbol;
+    const gatewayBase = (window.APP_STATE && window.APP_STATE.backendGatewayUrl) ? window.APP_STATE.backendGatewayUrl.replace(/\/api\/.*$/, "") : "http://127.0.0.1:8080";
+    fetch(`${gatewayBase}/api/v2/quote?symbol=${encodeURIComponent(sym)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((q) => {
+        if (q && q.price && window.APP_STATE && window.APP_STATE.activeStock && window.APP_STATE.activeStock.symbol === sym) {
+          const s = window.APP_STATE.activeStock;
+          s.price = Number(q.price);
+          if (q.change != null) s.change = Number(q.change);
+          if (q.pctChange != null) s.pctChange = Number(q.pctChange);
+          if (q.prevClose) s.prevClose = Number(q.prevClose);
+          if (q.high) s.high = Number(q.high);
+          if (q.low) s.low = Number(q.low);
+          if (q.volume) s.volume = Number(q.volume);
+          if (q.mcapCr) s.mcap = Number(q.mcapCr);
+          s.isLive = true;
+          s.liveSource = q.source || "NSE/BSE Live Gateway";
+
+          // Update header badges
+          const connBadge = document.getElementById("upstox-conn-badge");
+          if (connBadge) {
+            connBadge.textContent = `[REAL-TIME LIVE DATA: ${s.symbol} ₹${s.price.toFixed(2)} | ${q.source || "GATEWAY"}]`;
+            connBadge.className = "px-1.5 py-0.5 bg-emerald-950 text-[#00E676] border border-[#00E676] text-[10px] font-bold";
+          }
+          const syncLbl = document.getElementById("api-sync-label");
+          if (syncLbl) syncLbl.textContent = "[LIVE: REAL DATA]";
+        }
+      })
+      .catch(() => {});
+  };
+
   selectStock(APP_STATE.activeStock ? APP_STATE.activeStock.symbol : "RELIANCE");
 };
 

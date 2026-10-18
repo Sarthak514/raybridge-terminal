@@ -25,6 +25,7 @@
   },
   "dependencies": {
     "cors": "^2.8.6",
-    "express": "^5.3.0"
+    "express": "^5.3.0",
+    "yahoo-finance2": "^4.0.4"
   }
 }

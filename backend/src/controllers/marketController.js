@@ -5,7 +5,11 @@ export function handleGetMarketSession(req, res) {
   res.json({ success: true, data: session });
 }
 
-export function handleGetMarketPulse(req, res) {
-  const pulse = getMarketIndices();
-  res.json({ success: true, data: pulse });
+export async function handleGetMarketPulse(req, res, next) {
+  try {
+    const pulse = await getMarketIndices();
+    res.json({ success: true, data: pulse });
+  } catch (err) {
+    next(err);
+  }
 }
