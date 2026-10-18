@@ -41,7 +41,7 @@ jobs:
       - name: Build single-file bundle
         run: npm run build
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: raybridge-terminal-single-file
           path: dist/raybridge-terminal.html
