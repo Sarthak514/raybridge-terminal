@@ -85,7 +85,7 @@ function showToast(title, msg) {
   }, 4500);
 }
 
-function formatUnit(valCr, decimals = 0) {
+function formatUnit(valCr, decimals = 0, currencyPrefix = "") {
   if (valCr === null || valCr === undefined || isNaN(valCr)) return "-";
   const scale = (window.APP_STATE && window.APP_STATE.unitScale) ? window.APP_STATE.unitScale : "CR";
   let mult = 1;
@@ -94,11 +94,50 @@ function formatUnit(valCr, decimals = 0) {
   else if (scale === "RAW" || scale === "ABSOLUTE") mult = 10000000;
   else if (scale === "MN") mult = 10;
   const v = valCr * mult;
+  const isNeg = v < -0.00001;
+  const absV = Math.abs(v);
+  let str;
   if (decimals === 0) {
-    return Math.round(v).toLocaleString("en-IN");
+    str = Math.round(absV).toLocaleString("en-IN");
+  } else {
+    str = absV.toLocaleString("en-IN", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
   }
-  return v.toLocaleString("en-IN", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  if (isNeg) {
+    return currencyPrefix ? `(${currencyPrefix}${str})` : `(${str})`;
+  }
+  return currencyPrefix ? `${currencyPrefix}${str}` : str;
 }
+window.formatUnit = formatUnit;
+
+function formatStatutoryNumber(valCr, decimals = 0, prefix = "", suffix = "") {
+  if (valCr === null || valCr === undefined || isNaN(valCr)) return "-";
+  const isNeg = valCr < -0.00001;
+  const absVal = Math.abs(valCr);
+  const formatted = formatUnit(absVal, decimals);
+  const pfx = prefix || "";
+  const sfx = suffix ? ` ${suffix}` : "";
+  return isNeg ? `(${pfx}${formatted}${sfx})` : `${pfx}${formatted}${sfx}`;
+}
+window.formatStatutoryNumber = formatStatutoryNumber;
+
+function formatStatutoryPercent(valPct, decimals = 1, showPlus = false) {
+  if (valPct === null || valPct === undefined || isNaN(valPct)) return "-";
+  const isNeg = valPct < -0.00001;
+  const absVal = Math.abs(valPct);
+  const formatted = absVal.toFixed(decimals) + "%";
+  if (isNeg) return `(${formatted})`;
+  return showPlus ? (valPct > 0 ? `+${formatted}` : formatted) : formatted;
+}
+window.formatStatutoryPercent = formatStatutoryPercent;
+
+function formatStatutoryMultiple(val, decimals = 1, suffix = "x") {
+  if (val === null || val === undefined || isNaN(val)) return "-";
+  const isNeg = val < -0.00001;
+  const absVal = Math.abs(val);
+  const formatted = absVal.toFixed(decimals) + (suffix || "");
+  return isNeg ? `(${formatted})` : formatted;
+}
+window.formatStatutoryMultiple = formatStatutoryMultiple;
 
 function getUnitName() {
   const scale = (window.APP_STATE && window.APP_STATE.unitScale) ? window.APP_STATE.unitScale : "CR";
@@ -857,15 +896,15 @@ function renderExecSummaryTable(s, d) {
   const lines = [
     { label: "Net Sales / Operating Revenue", arr: d.pl.map(x => formatUnit(x.netSales)), cagr: calcCagr(d.pl[4].netSales, d.pl[9].netSales, 5), bold: true },
     { label: "Operating Profit (EBITDA / PBDIT)", arr: d.pl.map(x => formatUnit(x.ebitda)), cagr: calcCagr(d.pl[4].ebitda, d.pl[9].ebitda, 5), bold: true },
-    { label: "Operating Margin (OPM %)", arr: d.pl.map((x, i) => x.isUnlisted ? "—" : d.ratios[i].opmPct.toFixed(1) + "%"), cagr: "-" },
+    { label: "Operating Margin (OPM %)", arr: d.pl.map((x, i) => x.isUnlisted ? "—" : formatStatutoryPercent(d.ratios[i].opmPct, 1)), cagr: "-" },
     { label: "Profit After Tax (Reported PAT)", arr: d.pl.map(x => x.isUnlisted ? "—" : formatUnit(x.pat)), cagr: d.pl[4]?.isUnlisted ? "N/A (<5Y List)" : calcCagr(d.pl[4].pat, d.pl[9].pat, 5), bold: true },
-    { label: "Net Profit Margin (NPM %)", arr: d.ratios.map(x => x.npmPct.toFixed(1) + "%"), cagr: "-" },
-    { label: "Diluted EPS / Cash EPS (₹)", arr: d.pl.map(x => `${x.eps.toFixed(1)} / ${x.ceps.toFixed(1)}`), cagr: calcCagr(d.pl[4].eps, d.pl[9].eps, 5) },
+    { label: "Net Profit Margin (NPM %)", arr: d.ratios.map(x => formatStatutoryPercent(x.npmPct, 1)), cagr: "-" },
+    { label: "Diluted EPS / Cash EPS (₹)", arr: d.pl.map(x => `${formatStatutoryMultiple(x.eps, 1, "")} / ${formatStatutoryMultiple(x.ceps, 1, "")}`), cagr: calcCagr(d.pl[4].eps, d.pl[9].eps, 5) },
     { label: "Shareholders' Net Worth", arr: d.bs.map(x => x.isUnlisted ? "—" : formatUnit(x.netWorth)), cagr: d.bs[4]?.isUnlisted ? "N/A (<5Y List)" : calcCagr(d.bs[4].netWorth, d.bs[9].netWorth, 5) },
     { label: "Total Gross Borrowings / Debt", arr: d.bs.map(x => formatUnit(x.totalDebt)), cagr: "-" },
-    { label: "Debt / Equity Ratio (x)", arr: d.ratios.map(x => x.de.toFixed(2) + "x"), cagr: "-" },
-    { label: "Return on Net Worth (ROE %)", arr: d.ratios.map(x => x.roePct.toFixed(1) + "%"), cagr: "-", bold: true },
-    { label: "Return on Cap. Employed (ROCE %)", arr: d.ratios.map(x => x.rocePct.toFixed(1) + "%"), cagr: "-" },
+    { label: "Debt / Equity Ratio (x)", arr: d.ratios.map(x => formatStatutoryMultiple(x.de, 2, "x")), cagr: "-" },
+    { label: "Return on Net Worth (ROE %)", arr: d.ratios.map(x => formatStatutoryPercent(x.roePct, 1)), cagr: "-", bold: true },
+    { label: "Return on Cap. Employed (ROCE %)", arr: d.ratios.map(x => formatStatutoryPercent(x.rocePct, 1)), cagr: "-" },
     { label: "Operating Cash Flow (CFO)", arr: d.cf.map(x => formatUnit(x.cfo)), cagr: calcCagr(Math.max(1, d.cf[4].cfo), Math.max(1, d.cf[9].cfo), 5) },
     { label: "Free Cash Flow to Firm (FCFF)", arr: d.cf.map(x => formatUnit(x.fcff)), cagr: "-" }
   ];
@@ -936,9 +975,11 @@ function renderFinancialsTab() {
         if (q.isUnlisted) {
           return `<td class="text-right text-gray-500 opacity-50 font-mono" title="${s.symbol} was unlisted in ${q.name} (NSE Listing: ${s.listDate || s.listYear})">—</td>`;
         }
-        if (sp.isPct) return `<td class="text-right">${q[sp.k].toFixed(1)}%</td>`;
-        if (sp.raw) return `<td class="text-right">${q[sp.k].toFixed(2)}</td>`;
-        return `<td class="text-right font-mono font-medium">${formatUnit(q[sp.k], 0)}</td>`;
+        const val = q[sp.k];
+        const isLoss = val < -0.00001;
+        if (sp.isPct) return `<td class="text-right font-mono font-medium ${isLoss ? 'text-[#FF5252] font-semibold' : ''}">${formatStatutoryPercent(val, 1)}</td>`;
+        if (sp.raw) return `<td class="text-right font-mono font-medium ${isLoss ? 'text-[#FF5252] font-semibold' : ''}">${formatStatutoryMultiple(val, 2, "")}</td>`;
+        return `<td class="text-right font-mono font-medium ${isLoss ? 'text-[#FF5252] font-semibold' : ''}">${formatUnit(val, 0)}</td>`;
       }).join("");
       return `<tr class="${trCls}"><td>${sp.label}</td>${cells}<td class="text-right">${qoqStr}</td><td class="text-right font-bold">${yoyStr}</td></tr>`;
     }).join("");
@@ -1210,19 +1251,22 @@ function renderFinancialsTab() {
           return `<td class="text-right text-gray-500 opacity-50 font-mono" title="${s.symbol} was unlisted prior to ${s.listDate || s.listYear} (NSE Listing)">—</td>`;
         }
         const val = yrObj[sp.k];
-        if (sp.raw) return `<td class="text-right">${val.toFixed(2)}</td>`;
+        const isLoss = val < -0.00001;
+        if (sp.raw) return `<td class="text-right font-mono font-medium ${isLoss ? 'text-[#FF5252] font-semibold' : ''}">${formatStatutoryMultiple(val, 2, "")}</td>`;
         if (mode === "COMMON") {
           const denom = Math.max(1, Math.abs(yrObj[baseKey]));
-          return `<td class="text-right">${((val / denom) * 100).toFixed(1)}%</td>`;
+          const pctVal = (val / denom) * 100;
+          const isPctLoss = pctVal < -0.00001;
+          return `<td class="text-right font-mono font-medium ${isPctLoss ? 'text-[#FF5252] font-semibold' : ''}">${formatStatutoryPercent(pctVal, 1)}</td>`;
         }
         if (mode === "YOY") {
           if (idx === 0) return `<td class="text-right opacity-60">-</td>`;
           const prev = srcArr[idx - 1][sp.k];
           const g = ((val - prev) / Math.max(0.1, Math.abs(prev))) * 100;
-          const cls = g >= 0 ? "num-pos" : "num-neg";
-          return `<td class="text-right ${cls}">${g >= 0 ? "+" : ""}${g.toFixed(1)}%</td>`;
+          const cls = g >= 0 ? "num-pos" : "num-neg text-[#FF5252]";
+          return `<td class="text-right ${cls}">${formatStatutoryPercent(g, 1, true)}</td>`;
         }
-        return `<td class="text-right font-mono font-medium">${formatUnit(val, 0)}</td>`;
+        return `<td class="text-right font-mono font-medium ${isLoss ? 'text-[#FF5252] font-semibold' : ''}">${formatUnit(val, 0)}</td>`;
       }).join("");
       const c3 = srcArr[6]?.isUnlisted ? "N/A (<3Y List)" : calcCagr(srcArr[6][sp.k], srcArr[9][sp.k], 3);
       const c5 = srcArr[4]?.isUnlisted ? "N/A (<5Y List)" : calcCagr(srcArr[4][sp.k], srcArr[9][sp.k], 5);
@@ -1526,13 +1570,13 @@ function renderPeersTab() {
       <td class="text-right">${p.price.toFixed(2)}</td>
       <td class="text-right">${formatUnit(p.mcap)}</td>
       <td class="text-right">${formatUnit(p.sales)}</td>
-      <td class="text-right">${p.opm.toFixed(1)}%</td>
-      <td class="text-right">${formatUnit(p.pat)}</td>
-      <td class="text-right">${p.pe.toFixed(1)}x</td>
+      <td class="text-right ${p.opm < 0 ? 'text-[#FF5252] font-semibold' : ''}">${formatStatutoryPercent(p.opm, 1)}</td>
+      <td class="text-right ${p.pat < 0 ? 'text-[#FF5252] font-semibold' : ''}">${formatUnit(p.pat)}</td>
+      <td class="text-right ${p.pat < 0 || p.pe <= 0 ? 'text-[#FF5252]' : ''}">${p.pat < 0 || p.pe <= 0 ? '(Loss)' : p.pe.toFixed(1) + 'x'}</td>
       <td class="text-right">${p.pbv.toFixed(2)}x</td>
       <td class="text-right">${p.evEbitda.toFixed(1)}x</td>
-      <td class="text-right font-bold">${p.roe.toFixed(1)}%</td>
-      <td class="text-right">${p.roce.toFixed(1)}%</td>
+      <td class="text-right font-bold ${p.roe < 0 ? 'text-[#FF5252]' : 'num-pos'}">${formatStatutoryPercent(p.roe, 1)}</td>
+      <td class="text-right ${p.roce < 0 ? 'text-[#FF5252]' : ''}">${formatStatutoryPercent(p.roce, 1)}</td>
       <td class="text-right">${p.de.toFixed(2)}x</td>
       <td class="text-right">${p.fScore}/9</td>
     </tr>`;
@@ -1740,12 +1784,12 @@ function renderScreenerTab() {
       <td>${s.listDate}</td>
       <td class="text-right font-bold">₹${s.price.toFixed(2)}</td>
       <td class="text-right">${formatUnit(s.mcap)}</td>
-      <td class="text-right">${s.pe.toFixed(1)}x</td>
+      <td class="text-right ${s.pat < 0 || s.pe <= 0 ? 'text-[#FF5252]' : ''}">${s.pat < 0 || s.pe <= 0 ? '(Loss)' : s.pe.toFixed(1) + 'x'}</td>
       <td class="text-right">${s.pbv.toFixed(2)}x</td>
       <td class="text-right">${s.evEbitda.toFixed(1)}x</td>
-      <td class="text-right font-bold num-pos">${s.roe.toFixed(1)}%</td>
-      <td class="text-right">${s.roce.toFixed(1)}%</td>
-      <td class="text-right">${s.opm.toFixed(1)}%</td>
+      <td class="text-right font-bold ${s.roe < 0 ? 'text-[#FF5252]' : 'num-pos'}">${formatStatutoryPercent(s.roe, 1)}</td>
+      <td class="text-right ${s.roce < 0 ? 'text-[#FF5252]' : ''}">${formatStatutoryPercent(s.roce, 1)}</td>
+      <td class="text-right ${s.opm < 0 ? 'text-[#FF5252]' : ''}">${formatStatutoryPercent(s.opm, 1)}</td>
       <td class="text-right">${s.de.toFixed(2)}x</td>
       <td class="text-right">${s.salesCagr5y.toFixed(1)}%</td>
       <td class="text-right font-bold">${s.fScore}/9</td>

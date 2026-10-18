@@ -214,15 +214,51 @@ function getEffectiveUnitMetadata(stock) {
   };
 }
 
-// Global absolute number formatter with Indian comma notation and zero fractional decimals for financial statements
-formatUnit = function(valCr, decimals = 0) {
+// Global absolute number formatter with Indian comma notation and brackets for losses (statutory reporting)
+formatUnit = function(valCr, decimals = 0, currencyPrefix = "") {
   if (valCr === null || valCr === undefined || isNaN(valCr)) return "-";
   const meta = getEffectiveUnitMetadata(window.APP_STATE ? window.APP_STATE.activeStock : null);
   const v = valCr * meta.mult;
+  const isNeg = v < -0.00001;
+  const absV = Math.abs(v);
+  let str;
   if (decimals === 0) {
-    return Math.round(v).toLocaleString("en-IN");
+    str = Math.round(absV).toLocaleString("en-IN");
+  } else {
+    str = absV.toLocaleString("en-IN", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
   }
-  return v.toLocaleString("en-IN", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+  if (isNeg) {
+    return currencyPrefix ? `(${currencyPrefix}${str})` : `(${str})`;
+  }
+  return currencyPrefix ? `${currencyPrefix}${str}` : str;
+};
+window.formatUnit = formatUnit;
+
+window.formatStatutoryNumber = function(valCr, decimals = 0, prefix = "", suffix = "") {
+  if (valCr === null || valCr === undefined || isNaN(valCr)) return "-";
+  const isNeg = valCr < -0.00001;
+  const absVal = Math.abs(valCr);
+  const formatted = formatUnit(absVal, decimals);
+  const pfx = prefix || "";
+  const sfx = suffix ? ` ${suffix}` : "";
+  return isNeg ? `(${pfx}${formatted}${sfx})` : `${pfx}${formatted}${sfx}`;
+};
+
+window.formatStatutoryPercent = function(valPct, decimals = 1, showPlus = false) {
+  if (valPct === null || valPct === undefined || isNaN(valPct)) return "-";
+  const isNeg = valPct < -0.00001;
+  const absVal = Math.abs(valPct);
+  const formatted = absVal.toFixed(decimals) + "%";
+  if (isNeg) return `(${formatted})`;
+  return showPlus ? (valPct > 0 ? `+${formatted}` : formatted) : formatted;
+};
+
+window.formatStatutoryMultiple = function(val, decimals = 1, suffix = "x") {
+  if (val === null || val === undefined || isNaN(val)) return "-";
+  const isNeg = val < -0.00001;
+  const absVal = Math.abs(val);
+  const formatted = absVal.toFixed(decimals) + (suffix || "");
+  return isNeg ? `(${formatted})` : formatted;
 };
 
 getUnitName = function() {
@@ -337,13 +373,13 @@ function propagateStatutoryUnitLabelsAcrossDOM(stock, cacheEntry) {
         <div class="flex items-center gap-2 truncate">
           <span class="inline-block w-1.5 h-1.5 rounded-full bg-[#00E676] animate-pulse"></span>
           <span class="font-bold text-[#00E676]">${cacheEntry.symbol} Ind-AS Audited:</span>
-          <span><b>Revenue:</b> ₹${formatUnit(d.pl[9].netSales)} ${sfx}</span>
+          <span><b>Revenue:</b> ${formatStatutoryNumber(d.pl[9].netSales, 0, "₹", sfx)}</span>
           <span>|</span>
-          <span><b>EBITDA:</b> ₹${formatUnit(d.pl[9].ebitda)} ${sfx} (${stock.opm.toFixed(1)}%)</span>
+          <span><b>EBITDA:</b> ${formatStatutoryNumber(d.pl[9].ebitda, 0, "₹", sfx)} (${formatStatutoryPercent(stock.opm, 1)})</span>
           <span>|</span>
-          <span><b>PAT:</b> ₹${formatUnit(d.pl[9].pat)} ${sfx}</span>
+          <span><b>PAT:</b> ${formatStatutoryNumber(d.pl[9].pat, 0, "₹", sfx)}${d.pl[9].pat < -0.00001 ? ` <span class="text-[#FF5252] font-bold">[LOSS]</span>` : ""}</span>
           <span>|</span>
-          <span><b>Net Worth:</b> ₹${formatUnit(d.bs[9].netWorth)} ${sfx}</span>
+          <span><b>Net Worth:</b> ${formatStatutoryNumber(d.bs[9].netWorth, 0, "₹", sfx)}${d.bs[9].netWorth < -0.00001 ? ` <span class="text-[#FF5252] font-bold">[DEFICIT]</span>` : ""}</span>
           <span class="hidden xl:inline text-gray-400 font-mono text-[9px]">${cacheEntry.unitNote.startsWith("(") ? cacheEntry.unitNote : "(" + cacheEntry.unitNote + ")"}</span>
         </div>
         <div class="flex items-center gap-1.5 flex-shrink-0">

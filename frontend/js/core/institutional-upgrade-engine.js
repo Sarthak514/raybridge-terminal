@@ -1437,8 +1437,8 @@ initWorkstation = function() {
           if (q.pat) s.pat = Number(q.pat);
           if (q.ebitda) s.ebitda = Number(q.ebitda);
           if (q.netWorth) s.netWorth = Number(q.netWorth);
-          s.opm = (q.opm != null && q.opm > 0) ? Number(q.opm) : (s.sales > 0 && s.ebitda > 0 ? Number(((s.ebitda / s.sales) * 100).toFixed(1)) : s.opm);
-          s.npm = (q.npm != null && q.npm > 0) ? Number(q.npm) : (s.sales > 0 && s.pat > 0 ? Number(((s.pat / s.sales) * 100).toFixed(1)) : s.npm);
+          s.opm = (q.opm != null && !isNaN(q.opm)) ? Number(q.opm) : (s.sales > 0 ? Number(((s.ebitda / s.sales) * 100).toFixed(1)) : s.opm);
+          s.npm = (q.npm != null && !isNaN(q.npm)) ? Number(q.npm) : (s.sales > 0 ? Number(((s.pat / s.sales) * 100).toFixed(1)) : s.npm);
           s.isLive = true;
           s.isAudited = true;
           if (q.fiftyTwoWeekHigh) s.fiftyTwoWeekHigh = Number(q.fiftyTwoWeekHigh);
@@ -1571,9 +1571,9 @@ initWorkstation = function() {
               fetchLatencyMs: 180,
               triggerSource: "LIVE_GATEWAY_SYNC",
               keyFacts: [
-                `Audited Revenue: ₹${formatUnit(s.sales)} ${unitMeta.shortSuffix} | Reported PAT: ₹${formatUnit(s.pat)} ${unitMeta.shortSuffix} (P/E ${s.pe.toFixed(1)}x)`,
-                `Operating EBITDA: ₹${formatUnit(s.ebitda)} ${unitMeta.shortSuffix} | Net Worth: ₹${formatUnit(s.netWorth)} ${unitMeta.shortSuffix}`,
-                `Capital Efficiency: ROE ${s.roe.toFixed(1)}% | ROCE ${s.roce.toFixed(1)}% | Debt/Equity ${s.de.toFixed(2)}x`,
+                `Audited Revenue: ${formatStatutoryNumber(s.sales, 0, "₹", unitMeta.shortSuffix)} | Reported PAT: ${formatStatutoryNumber(s.pat, 0, "₹", unitMeta.shortSuffix)}${s.pat < -0.00001 ? " [LOSS]" : ""} (P/E ${s.pat < 0 || s.pe <= 0 ? "(Loss)" : s.pe.toFixed(1) + "x"})`,
+                `Operating EBITDA: ${formatStatutoryNumber(s.ebitda, 0, "₹", unitMeta.shortSuffix)}${s.ebitda < -0.00001 ? " [LOSS]" : ""} | Net Worth: ${formatStatutoryNumber(s.netWorth, 0, "₹", unitMeta.shortSuffix)}`,
+                `Capital Efficiency: ROE ${formatStatutoryPercent(s.roe, 1)} | ROCE ${formatStatutoryPercent(s.roce, 1)} | Debt/Equity ${s.de.toFixed(2)}x`,
                 `Forensic & Solvency: Piotroski F-Score ${s.fScore}/9 | Altman Z-Score ${s.zScore.toFixed(2)} | 52W: ₹${s.fiftyTwoWeekLow} - ₹${s.fiftyTwoWeekHigh}`
               ],
               orderBookCr: s.sales * 1.5,
@@ -1592,15 +1592,15 @@ initWorkstation = function() {
                 <div class="flex items-center gap-2 truncate">
                   <span class="inline-block w-1.5 h-1.5 rounded-full bg-[#00E676] animate-pulse"></span>
                   <span class="font-bold text-[#00E676]">${s.symbol} Verified Statutory Feed:</span>
-                  <span><b>Revenue:</b> ₹${formatUnit(s.sales)} Cr</span>
+                  <span><b>Revenue:</b> ${formatStatutoryNumber(s.sales, 0, "₹", "Cr")}</span>
                   <span>|</span>
-                  <span><b>PAT:</b> ₹${formatUnit(s.pat)} Cr (P/E ${s.pe.toFixed(1)}x)</span>
+                  <span><b>PAT:</b> ${formatStatutoryNumber(s.pat, 0, "₹", "Cr")}${s.pat < -0.00001 ? ` <span class="text-[#FF5252] font-bold">[LOSS]</span>` : ""} (P/E ${s.pat < 0 || s.pe <= 0 ? "(Loss)" : s.pe.toFixed(1) + "x"})</span>
                   <span>|</span>
                   <span><b>Market Cap:</b> ₹${formatUnit(s.mcap)} Cr</span>
                   <span>|</span>
                   <span><b>D/E:</b> ${s.de.toFixed(2)}x</span>
                   <span>|</span>
-                  <span><b>ROE:</b> ${s.roe.toFixed(1)}%</span>
+                  <span><b>ROE:</b> ${formatStatutoryPercent(s.roe, 1)}</span>
                   <span class="hidden xl:inline text-gray-400">(${q.source || "Groww + NSE Gateway"})</span>
                 </div>
                 <div class="flex items-center gap-1.5 flex-shrink-0">
