@@ -87,21 +87,34 @@ APP_STATE.cmdtyTickCount = 0;
 function tickGlobalCommodities24x7() {
   if (!APP_STATE.cmdtyStream24x7) return;
   APP_STATE.cmdtyTickCount++;
-  const t = APP_STATE.cmdtyTickCount;
 
-  // Deterministic bounded micro-oscillations simulating 24x7 ICE / NYMEX / LME / FX order book ticks
-  const keys = ["crude", "wti", "usdinr", "gold", "silver", "copper", "alum", "steel", "gsec"];
-  keys.forEach((k, idx) => {
-    const c = LIVE_COMMODITIES_24X7[k];
-    const wave = Math.sin(t * 0.27 + idx * 1.7) * 0.65 + (((t * 13 + idx * 7) % 5) - 2) * 0.25;
-    const delta = wave * c.step;
-    c.last = +(c.last + delta).toFixed(c.dec);
-    // Keep within realistic intraday band around base
-    const maxDev = c.base * 0.025;
-    if (Math.abs(c.last - c.base) > maxDev) c.last = +(c.base + Math.sign(c.last - c.base) * maxDev * 0.8).toFixed(c.dec);
-    c.chg = +(c.last - (c.base * 0.994)).toFixed(c.dec);
-    c.pct = +(((c.last - c.base) / c.base) * 100).toFixed(2);
-  });
+  // Fetch real-time live commodity prices from backend API gateway
+  if (!tickGlobalCommodities24x7._fetching) {
+    tickGlobalCommodities24x7._fetching = true;
+    const gatewayBase = (window.APP_STATE && window.APP_STATE.backendGatewayUrl) ? window.APP_STATE.backendGatewayUrl.replace(/\/api\/.*$/, "") : "http://127.0.0.1:8080";
+    fetch(`${gatewayBase}/api/market/commodities`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((res) => {
+        if (res && res.data) {
+          const liveData = res.data;
+          Object.keys(liveData).forEach((k) => {
+            const item = liveData[k];
+            if (LIVE_COMMODITIES_24X7[k] && item && item.last) {
+              const c = LIVE_COMMODITIES_24X7[k];
+              c.last = item.domesticPrice || item.last;
+              if (item.chg != null) c.chg = item.chg;
+              if (item.pct != null) c.pct = item.pct;
+              if (item.high24h) c.high24h = item.high24h;
+              if (item.low24h) c.low24h = item.low24h;
+              c.isLive = true;
+              c.source = item.source || "Live Commodity Feed";
+            }
+          });
+        }
+      })
+      .catch(() => {})
+      .finally(() => { tickGlobalCommodities24x7._fetching = false; });
+  }
 
   // Zero-lag targeted DOM updates on Top Header Strip
   const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
@@ -1384,14 +1397,12 @@ initWorkstation = function() {
   // Re-render active stock & screener with enriched v12.0 fields
   executeProwessScreener();
 
-  // Hook selectStock to dynamically fetch live quotes from backend gateway
-  const _origSelectStockForLiveSync = selectStock;
-  selectStock = function(symbol) {
-    _origSelectStockForLiveSync(symbol);
-
-    // Asynchronously sync real-time market price and metrics from live backend gateway
-    const sym = symbol;
+  // Universal Real-Time Live Sync Engine across ALL search bars & modules
+  window.syncStockLive = function(symbol) {
+    if (!symbol) return;
+    const sym = symbol.trim().toUpperCase();
     const gatewayBase = (window.APP_STATE && window.APP_STATE.backendGatewayUrl) ? window.APP_STATE.backendGatewayUrl.replace(/\/api\/.*$/, "") : "http://127.0.0.1:8080";
+
     fetch(`${gatewayBase}/api/v2/quote?symbol=${encodeURIComponent(sym)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((q) => {
@@ -1406,20 +1417,60 @@ initWorkstation = function() {
           if (q.volume) s.volume = Number(q.volume);
           if (q.mcapCr) s.mcap = Number(q.mcapCr);
           s.isLive = true;
-          s.liveSource = q.source || "NSE/BSE Live Gateway";
+          s.liveSource = q.source || "Exchange Live Gateway";
 
-          // Update header badges
+          // Real-time synchronization on header & badges
           const connBadge = document.getElementById("upstox-conn-badge");
           if (connBadge) {
-            connBadge.textContent = `[REAL-TIME LIVE DATA: ${s.symbol} ₹${s.price.toFixed(2)} | ${q.source || "GATEWAY"}]`;
+            connBadge.textContent = `[LIVE VERIFIED EXCHANGE DATA: ${s.symbol} ₹${s.price.toFixed(2)} | ${q.source || "GATEWAY"}]`;
             connBadge.className = "px-1.5 py-0.5 bg-emerald-950 text-[#00E676] border border-[#00E676] text-[10px] font-bold";
           }
           const syncLbl = document.getElementById("api-sync-label");
           if (syncLbl) syncLbl.textContent = "[LIVE: REAL DATA]";
+
+          // Re-render active module with exact native calculations
+          if (typeof renderActiveModule === "function") {
+            renderActiveModule();
+          }
         }
       })
       .catch(() => {});
   };
+
+  // Hook selectStock to run live sync on every stock selection across the entire app
+  const _origSelectStockForLiveSync = selectStock;
+  selectStock = function(symbol) {
+    _origSelectStockForLiveSync(symbol);
+    window.syncStockLive(symbol);
+  };
+
+  // Attach live sync event listeners to ALL search bars in the terminal
+  const allSearchInputs = [
+    "inp-blp-cmd",
+    "inp-univ-stock",
+    "inp-left-company-search",
+    "inp-market-hero-search",
+    "inp-stock-search",
+    "inp-dd-stock-switch",
+    "inp-dd-compare-sym",
+    "inp-peer-add-sym",
+    "inp-port-add-sym",
+    "bt-target-sym"
+  ];
+
+  allSearchInputs.forEach((inputId) => {
+    const el = document.getElementById(inputId);
+    if (el) {
+      el.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          const val = el.value.trim().toUpperCase().split(" ")[0];
+          if (val && val.length >= 2) {
+            selectStock(val);
+          }
+        }
+      });
+    }
+  });
 
   selectStock(APP_STATE.activeStock ? APP_STATE.activeStock.symbol : "RELIANCE");
 };

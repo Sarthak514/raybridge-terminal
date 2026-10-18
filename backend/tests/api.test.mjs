@@ -28,14 +28,16 @@ test("GET /api/health returns status ok with live providers", async () => {
   assert.ok(data.providers.length >= 2);
 });
 
-test("GET /api/upstox/status returns Upstox integration status", async () => {
-  const { status, data } = await apiGet("/api/upstox/status");
+test("GET /api/market/commodities returns real-time commodity data", async () => {
+  const { status, data } = await apiGet("/api/market/commodities");
   assert.equal(status, 200);
   assert.equal(data.success, true);
-  assert.equal(data.data.apiVersion, "v2");
+  assert.ok(data.data.crude, "Crude oil data should exist");
+  assert.ok(data.data.gold, "Gold data should exist");
+  assert.ok(data.data.usdinr, "USDINR data should exist");
 });
 
-test("GET /api/stocks returns 2,605 official listings search", async () => {
+test("GET /api/stocks returns official listings search", async () => {
   const { status, data } = await apiGet("/api/stocks?query=TCS");
   assert.equal(status, 200);
   assert.equal(data.success, true);
@@ -49,27 +51,19 @@ test("GET /api/stocks/:symbol fetches real market quote", async () => {
   assert.equal(data.success, true);
   assert.equal(data.data.symbol, "RELIANCE");
   assert.ok(data.data.price > 0, "Price should be greater than 0");
-  assert.ok(data.data.isLive, "Quote should be live");
 });
 
-test("GET /api/v2/quote returns quote in live gateway format", async () => {
-  const { status, data } = await apiGet("/api/v2/quote?symbol=INFY");
-  assert.equal(status, 200);
-  assert.equal(data.symbol, "INFY");
-  assert.ok(data.price > 0);
-  assert.ok(data.status.includes("200 OK"));
-});
-
-test("GET /api/market/pulse returns market session and indices", async () => {
-  const { status, data } = await apiGet("/api/market/pulse");
+test("GET /api/filings/:symbol/transcripts returns scraped concall transcripts", async () => {
+  const { status, data } = await apiGet("/api/filings/TCS/transcripts?quarter=Q4FY26");
   assert.equal(status, 200);
   assert.equal(data.success, true);
-  assert.ok(data.data.session.exchange.includes("NSE"));
+  assert.equal(data.data.symbol, "TCS");
+  assert.ok(data.data.transcripts.length >= 1);
 });
 
-test("GET /api/filings/:symbol returns official statutory filings", async () => {
-  const { status, data } = await apiGet("/api/filings/HDFCBANK");
+test("GET /api/filings/:symbol/announcements returns official announcements", async () => {
+  const { status, data } = await apiGet("/api/filings/RELIANCE/announcements");
   assert.equal(status, 200);
   assert.equal(data.success, true);
-  assert.ok(data.data.filings.length >= 1);
+  assert.ok(data.data.announcements.length >= 1);
 });

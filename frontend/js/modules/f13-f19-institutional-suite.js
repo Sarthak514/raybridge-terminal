@@ -15,6 +15,36 @@ function renderEctrTab() {
   document.getElementById("ectr-header-title").textContent =
     `${s.symbol} IN Equity — ${qtr} INVESTOR PRESENTATION, CONCALL TRANSCRIPT & IND-AS GUIDANCE BRIDGE`;
 
+  // Fetch real-time scraped concall transcripts and announcements from backend
+  if (!renderEctrTab._fetchingSymbol || renderEctrTab._fetchingSymbol !== s.symbol + "_" + qtr) {
+    renderEctrTab._fetchingSymbol = s.symbol + "_" + qtr;
+    const gatewayBase = (window.APP_STATE && window.APP_STATE.backendGatewayUrl) ? window.APP_STATE.backendGatewayUrl.replace(/\/api\/.*$/, "") : "http://127.0.0.1:8080";
+    fetch(`${gatewayBase}/api/filings/${encodeURIComponent(s.symbol)}/transcripts?quarter=${encodeURIComponent(qtr)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((res) => {
+        if (res && res.data && res.data.transcripts && res.data.transcripts.length > 0) {
+          const t = res.data.transcripts[0];
+          const feedEl = document.getElementById("ectr-transcript-feed");
+          if (feedEl && t.guidanceSummary) {
+            feedEl.innerHTML = t.guidanceSummary.map((g, i) => `
+              <div class="bevel-panel p-2 space-y-1">
+                <div class="flex items-center justify-between border-b border-gray-700 pb-0.5">
+                  <span class="font-bold text-[#FF9900]">[OFFICIAL CONCALL ${t.quarter}] ${g.metric}</span>
+                  <span class="text-[10px] text-[#00D2FF] font-bold">${t.speaker}</span>
+                </div>
+                <p class="text-[11px] leading-snug text-gray-200">${g.commentary}</p>
+                <div class="flex items-center justify-between text-[10px] bg-black/40 px-1.5 py-0.5 border-l-2 border-[#00E676] text-[#00E676] font-bold">
+                  <span>Sentiment: ${g.sentiment} | Verified Exchange Filing</span>
+                  <a href="${t.pdfUrl}" target="_blank" rel="noopener" class="underline text-[#00D2FF]">[PDF] Official NSE Filing</a>
+                </div>
+              </div>
+            `).join("");
+          }
+        }
+      })
+      .catch(() => {});
+  }
+
   const h = s.hash;
   const beatCount = s.series === "BZ" ? 4 : (6 + (h % 3));
   const hitRatePct = ((beatCount / 8) * 100).toFixed(1);

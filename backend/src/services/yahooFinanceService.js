@@ -36,7 +36,7 @@ export async function fetchLiveQuote(symbol) {
   if (cached) return cached;
 
   try {
-    const q = await yf.quote(yfSymbol);
+    const q = await yf.quote(yfSymbol, {}, { validateResult: false });
     if (!q || !q.regularMarketPrice) {
       throw new Error(`No live quote data returned for ${yfSymbol}`);
     }
@@ -89,7 +89,7 @@ export async function fetchLiveIndices() {
 
   const results = await Promise.allSettled(
     indexSymbols.map(async (item) => {
-      const q = await yf.quote(item.symbol);
+      const q = await yf.quote(item.symbol, {}, { validateResult: false });
       return {
         key: item.key,
         symbol: item.symbol,
