@@ -186,8 +186,10 @@ function renderMarketPulseTab() {
 
   // Render Nifty 50 & Sensex Chart
   const tf = APP_STATE.marketPulseTf || "1Y";
-  const ctx = document.getElementById("canvas-market-pulse").getContext("2d");
-  if (APP_STATE.charts.marketPulse) APP_STATE.charts.marketPulse.destroy();
+  const pulseCanvas = document.getElementById("canvas-market-pulse");
+  if (pulseCanvas) {
+    const ctx = pulseCanvas.getContext("2d");
+    if (APP_STATE.charts.marketPulse) APP_STATE.charts.marketPulse.destroy();
 
   let labels = [];
   let niftyPts = [];
@@ -231,6 +233,7 @@ function renderMarketPulseTab() {
     }
   });
 
+  }
   // Render 12 NSE Sectoral Indices Table
   const secRows = [
     ["Nifty IT Index", "620", "34,842.10", +3.18, +4.85, +14.2, "24.8x", "6.85x", "TCS", "Tata Consultancy Services (+4.89%)"],
@@ -246,7 +249,8 @@ function renderMarketPulseTab() {
     ["Nifty FMCG Index", "107", "56,920.40", -0.24, -0.85, +6.8, "36.8x", "8.40x", "ITC", "ITC Limited (-0.15%)"],
     ["Nifty Consumer & Retail", "321", "39,180.25", +0.15, +1.20, +17.5, "54.2x", "9.10x", "TITAN", "Titan Company (-0.25%)"]
   ];
-  document.getElementById("tbody-market-sectors").innerHTML = secRows.map(r => `
+  const secTbody = document.getElementById("tbody-market-sectors");
+  if (secTbody) secTbody.innerHTML = secRows.map(r => `
     <tr class="cursor-pointer" data-mkt-sec="${r[1]}" data-mkt-sym="${r[8]}">
       <td class="font-bold text-[#FF9900]">${r[0]}</td>
       <td class="text-right font-bold">${r[2]}</td>
@@ -270,16 +274,23 @@ function renderMarketPulseTab() {
   } else {
     movers = anchors.slice().sort((a, b) => b.chgPct - a.chgPct).slice(0, 12);
   }
-  document.getElementById("tbody-market-movers").innerHTML = movers.map(m => `
-    <tr class="cursor-pointer" onclick="selectStock('${m.symbol}');switchMdiTab('dossier')">
-      <td class="font-bold text-[#FF9900]">${m.symbol}</td>
-      <td class="font-bold text-white truncate max-w-[160px]" title="${m.name}">${m.name}</td>
-      <td class="text-right font-bold">₹${m.price.toFixed(2)}</td>
-      <td class="text-right font-bold ${m.chgPct >= 0 ? "num-pos" : "num-neg"}">${m.chgPct >= 0 ? "+" : ""}${m.chgPct.toFixed(2)}%</td>
-      <td class="text-right">₹${formatUnit(m.mcap, 0)}</td>
-      <td class="text-right">${m.pe.toFixed(1)}x</td>
-    </tr>
-  `).join("");
+  const moversTbody = document.getElementById("tbody-market-movers");
+  if (moversTbody) {
+    moversTbody.innerHTML = movers.map(m => {
+      const chgAbs = m.chgAbs !== undefined ? m.chgAbs : (m.price * (m.chgPct / 100));
+      return `
+        <tr class="cursor-pointer hover:bg-blue-900/30 transition-colors" onclick="selectStock('${m.symbol}');switchMdiTab('dossier')">
+          <td class="font-medium truncate max-w-[200px]" title="${m.name}">
+            <b class="text-[#FF9900] mr-1 text-[10px]">${m.symbol}</b>
+            <span class="text-white">${m.name}</span>
+          </td>
+          <td class="text-right font-bold text-white">₹${m.price.toFixed(2)}</td>
+          <td class="text-right font-semibold ${chgAbs >= 0 ? "num-pos" : "num-neg"}">${chgAbs >= 0 ? "+" : ""}${chgAbs.toFixed(2)}</td>
+          <td class="text-right font-bold ${m.chgPct >= 0 ? "num-pos" : "num-neg"}">${m.chgPct >= 0 ? "+" : ""}${m.chgPct.toFixed(2)}%</td>
+        </tr>
+      `;
+    }).join("");
+  }
 
   // Render Verified Commodity, FX & Sovereign Yield Table (16-Oct-2026)
   const macroRows = [
@@ -293,7 +304,8 @@ function renderMarketPulseTab() {
     ["India 10Y G-Sec Yield", "CCIL NDS-OM", "7.360% p.a.", "-1.0 bps", " Sovereign Risk-Free Rate (Rf) Anchor in [F7] DCF & [F21] YAS"],
     ["RBI Policy Repo Rate", "RBI MPC Official", "5.500% p.a.", "Unchanged", "EBLR Floating Loan & Wholesale NBFC Borrowing Benchmark"]
   ];
-  document.getElementById("tbody-market-macro").innerHTML = macroRows.map(r => `
+  const macroTbody = document.getElementById("tbody-market-macro");
+  if (macroTbody) macroTbody.innerHTML = macroRows.map(r => `
     <tr>
       <td class="font-bold text-[#FF9900]">${r[0]}</td>
       <td class="text-[#00D2FF]">${r[1]}</td>

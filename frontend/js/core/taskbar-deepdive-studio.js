@@ -540,7 +540,7 @@ function renderCapMarketPerformanceChart() {
 
   if (APP_STATE.charts.capMarketArea) APP_STATE.charts.capMarketArea.destroy();
   const ctx = canvas.getContext("2d");
-  const grad = ctx.createLinearGradient(0, 0, 0, 220);
+  const grad = ctx.createLinearGradient(0, 0, 0, 390);
   grad.addColorStop(0, "rgba(43, 87, 154, 0.85)");
   grad.addColorStop(1, "rgba(43, 87, 154, 0.12)");
 
@@ -1344,6 +1344,50 @@ initWorkstation = function() {
   // Render Capitaline Market Performance Area Chart & Indices Performance Table on startup
   renderCapMarketPerformanceChart();
   renderCapIndicesPerformanceTable();
+  if (typeof switchMdiTab === "function") {
+    switchMdiTab("market");
+  }
 };
 
 
+
+
+// ============================================================================
+// SMART REDESIGN: CAPITALINE SUB-VIEWS & EXPANDABLE PRICE CHART
+// ============================================================================
+function switchMarketSubView(viewKey) {
+  const views = ["indices", "sectors", "commodities", "pulse"];
+  views.forEach(v => {
+    const btn = document.getElementById(`btn-subview-${v}`);
+    const panel = document.getElementById(`panel-cap-${v}`);
+    if (btn) btn.classList.toggle("active", v === viewKey);
+    if (panel) panel.classList.toggle("hidden", v !== viewKey);
+  });
+  if (viewKey === "pulse") {
+    if (typeof renderMarketPulseTab === "function") renderMarketPulseTab();
+  }
+}
+
+function toggleExpandPriceChart() {
+  const leftCol = document.querySelector("#tab-dossier .lg\\:col-span-4");
+  const rightCol = document.querySelector("#tab-dossier .lg\\:col-span-8");
+  const btn = document.getElementById("btn-expand-price-chart");
+  if (!leftCol || !rightCol) return;
+  const isExpanded = leftCol.classList.contains("hidden");
+  if (isExpanded) {
+    leftCol.classList.remove("hidden");
+    rightCol.classList.remove("lg:col-span-12");
+    rightCol.classList.add("lg:col-span-8");
+    if (btn) btn.textContent = "[⛶ Expand Chart]";
+  } else {
+    leftCol.classList.add("hidden");
+    rightCol.classList.remove("lg:col-span-8");
+    rightCol.classList.add("lg:col-span-12");
+    if (btn) btn.textContent = "[🗗 Restore Split]";
+  }
+  requestAnimationFrame(() => {
+    if (window.APP_STATE && window.APP_STATE.charts && window.APP_STATE.charts.price) {
+      try { window.APP_STATE.charts.price.resize(); } catch (e) {}
+    }
+  });
+}

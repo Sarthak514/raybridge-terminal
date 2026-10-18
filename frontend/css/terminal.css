@@ -817,3 +817,58 @@
       border-color: #FFFFFF;
     }
 
+
+/* ============================================================================
+   CAPITALINE REDESIGN STYLES (MATCH IMAGE 1 AESTHETIC & SPACIOUSNESS)
+   ============================================================================ */
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+#active-subfunction-pills button {
+  white-space: nowrap !important;
+  flex-shrink: 0;
+}
+
+/* Capitaline Theme enhancements */
+body.theme-capitaline #tab-market .bevel-panel {
+  background: #FFFFFF !important;
+  border: 1px solid #C8D7EB !important;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+}
+body.theme-capitaline #tab-market .cap-card-header {
+  background: linear-gradient(90deg, #2B579A 0%, #3B73B9 100%) !important;
+  color: #FFFFFF !important;
+  font-weight: 700;
+  font-size: 13px;
+  border-bottom: 1px solid #1E3A5F;
+}
+body.theme-capitaline #tab-market .bevel-inset {
+  background: #FFFFFF !important;
+  border: 1px solid #E2E8F0 !important;
+  color: #1E293B !important;
+}
+body.theme-capitaline #tab-market #cap-mkt-level {
+  color: #0F172A !important;
+  font-weight: 800;
+}
+body.theme-capitaline #tab-market table.inst-table {
+  background: #FFFFFF !important;
+}
+body.theme-capitaline #tab-market table.inst-table th {
+  background: #E8EEF5 !important;
+  color: #1E3A5F !important;
+  font-weight: 700;
+  border-bottom: 1px solid #CBD5E1 !important;
+}
+body.theme-capitaline #tab-market table.inst-table td {
+  color: #1E293B !important;
+  border-bottom: 1px solid #F1F5F9 !important;
+}
+body.theme-capitaline #tab-market table.inst-table tr:hover td {
+  background: #F0F7FF !important;
+}

@@ -348,26 +348,23 @@ function propagateStatutoryUnitLabelsAcrossDOM(stock, cacheEntry) {
   if (banner && cacheEntry && d) {
     const cachedCount = Object.keys(ON_DEMAND_STOCK_CACHE).length;
     banner.innerHTML = `
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2 flex-wrap">
-          <span class="ondemand-sync-pulse"></span>
-          <span class="font-bold text-[#00E676] text-[10px]">ON-DEMAND SEARCH FETCH [${cacheEntry.symbol}]:</span>
-          <span class="px-1.5 py-0.2 bg-[#FF9900] text-black font-bold text-[10px]">STATUTORY FINANCIALS ${tag.toUpperCase()}</span>
-          <span class="text-[10px] text-[#00D2FF] font-bold">${cacheEntry.latestPeriod}</span>
-          <span class="text-[10px] opacity-80 hidden xl:inline">— ${cacheEntry.unitNote}</span>
+      <div class="flex items-center justify-between px-2 py-0.5 text-[10px] bg-[#07130E] border-b border-emerald-900/60 text-gray-300">
+        <div class="flex items-center gap-2 truncate">
+          <span class="inline-block w-1.5 h-1.5 rounded-full bg-[#00E676] animate-pulse"></span>
+          <span class="font-bold text-[#00E676]">${cacheEntry.symbol} Ind-AS Audited:</span>
+          <span><b>Revenue:</b> ₹${formatUnit(d.pl[9].netSales)} ${sfx}</span>
+          <span>|</span>
+          <span><b>EBITDA:</b> ₹${formatUnit(d.pl[9].ebitda)} ${sfx} (${stock.opm.toFixed(1)}%)</span>
+          <span>|</span>
+          <span><b>PAT:</b> ₹${formatUnit(d.pl[9].pat)} ${sfx}</span>
+          <span>|</span>
+          <span><b>Net Worth:</b> ₹${formatUnit(d.bs[9].netWorth)} ${sfx}</span>
+          <span class="hidden xl:inline text-gray-400">(${cacheEntry.unitNote})</span>
         </div>
-        <div class="flex items-center gap-1.5 text-[10px] flex-shrink-0">
-          <span class="px-1.5 py-0.2 bg-[#090D13] border border-gray-700 text-[#8B949E]">Searched Stocks Cached: <b class="text-[#00E676]">${cachedCount} / 2,605</b> (${cacheEntry.fetchLatencyMs} ms)</span>
-          <button class="win-btn win-btn-primary !px-2 !py-0 text-[9px]" onclick="forceRefreshSearchedStock('${stock.symbol}')" title="Re-fetch latest FY26/Q4FY26 statutory financials & facts for ${stock.symbol}">[↻ REFRESH ${stock.symbol} DATA]</button>
+        <div class="flex items-center gap-1.5 flex-shrink-0">
+          <span class="text-[9px] text-[#8B949E]">Cached: <b class="text-[#00E676]">${cachedCount}/2,605</b></span>
+          <button class="win-btn win-btn-primary !px-1.5 !py-0 text-[9px]" onclick="forceRefreshSearchedStock('${stock.symbol}')" title="Re-fetch latest statutory data">[↻ Refresh]</button>
         </div>
-      </div>
-      <div class="flex flex-wrap items-center gap-1.5 mt-1 pt-1 border-t border-gray-800">
-        <span class="ondemand-fact-chip"><b class="text-[#FF9900]">FY26 Revenue:</b> ₹${formatUnit(d.pl[9].netSales)} ${sfx} <span class="text-[#00E676]">${tag}</span></span>
-        <span class="ondemand-fact-chip"><b class="text-[#00D2FF]">FY26 EBITDA:</b> ₹${formatUnit(d.pl[9].ebitda)} ${sfx} (${stock.opm.toFixed(1)}%)</span>
-        <span class="ondemand-fact-chip"><b class="text-[#00E676]">FY26 PAT:</b> ₹${formatUnit(d.pl[9].pat)} ${sfx} (${stock.npm.toFixed(1)}%)</span>
-        <span class="ondemand-fact-chip"><b class="text-[#FFD54F]">Net Worth:</b> ₹${formatUnit(d.bs[9].netWorth)} ${sfx}</span>
-        <span class="ondemand-fact-chip"><b class="text-[#FF3B30]">Gross Debt:</b> ₹${formatUnit(d.bs[9].totalDebt)} ${sfx}</span>
-        ${cacheEntry.keyFacts.slice(0, 2).map(f => `<span class="ondemand-fact-chip text-[#E6EDF3]">★ ${f}</span>`).join("")}
       </div>
     `;
   }

@@ -144,6 +144,13 @@ function switchMdiTab(tabName) {
     pane.classList.toggle("hidden", pane.id !== `tab-${tabName}`);
   });
 
+  // Smart Canvas Management: Hide stock-specific banners when on broad market tab so dashboard gets 100% full screen
+  const stockBanner = document.getElementById("active-stock-banner");
+  const ondemandBanner = document.getElementById("ondemand-stock-facts-banner");
+  const isMarketView = (tabName === "market" || tabName === "screener");
+  if (stockBanner) stockBanner.classList.toggle("hidden", isMarketView);
+  if (ondemandBanner) ondemandBanner.classList.toggle("hidden", isMarketView);
+
   const bc = document.getElementById("active-module-breadcrumb");
   if (bc && targetBtn) {
     const sSym = APP_STATE.activeStock ? `${APP_STATE.activeStock.symbol} (${APP_STATE.activeStock.name})` : "NSE/BSE";
