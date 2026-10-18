@@ -263,16 +263,21 @@ function renderMarketPulseTab() {
     </tr>
   `).join("");
 
-  // Render Nifty 50 Top Gainers / Losers / Most Active
+  // Render Market Statistics Top Gainers / Losers / Most Active (Exchange filtered)
   const mType = APP_STATE.marketMoverType || "GAINERS";
-  const anchors = APP_STATE.universe.filter(u => u.isCalibratedAnchor);
+  const exch = document.getElementById("sel-cap-stat-exch")?.value || "BSE";
+  let pool = APP_STATE.universe.filter(u => u.isCalibratedAnchor);
+  if (exch === "BSE") {
+    const bse30 = new Set(["RELIANCE", "TCS", "HDFCBANK", "INFY", "ICICIBANK", "HINDUNILVR", "ITC", "SBIN", "BHARTIARTL", "LT", "BAJFINANCE", "HCLTECH", "MARUTI", "SUNPHARMA", "TATAMOTORS", "ONGC", "NTPC", "KOTAKBANK", "TITAN", "POWERGRID", "WIPRO", "ADANIENT", "ULTRACEMCO", "ASIANPAINT", "COALINDIA", "TATASTEEL", "BAJAJFINSV", "M&M", "HAL", "TECHM"]);
+    pool = pool.filter(u => bse30.has(u.symbol) || u.mcap > 100000);
+  }
   let movers = [];
   if (mType === "LOSERS") {
-    movers = anchors.slice().sort((a, b) => a.chgPct - b.chgPct).slice(0, 12);
+    movers = pool.slice().sort((a, b) => a.chgPct - b.chgPct).slice(0, 12);
   } else if (mType === "ACTIVE") {
-    movers = anchors.slice().sort((a, b) => b.mcap - a.mcap).slice(0, 12);
+    movers = pool.slice().sort((a, b) => b.mcap - a.mcap).slice(0, 12);
   } else {
-    movers = anchors.slice().sort((a, b) => b.chgPct - a.chgPct).slice(0, 12);
+    movers = pool.slice().sort((a, b) => b.chgPct - a.chgPct).slice(0, 12);
   }
   const moversTbody = document.getElementById("tbody-market-movers");
   if (moversTbody) {

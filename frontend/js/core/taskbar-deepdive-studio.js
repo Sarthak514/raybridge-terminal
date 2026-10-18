@@ -510,60 +510,172 @@ function renderCapMarketPerformanceChart() {
   const idx = APP_STATE.capMarketIndex || "SENSEX";
   const prd = document.getElementById("sel-cap-mkt-period")?.value || "1Y";
 
-  const metaMap = {
+  const PERIOD_SERIES = {
     "SENSEX": {
-      name: "BSE Sensex 30", open: "74,341.08", prev: "74,292.62", high: "74,778.78", low: "74,012.99",
-      level: "74,729.27", chg: "+436.65 (+0.59%)",
-      labels: ["20/10/2025", "11/12/2025", "03/02/2026", "27/03/2026", "22/05/2026", "15/07/2026", "03/09/2026", "16/10/2026"],
-      pts: [73850, 75620, 74890, 72450, 73910, 76480, 74120, 74729.27]
+      name: "BSE Sensex 30",
+      "1D": {
+        open: "74,341.08", prev: "74,292.62", high: "74,778.78", low: "74,012.99",
+        level: "74,729.27", chg: "+436.65 (+0.59%)", isPos: true,
+        labels: ["09:15", "09:45", "10:30", "11:15", "12:00", "12:45", "13:30", "14:15", "15:00", "15:30"],
+        pts: [74341.08, 74468.50, 74325.00, 74280.20, 74418.40, 74540.20, 74610.50, 74682.10, 74795.40, 74729.27]
+      },
+      "1M": {
+        open: "73,910.20", prev: "73,910.20", high: "74,778.78", low: "73,520.10",
+        level: "74,729.27", chg: "+819.07 (+1.11%)", isPos: true,
+        labels: ["16/09", "23/09", "30/09", "07/10", "10/10", "13/10", "14/10", "15/10", "16/10"],
+        pts: [73910.20, 74150.80, 73680.40, 74080.50, 74210.00, 74430.50, 74315.40, 74292.62, 74729.27]
+      },
+      "6M": {
+        open: "72,450.00", prev: "72,450.00", high: "76,820.00", low: "71,850.00",
+        level: "74,729.27", chg: "+2,279.27 (+3.14%)", isPos: true,
+        labels: ["May '26", "Jun '26", "Jul '26", "Aug '26", "Sep '26", "16-Oct '26"],
+        pts: [72450.00, 73910.00, 76480.00, 75120.00, 74120.00, 74729.27]
+      },
+      "1Y": {
+        open: "73,850.00", prev: "73,850.00", high: "76,820.00", low: "71,850.00",
+        level: "74,729.27", chg: "+879.27 (+1.19%)", isPos: true,
+        labels: ["20/10/2025", "11/12/2025", "03/02/2026", "27/03/2026", "22/05/2026", "15/07/2026", "03/09/2026", "16/10/2026"],
+        pts: [73850.00, 75620.00, 74890.00, 72450.00, 73910.00, 76480.00, 74120.00, 74729.27]
+      },
+      "5Y": {
+        open: "61,305.95", prev: "61,305.95", high: "85,978.25", low: "51,800.00",
+        level: "74,729.27", chg: "+13,423.32 (+21.89%)", isPos: true,
+        labels: ["Oct 2021", "Oct 2022", "Oct 2023", "Oct 2024", "Oct 2025", "16-Oct-2026"],
+        pts: [61305.95, 59832.97, 65828.41, 79402.29, 73850.00, 74729.27]
+      }
     },
     "NIFTY": {
-      name: "NSE Nifty 50", open: "23,038.40", prev: "22,997.34", high: "23,182.90", low: "22,940.10",
-      level: "23,146.15", chg: "+148.81 (+0.65%)",
-      labels: ["20/10/2025", "11/12/2025", "03/02/2026", "27/03/2026", "22/05/2026", "15/07/2026", "03/09/2026", "16/10/2026"],
-      pts: [22420, 23180, 22890, 22110, 22740, 23680, 22910, 23146.15]
+      name: "NSE Nifty 50",
+      "1D": {
+        open: "23,038.40", prev: "22,997.34", high: "23,182.90", low: "22,940.10",
+        level: "23,146.15", chg: "+148.81 (+0.65%)", isPos: true,
+        labels: ["09:15", "09:45", "10:30", "11:15", "12:00", "12:45", "13:30", "14:15", "15:00", "15:30"],
+        pts: [23038.40, 23055.20, 23012.80, 22994.10, 23042.60, 23084.50, 23105.40, 23128.00, 23182.90, 23146.15]
+      },
+      "1M": {
+        open: "22,890.40", prev: "22,890.40", high: "23,182.90", low: "22,750.00",
+        level: "23,146.15", chg: "+255.75 (+1.12%)", isPos: true,
+        labels: ["16/09", "23/09", "30/09", "07/10", "10/10", "13/10", "14/10", "15/10", "16/10"],
+        pts: [22890.40, 22965.20, 22810.00, 22940.80, 23018.60, 23080.00, 23010.50, 22997.34, 23146.15]
+      },
+      "6M": {
+        open: "22,420.00", prev: "22,420.00", high: "23,890.00", low: "22,110.00",
+        level: "23,146.15", chg: "+726.15 (+3.24%)", isPos: true,
+        labels: ["May '26", "Jun '26", "Jul '26", "Aug '26", "Sep '26", "16-Oct '26"],
+        pts: [22420.00, 22890.00, 23680.00, 23210.00, 22910.00, 23146.15]
+      },
+      "1Y": {
+        open: "22,420.00", prev: "22,420.00", high: "23,890.00", low: "22,110.00",
+        level: "23,146.15", chg: "+726.15 (+3.24%)", isPos: true,
+        labels: ["20/10/2025", "11/12/2025", "03/02/2026", "27/03/2026", "22/05/2026", "15/07/2026", "03/09/2026", "16/10/2026"],
+        pts: [22420.00, 23180.00, 22890.00, 22110.00, 22740.00, 23680.00, 22910.00, 23146.15]
+      },
+      "5Y": {
+        open: "18,102.75", prev: "18,102.75", high: "26,277.35", low: "15,183.40",
+        level: "23,146.15", chg: "+5,043.40 (+27.86%)", isPos: true,
+        labels: ["Oct 2021", "Oct 2022", "Oct 2023", "Oct 2024", "Oct 2025", "16-Oct-2026"],
+        pts: [18102.75, 17786.80, 19542.65, 24180.80, 22420.00, 23146.15]
+      }
     },
     "BANKNIFTY": {
-      name: "NSE Nifty Bank", open: "55,790.00", prev: "55,810.50", high: "56,040.20", low: "55,580.00",
-      level: "55,844.00", chg: "+33.50 (+0.06%)",
-      labels: ["20/10/2025", "11/12/2025", "03/02/2026", "27/03/2026", "22/05/2026", "15/07/2026", "03/09/2026", "16/10/2026"],
-      pts: [52400, 54120, 53680, 51950, 53890, 56240, 55180, 55844.00]
+      name: "NSE Nifty Bank",
+      "1D": {
+        open: "55,790.00", prev: "55,810.50", high: "56,040.20", low: "55,580.00",
+        level: "55,844.00", chg: "+33.50 (+0.06%)", isPos: true,
+        labels: ["09:15", "09:45", "10:30", "11:15", "12:00", "12:45", "13:30", "14:15", "15:00", "15:30"],
+        pts: [55790.00, 55820.00, 55710.00, 55650.00, 55760.00, 55810.00, 55890.00, 55940.00, 56040.20, 55844.00]
+      },
+      "1M": {
+        open: "54,950.00", prev: "54,950.00", high: "56,040.20", low: "54,500.00",
+        level: "55,844.00", chg: "+894.00 (+1.63%)", isPos: true,
+        labels: ["16/09", "23/09", "30/09", "07/10", "10/10", "13/10", "14/10", "15/10", "16/10"],
+        pts: [54950.00, 55210.00, 54800.00, 55320.00, 55600.00, 55780.00, 55690.00, 55810.50, 55844.00]
+      },
+      "6M": {
+        open: "52,400.00", prev: "52,400.00", high: "56,480.00", low: "51,950.00",
+        level: "55,844.00", chg: "+3,444.00 (+6.57%)", isPos: true,
+        labels: ["May '26", "Jun '26", "Jul '26", "Aug '26", "Sep '26", "16-Oct '26"],
+        pts: [52400.00, 53890.00, 56240.00, 55400.00, 55180.00, 55844.00]
+      },
+      "1Y": {
+        open: "52,400.00", prev: "52,400.00", high: "56,480.00", low: "51,950.00",
+        level: "55,844.00", chg: "+3,444.00 (+6.57%)", isPos: true,
+        labels: ["20/10/2025", "11/12/2025", "03/02/2026", "27/03/2026", "22/05/2026", "15/07/2026", "03/09/2026", "16/10/2026"],
+        pts: [52400.00, 54120.00, 53680.00, 51950.00, 53890.00, 56240.00, 55180.00, 55844.00]
+      },
+      "5Y": {
+        open: "39,340.90", prev: "39,340.90", high: "56,480.00", low: "34,115.00",
+        level: "55,844.00", chg: "+16,503.10 (+41.95%)", isPos: true,
+        labels: ["Oct 2021", "Oct 2022", "Oct 2023", "Oct 2024", "Oct 2025", "16-Oct-2026"],
+        pts: [39340.90, 40307.10, 43723.00, 51280.40, 52400.00, 55844.00]
+      }
     }
-  }[idx];
+  };
 
-  document.getElementById("cap-mkt-open").textContent = metaMap.open;
-  document.getElementById("cap-mkt-prev").textContent = metaMap.prev;
-  document.getElementById("cap-mkt-high").textContent = metaMap.high;
-  document.getElementById("cap-mkt-low").textContent = metaMap.low;
-  document.getElementById("cap-mkt-level").textContent = metaMap.level;
-  document.getElementById("cap-mkt-chg").textContent = metaMap.chg;
+  const idxSeries = PERIOD_SERIES[idx] || PERIOD_SERIES["SENSEX"];
+  const meta = idxSeries[prd] || idxSeries["1Y"];
+
+  const elOpen = document.getElementById("cap-mkt-open");
+  const elPrev = document.getElementById("cap-mkt-prev");
+  const elHigh = document.getElementById("cap-mkt-high");
+  const elLow = document.getElementById("cap-mkt-low");
+  const elLevel = document.getElementById("cap-mkt-level");
+  const elChg = document.getElementById("cap-mkt-chg");
+  const elArrow = document.getElementById("cap-mkt-arrow");
+
+  if (elOpen) elOpen.textContent = meta.open;
+  if (elPrev) elPrev.textContent = meta.prev;
+  if (elHigh) elHigh.textContent = meta.high;
+  if (elLow) elLow.textContent = meta.low;
+  if (elLevel) elLevel.textContent = meta.level;
+  if (elChg) {
+    elChg.textContent = meta.chg;
+    elChg.className = `text-xs font-bold ${meta.isPos ? 'num-pos' : 'num-neg'}`;
+  }
+  if (elArrow) {
+    elArrow.innerHTML = meta.isPos ? "&uarr;" : "&darr;";
+    elArrow.className = `text-3xl font-extrabold ${meta.isPos ? 'num-pos' : 'num-neg'} leading-none`;
+  }
 
   if (APP_STATE.charts.capMarketArea) APP_STATE.charts.capMarketArea.destroy();
   const ctx = canvas.getContext("2d");
   const grad = ctx.createLinearGradient(0, 0, 0, 390);
-  grad.addColorStop(0, "rgba(43, 87, 154, 0.85)");
-  grad.addColorStop(1, "rgba(43, 87, 154, 0.12)");
+  grad.addColorStop(0, "rgba(43, 87, 154, 0.90)");
+  grad.addColorStop(0.5, "rgba(43, 87, 154, 0.50)");
+  grad.addColorStop(1, "rgba(43, 87, 154, 0.08)");
 
   APP_STATE.charts.capMarketArea = new Chart(ctx, {
     type: "line",
     data: {
-      labels: metaMap.labels,
+      labels: meta.labels,
       datasets: [{
-        label: `${metaMap.name} (${prd})`,
-        data: metaMap.pts,
+        label: `${idxSeries.name} (${prd})`,
+        data: meta.pts,
         borderColor: "#3B82F6",
         backgroundColor: grad,
-        borderWidth: 2,
-        pointRadius: 2.5,
+        borderWidth: 2.2,
+        pointRadius: meta.pts.length > 8 ? 2 : 3.5,
+        pointHoverRadius: 5,
         fill: true,
-        tension: 0.22
+        tension: 0.25
       }]
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      animation: false,
-      plugins: { legend: { display: false } },
+      animation: { duration: 300 },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          mode: "index",
+          intersect: false,
+          callbacks: {
+            label: function(c) {
+              return ` ${idxSeries.name}: ₹${Number(c.parsed.y).toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
+            }
+          }
+        }
+      },
       scales: {
         x: { grid: { color: "rgba(148,163,184,0.12)" } },
         y: { position: "left", grid: { color: "rgba(148,163,184,0.15)" } }
@@ -576,6 +688,7 @@ function renderCapIndicesPerformanceTable() {
   const tbody = document.getElementById("tbody-cap-indices-perf");
   if (!tbody) return;
   const mode = document.querySelector('input[name="cap-idx-Perf-mode"]:checked')?.value || "INDEX";
+  const exch = document.getElementById("sel-cap-idx-exch")?.value || "BSE";
 
   const rowsData = {
     "INDEX": [
