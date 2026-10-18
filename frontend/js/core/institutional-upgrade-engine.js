@@ -1543,7 +1543,7 @@ initWorkstation = function() {
           }
 
           // Determine statutory unit dynamically based on real audited figures
-          s.statutoryUnit = (s.sales >= 10000 || s.mcap >= 50000) ? "THOUSAND_CR" : ((s.sales < 60 && s.mcap < 150) ? "LAKH" : "CR");
+          s.statutoryUnit = "CR";
 
           // Sync into ON_DEMAND_STOCK_CACHE so all tabs, reports, and banners reflect authentic numbers
           if (window.ON_DEMAND_STOCK_CACHE) {

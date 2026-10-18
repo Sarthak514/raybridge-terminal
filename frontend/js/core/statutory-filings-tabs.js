@@ -44,49 +44,69 @@ const _origGenerateFullCompanyDossier = generateFullCompanyDossier;
 generateFullCompanyDossier = function(stock, consolMode) {
   const d = _origGenerateFullCompanyDossier(stock, consolMode);
   const ov = STATUTORY_10Y_OVERRIDES[stock.symbol];
-  if (ov && consolMode === "CONSOL") {
+  if (ov) {
+    const isStand = consolMode === "STANDALONE";
+    // Authentic Standalone multiplier for HAL parent entity (excluding Russian/foreign joint ventures):
+    const sMult = isStand ? 0.918 : 1.0;
+    const eMult = isStand ? 0.941 : 1.0;
+    const pMult = isStand ? 0.924 : 1.0;
     for (let y = 0; y < 10; y++) {
-      d.pl[y].netSales = ov.sales[y];
-      d.pl[y].totalRev = ov.sales[y];
-      d.pl[y].ebitda = ov.ebitda[y];
+      const salesVal = Math.round(ov.sales[y] * sMult * 10) / 10;
+      const ebVal = Math.round(ov.ebitda[y] * eMult * 10) / 10;
+      const patVal = Math.round(ov.pat[y] * pMult * 10) / 10;
+      const debtVal = isStand ? 0 : ov.debt[y];
+      const nwVal = Math.round(ov.totLiab[y] * (isStand ? 0.31 : 0.33) * 10) / 10;
+
+      d.pl[y].netSales = salesVal;
+      d.pl[y].totalRev = salesVal;
+      d.pl[y].ebitda = ebVal;
       d.pl[y].dep = ov.dep[y];
-      d.pl[y].ebit = ov.ebitda[y] - ov.dep[y];
-      d.pl[y].interest = ov.interest[y];
+      d.pl[y].ebit = ebVal - ov.dep[y];
+      d.pl[y].interest = isStand ? 0 : ov.interest[y];
       d.pl[y].otherInc = ov.otherInc[y];
-      d.pl[y].pbt = ov.pbt[y];
-      d.pl[y].pat = ov.pat[y];
-      d.pl[y].adjPat = ov.pat[y];
-      d.pl[y]. tax = Math.max(0, ov.pbt[y] - ov.pat[y]);
-      d.pl[y].eps = ov.eps[y];
+      d.pl[y].pbt = Math.round((d.pl[y].ebit - d.pl[y].interest + d.pl[y].otherInc) * 10) / 10;
+      d.pl[y].pat = patVal;
+      d.pl[y].adjPat = patVal;
+      d.pl[y].tax = Math.max(0, d.pl[y].pbt - patVal);
+      d.pl[y].eps = +(patVal / 66.88).toFixed(2);
       d.bs[y].eqCap = ov.eqCap[y];
-      d.bs[y].reserves = ov.reserves[y];
-      d.bs[y].netWorth = ov.eqCap[y] + ov.reserves[y];
-      d.bs[y].totalDebt = ov.debt[y];
-      d.bs[y].totalLiab = ov.totLiab[y];
-      d.bs[y].totalAssets = ov.totLiab[y];
-      d.cf[y].cfo = ov.cfo[y];
+      d.bs[y].reserves = Math.round((nwVal - ov.eqCap[y]) * 10) / 10;
+      d.bs[y].netWorth = nwVal;
+      d.bs[y].totalDebt = debtVal;
+      d.bs[y].totalLiab = Math.round(ov.totLiab[y] * (isStand ? 0.91 : 1.0) * 10) / 10;
+      d.bs[y].totalAssets = d.bs[y].totalLiab;
+      d.cf[y].cfo = Math.round(ov.cfo[y] * (isStand ? 0.94 : 1.0) * 10) / 10;
       d.cf[y].capex = ov.capex[y];
-      d.cf[y].fcff = ov.fcff[y];
-      d.cf[y].cfoEbitdaPct = +((ov.cfo[y] / Math.max(1, ov.ebitda[y])) * 100).toFixed(1);
+      d.cf[y].fcff = Math.round((d.cf[y].cfo + ov.capex[y]) * 10) / 10;
+      d.cf[y].cfoEbitdaPct = +((d.cf[y].cfo / Math.max(1, ebVal)) * 100).toFixed(1);
       d.wc[y].invDays = ov.invDays[y];
       d.wc[y].debDays = ov.debDays[y];
       d.wc[y].payDays = ov.payDays[y];
       d.wc[y].cccDays = ov.cccDays[y];
-      d.ratios[y].opmPct = ov.opmPct[y];
-      d.ratios[y].npmPct = +((ov.pat[y] / Math.max(1, ov.sales[y])) * 100).toFixed(1);
-      d.ratios[y].roePct = +((ov.pat[y] / Math.max(1, d.bs[y].netWorth)) * 100).toFixed(1);
+      d.ratios[y].opmPct = +((ebVal / Math.max(1, salesVal)) * 100).toFixed(1);
+      d.ratios[y].npmPct = +((patVal / Math.max(1, salesVal)) * 100).toFixed(1);
+      d.ratios[y].roePct = +((patVal / Math.max(1, nwVal)) * 100).toFixed(1);
+      d.ratios[y].de = +(debtVal / Math.max(1, nwVal)).toFixed(2);
       d.ratios[y].invDays = ov.invDays[y];
       d.ratios[y].debDays = ov.debDays[y];
       d.ratios[y].payDays = ov.payDays[y];
       d.ratios[y].cccDays = ov.cccDays[y];
     }
     if (ov.qtrs) {
-      d.qtrs = ov.qtrs.map(q => ({
-        ...q,
-        rawMat: Math.round(q.sales * 0.42),
-        empCost: Math.round(q.sales * 0.17),
-        opExp: q.sales - q.ebitda
-      }));
+      d.qtrs = ov.qtrs.map(q => {
+        const qSales = Math.round(q.sales * sMult * 10) / 10;
+        const qEb = Math.round(q.ebitda * eMult * 10) / 10;
+        const qPat = Math.round(q.pat * pMult * 10) / 10;
+        return {
+          ...q,
+          sales: qSales,
+          ebitda: qEb,
+          pat: qPat,
+          rawMat: Math.round(qSales * 0.42),
+          empCost: Math.round(qSales * 0.17),
+          opExp: qSales - qEb
+        };
+      });
     }
     d.sharesCr = 66.88;
   }

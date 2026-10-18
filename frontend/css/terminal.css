@@ -152,7 +152,7 @@
       color: var(--win-accent);
       font-weight: bold;
       text-align: left;
-      padding: 2px 5px;
+      padding: 5px 8px;
       border: 1px solid var(--win-grid);
       position: sticky;
       top: 0;
@@ -163,7 +163,7 @@
     }
 
     .inst-table td {
-      padding: 2px 5px;
+      padding: 4px 8px;
       border: 1px solid var(--win-grid);
       white-space: nowrap;
       font-variant-numeric: tabular-nums;

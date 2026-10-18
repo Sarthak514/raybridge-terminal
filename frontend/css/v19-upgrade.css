@@ -52,7 +52,7 @@
   #tab-shareholding .bevel-inset:has(#tbl-shareholding),
   #tab-ectr .bevel-inset:has(#tbl-ectr-guidance-bridge),
   #tab-redflag .bevel-inset:has(#tbl-rf-checklist) {
-    max-height: 420px;
+    max-height: 620px;
     overflow-y: auto !important;
   }
 
@@ -76,11 +76,11 @@
     padding-bottom: 0 !important;
   }
   body.compact-header-mode #main-workspace {
-    gap: 2px !important;
-    padding: 2px !important;
+    gap: 8px !important;
+    padding: 8px 10px !important;
   }
   body.compact-header-mode #mdi-content-area {
-    padding: 4px !important;
+    padding: 8px 10px !important;
   }
 
   /* 3. MULTI-YEAR SELECTOR BAR STYLING */
@@ -156,3 +156,40 @@
     0%, 100% { border-color: #FF3B30; box-shadow: 0 0 6px rgba(255, 59, 48, 0.45); }
     50% { border-color: #FF9900; box-shadow: 0 0 2px rgba(255, 153, 0, 0.25); }
   }
+
+/* ============================================================================
+   AUTHENTIC BLOOMBERG TERMINAL SPLC (SUPPLY CHAIN ANALYSIS) STYLES
+   ============================================================================ */
+.splc-header-container {
+  background: #0B0F17;
+  border: 1px solid #2A3648;
+}
+.splc-insight-card {
+  background: #0B0F17;
+  border: 1px solid #1E293B;
+  min-height: 120px;
+}
+.splc-insight-card:hover {
+  border-color: #38495E;
+}
+.splc-master-table th {
+  background: #161F2C !important;
+  color: #FF9900 !important;
+  padding: 6px 10px !important;
+  font-size: 10.5px !important;
+  font-weight: bold !important;
+  letter-spacing: 0.3px;
+}
+.splc-master-table td {
+  padding: 5px 10px !important;
+  font-size: 11px !important;
+  border-color: #1A2332 !important;
+}
+.splc-master-table tr:hover td {
+  background: #162235 !important;
+}
+.splc-nav-pill {
+  transition: all 0.15s ease-in-out;
+  cursor: pointer;
+  user-select: none;
+}

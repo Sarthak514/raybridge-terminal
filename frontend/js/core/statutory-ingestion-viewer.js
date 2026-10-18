@@ -80,7 +80,7 @@ function buildExactStatutoryDocumentPayload(info, s, d) {
       valText: info.valText || "—",
       softwareSource: info.softwareSource || "Official Exchange Daily Settlement Feed",
       standardRef: info.standardRef || "Regulated Exchange Rulebook",
-      exactFilingUrl: info.primaryUrl || info.pdfUrl || "https://www.theice.com/products/219/Brent-Crude-Futures",
+      exactFilingUrl: info.primaryUrl || info.pdfUrl || "",
       bseDirectUrl: info.secondaryUrl || "https://www.mcxindia.com/market-data/spot-market-price",
       mcaXbrlUrl: info.tertiaryUrl || "https://www.lme.com/en/market-data",
       primaryBtnLabel: info.primaryBtnLabel || "1. Open Official Exchange Settlement [EXT]",

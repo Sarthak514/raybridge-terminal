@@ -1527,118 +1527,173 @@
         </div>
 
         <!-- TAB 9: [F9] SPLC <GO> BLOOMBERG-STYLE INTERACTIVE SUPPLY CHAIN NETWORK & INDUSTRY-SPECIFIC VALUE CHAIN -->
-        <div id="tab-splc" class="tab-pane hidden space-y-2">
-          <!-- Top SPLC Industry Archetype Header & Quantified Value-Chain Flow Bar -->
-          <div class="bevel-panel p-1.5 flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-2 flex-wrap">
-              <span class="px-1.5 py-0.5 bg-[#FF9900] text-black font-bold text-[10px]">SPLC &lt;GO&gt;</span>
-              <span class="font-bold text-xs" id="splc-archetype-title">INDUSTRY SUPPLY CHAIN ARCHETYPE: LOADING...</span>
+        <!-- TAB 9: [F9] SPLC <GO> SUPPLY CHAIN ANALYSIS (AUTHENTIC BLOOMBERG TERMINAL SPLC) -->
+        <div id="tab-splc" class="tab-pane hidden space-y-2.5">
+          <!-- TOP BLOOMBERG MASTER BANNER & CONTROLS (PIC 1 & PIC 2) -->
+          <div class="splc-header-container bg-[#0B0F17] border border-[#2A3648] p-2 space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#1E293B] pb-1.5">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span id="splc-ticker-badge" class="px-2.5 py-0.5 bg-[#FF9900] text-black font-bold text-xs uppercase tracking-wide">RELIANCE IN Equity</span>
+                <span class="text-xs text-gray-300 font-semibold cursor-pointer hover:text-[#FF9900]">Export ▼</span>
+                <span class="text-xs text-gray-300 font-semibold cursor-pointer hover:text-[#FF9900]">Peers ▼</span>
+                <span class="text-xs text-gray-300 font-semibold cursor-pointer hover:text-[#FF9900]">Actions ▼</span>
+                <span class="text-xs text-gray-300 font-semibold cursor-pointer hover:text-[#FF9900]">Output ▼</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-[#FF9900] tracking-wider uppercase">Supply Chain Analysis</span>
+              </div>
             </div>
-            <div class="flex items-center gap-1 flex-wrap text-[10px]">
-              <span class="font-bold text-[#FF9900]">SPLC Filter:</span>
-              <button class="win-btn !px-1.5 !py-0 splc-filter-btn active" data-splcf="ALL">All 10x10 Nodes</button>
-              <button class="win-btn !px-1.5 !py-0 splc-filter-btn" data-splcf="TOP5">Top-5 Major (>8% Share)</button>
-              <button class="win-btn !px-1.5 !py-0 splc-filter-btn" data-splcf="LISTED">Listed Counterparties Only</button>
+
+            <!-- Controls, Filters & Mode Switcher -->
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs pt-0.5">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-[#8B949E] font-bold">Filter:</span>
+                <input type="text" id="inp-splc-filter" placeholder="Domiciles, Sectors, or Market Cap" class="win-input text-xs w-60 !py-0.5 !px-2 font-normal text-white placeholder-gray-500" oninput="if(typeof filterSplcNodes==='function')filterSplcNodes(this.value)" />
+                <span class="text-[#8B949E] font-bold ml-2">As of:</span>
+                <span id="splc-as-of-date" class="px-1.5 py-0.5 bg-[#121A27] border border-[#2A3648] text-gray-200 font-mono">18-Oct-2026</span>
+                <span class="text-[#8B949E] font-bold ml-2">Currency:</span>
+                <select id="sel-splc-currency" class="win-select !py-0 text-xs font-bold text-[#FF9900]">
+                  <option value="INR" selected>INR (₹)</option>
+                  <option value="USD">USD ($)</option>
+                </select>
+              </div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-[#8B949E] font-bold">Show As:</span>
+                <button id="btn-splc-show-table" class="win-btn active !px-2.5 !py-0.5 font-bold" onclick="setSplcViewMode('TABLE')">8) Table</button>
+                <button id="btn-splc-show-chart" class="win-btn !px-2.5 !py-0.5 font-bold" onclick="setSplcViewMode('CHART')">7) Chart</button>
+                <span class="text-[#8B949E] font-bold ml-2">Sort By:</span>
+                <select id="sel-splc-sort" class="win-select !py-0 text-xs text-[#FF9900] font-bold" onchange="renderSplcTab()">
+                  <option value="EXPOSURE" selected>Quantified Company Exposures</option>
+                  <option value="SHARE">Cost / Rev Share %</option>
+                  <option value="ALPHA">Counterparty Name (A-Z)</option>
+                </select>
+              </div>
             </div>
-            <div class="flex items-center gap-2 text-[10px]" id="splc-summary-metrics"></div>
+
+            <!-- Mini Navigation Tabs (Pic 1) -->
+            <div class="splc-sub-nav flex items-center gap-1 text-[11px] pt-1 border-t border-[#1E293B]">
+              <button class="splc-nav-pill active px-3 py-0.5 font-bold text-white bg-[#1E293B] border border-[#FF9900]" data-splc-sub="summary" onclick="switchSplcSubTab('summary')">Summary</button>
+              <button class="splc-nav-pill px-3 py-0.5 text-gray-400 hover:text-white bg-[#0D131D] border border-[#1E293B]" data-splc-sub="keymetrics" onclick="switchSplcSubTab('keymetrics')">Key Metrics</button>
+              <button class="splc-nav-pill px-3 py-0.5 text-gray-400 hover:text-white bg-[#0D131D] border border-[#1E293B]" data-splc-sub="geo" onclick="switchSplcSubTab('geo')">Geo-Exposure</button>
+              <button class="splc-nav-pill px-3 py-0.5 text-gray-400 hover:text-white bg-[#0D131D] border border-[#1E293B]" data-splc-sub="risks" onclick="switchSplcSubTab('risks')">Risks</button>
+              <button class="splc-nav-pill px-3 py-0.5 text-gray-400 hover:text-white bg-[#0D131D] border border-[#1E293B]" data-splc-sub="commodities" onclick="switchSplcSubTab('commodities')">Commodities</button>
+              <button class="splc-nav-pill px-3 py-0.5 text-gray-400 hover:text-white bg-[#0D131D] border border-[#1E293B]" data-splc-sub="sustainability" onclick="switchSplcSubTab('sustainability')">Sustainability</button>
+            </div>
           </div>
 
-          <!-- BLOOMBERG SPLC 3-TIER VISUAL NETWORK DIAGRAM (UPSTREAM SUPPLIERS -> CENTRAL COMPANY -> DOWNSTREAM BUYERS) -->
-          <div class="bevel-panel p-1.5">
-            <div class="win-subbar mb-1">
-              <span>RAYBRIDGE SPLC INTERACTIVE VALUE-CHAIN NETWORK MAP (CLICK ANY SUPPLIER OR BUYER NODE TO INSPECT EXPOSURE)</span>
-              <span id="splc-map-subtitle">Quantified Annual Flows &amp; Cost/Revenue Share (%)</span>
-            </div>
-            <div class="bevel-inset p-2">
-              <div class="grid grid-cols-1 lg:grid-cols-12 gap-2 items-center">
-                <!-- Left 4 Cols: Top 10 Upstream Suppliers / Sellers -->
-                <div class="lg:col-span-4 space-y-1">
-                  <div class="text-[10px] font-bold text-[#FF9900] uppercase border-b border-gray-700 pb-0.5 flex justify-between items-center">
-                    <span id="splc-upstream-hdr"><< TOP 10 UPSTREAM SUPPLIERS / SELLERS</span>
-                    <span class="px-1 bg-[#161F2C] text-[#FF9900]">10 SELLERS (100% COGS)</span>
-                  </div>
-                  <div id="splc-upstream-nodes" class="space-y-1 max-h-[420px] overflow-y-auto pr-0.5"></div>
-                </div>
+          <!-- SPLC TABLE VIEW (AUTHENTIC PIC 1 LAYOUT) -->
+          <div id="splc-table-view" class="space-y-3">
+            <!-- 5 HORIZONTAL ANALYTICAL INSIGHT CARDS -->
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-2">
+              <!-- Card 1: Top Geographies » -->
+              <div class="splc-insight-card bg-[#0D131D] border border-[#2A3648] p-2 flex flex-col justify-between">
+                <div class="text-[11px] font-bold text-[#FF9900] border-b border-gray-800 pb-1">Top Geographies »</div>
+                <table class="w-full text-[10px] mt-1">
+                  <thead><tr class="text-gray-400 border-b border-gray-800"><th class="text-left font-normal py-0.5">Country/Region</th><th class="text-right font-normal py-0.5" id="th-geo-facs">Facs</th><th class="text-right font-normal py-0.5">Supp. Facs</th></tr></thead>
+                  <tbody id="tbody-splc-top-geos"></tbody>
+                </table>
+              </div>
 
-                <!-- Center 4 Cols: Central Company Hub + Selected Node Inspector + HHI Concentration -->
+              <!-- Card 2: Risks » -->
+              <div class="splc-insight-card bg-[#0D131D] border border-[#2A3648] p-2 flex flex-col justify-between">
+                <div class="text-[11px] font-bold text-[#FF9900] border-b border-gray-800 pb-1">Risks »</div>
+                <div id="splc-risk-indicators" class="text-[10px] space-y-1 mt-1"></div>
+              </div>
+
+              <!-- Card 3: Commodity Exposures » -->
+              <div class="splc-insight-card bg-[#0D131D] border border-[#2A3648] p-2 flex flex-col justify-between">
+                <div class="text-[11px] font-bold text-[#FF9900] border-b border-gray-800 pb-1">Commodity Exposures »</div>
+                <table class="w-full text-[10px] mt-1">
+                  <thead><tr class="text-gray-400 border-b border-gray-800"><th class="text-left font-normal py-0.5">Commodities</th><th class="text-right font-normal py-0.5">3M Price Chg.</th></tr></thead>
+                  <tbody id="tbody-splc-cmdty-exp"></tbody>
+                </table>
+              </div>
+
+              <!-- Card 4: Sustainability Insights » -->
+              <div class="splc-insight-card bg-[#0D131D] border border-[#2A3648] p-2 flex flex-col justify-between">
+                <div class="text-[11px] font-bold text-[#FF9900] border-b border-gray-800 pb-1">Sustainability Insights »</div>
+                <table class="w-full text-[10px] mt-1">
+                  <thead><tr class="text-gray-400 border-b border-gray-800"><th class="text-left font-normal py-0.5">Risk Indicator</th><th class="text-right font-normal py-0.5">% Supp.</th><th class="text-right font-normal py-0.5"># Supp.</th></tr></thead>
+                  <tbody id="tbody-splc-sustain"></tbody>
+                </table>
+              </div>
+
+              <!-- Card 5: Competitor Analysis | RV » -->
+              <div class="splc-insight-card bg-[#0D131D] border border-[#2A3648] p-2 flex flex-col justify-between">
+                <div class="text-[11px] font-bold text-[#FF9900] border-b border-gray-800 pb-1">Competitor Analysis | RV »</div>
+                <table class="w-full text-[10px] mt-1">
+                  <thead><tr class="text-gray-400 border-b border-gray-800"><th class="text-left font-normal py-0.5">Competitors</th><th class="text-right font-normal py-0.5">3M Price Chg.</th></tr></thead>
+                  <tbody id="tbody-splc-competitors"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- TWO MASTER SIDE-BY-SIDE TABLES (PIC 1) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+              <!-- Left Master Table: Suppliers (N) » -->
+              <div class="lg:col-span-6 bg-[#0B0F17] border border-[#2A3648] flex flex-col">
+                <div class="px-2.5 py-1.5 bg-[#FF9900] text-black font-bold text-xs flex justify-between items-center">
+                  <span id="splc-hdr-suppliers-count">Suppliers (10) »</span>
+                  <span class="text-[10px] uppercase font-mono tracking-tight text-black opacity-85">Upstream Sourcing Schedule</span>
+                </div>
+                <div class="overflow-x-auto flex-1">
+                  <table class="inst-table w-full splc-master-table">
+                    <thead>
+                      <tr class="bg-[#161F2C] text-[#FF9900] text-[10px]">
+                        <th class="text-left py-1.5 px-2.5">Name</th>
+                        <th class="text-right py-1.5 px-2.5">Supplier's Rev %</th>
+                        <th class="text-right py-1.5 px-2.5" id="th-splc-cost-col">Company's Cost % ↓</th>
+                        <th class="text-right py-1.5 px-2.5">3M Price Chg.</th>
+                      </tr>
+                    </thead>
+                    <tbody id="tbody-splc-master-suppliers"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Right Master Table: Customers (N) » -->
+              <div class="lg:col-span-6 bg-[#0B0F17] border border-[#2A3648] flex flex-col">
+                <div class="px-2.5 py-1.5 bg-[#FF9900] text-black font-bold text-xs flex justify-between items-center">
+                  <span id="splc-hdr-customers-count">Customers (10) »</span>
+                  <span class="text-[10px] uppercase font-mono tracking-tight text-black opacity-85">Downstream Revenue Channels</span>
+                </div>
+                <div class="overflow-x-auto flex-1">
+                  <table class="inst-table w-full splc-master-table">
+                    <thead>
+                      <tr class="bg-[#161F2C] text-[#FF9900] text-[10px]">
+                        <th class="text-left py-1.5 px-2.5">Name</th>
+                        <th class="text-right py-1.5 px-2.5" id="th-splc-rev-col">Company's Rev % ↓</th>
+                        <th class="text-right py-1.5 px-2.5">Customer's Cost %</th>
+                        <th class="text-right py-1.5 px-2.5">3M Price Chg.</th>
+                      </tr>
+                    </thead>
+                    <tbody id="tbody-splc-master-customers"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SPLC CHART VIEW (AUTHENTIC PIC 2 LAYOUT) -->
+          <div id="splc-chart-view" class="hidden space-y-3">
+            <div class="bg-[#070B11] border border-[#2A3648] p-3 rounded">
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
+                <!-- Left Stack: Suppliers -->
+                <div class="lg:col-span-4 space-y-1.5" id="splc-chart-suppliers-stack"></div>
+
+                <!-- Center Hub: Central Company Box -->
                 <div class="lg:col-span-4 flex flex-col items-center justify-center space-y-2">
-                  <div id="splc-center-hub" class="w-full bevel-outset p-2 border-2 border-[#FF9900] text-center space-y-1"></div>
-                  <!-- Selected Counterparty Node Drill-Down Card -->
-                  <div id="splc-node-inspector" class="w-full bevel-panel p-2 text-[10px] space-y-1"></div>
-                  <!-- Supply Chain HHI Concentration & Working Capital Float Box -->
-                  <div id="splc-hhi-box" class="w-full bevel-inset p-2 text-[10px] space-y-1"></div>
-                </div>
-
-                <!-- Right 4 Cols: Top 10 Downstream Buyers / Clients -->
-                <div class="lg:col-span-4 space-y-1">
-                  <div class="text-[10px] font-bold text-[#00E676] uppercase border-b border-gray-700 pb-0.5 flex justify-between items-center">
-                    <span class="px-1 bg-[#161F2C] text-[#00E676]">10 BUYERS (100% REV)</span>
-                    <span id="splc-downstream-hdr">TOP 10 DOWNSTREAM BUYERS / CLIENTS >></span>
+                  <div class="text-[10px] font-mono text-gray-400">Exposure to Related Entities (Quantified Cost & Rev)</div>
+                  <div id="splc-chart-hub" class="w-full max-w-sm bg-[#111722] border-2 border-[#FF3B30] p-3 text-center rounded space-y-1 shadow-lg"></div>
+                  <!-- Comps Bar -->
+                  <div class="w-full text-center pt-2">
+                    <div class="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">Bloomberg Peer Comps</div>
+                    <div id="splc-chart-comps-bar" class="flex flex-wrap items-center justify-center gap-1.5"></div>
                   </div>
-                  <div id="splc-downstream-nodes" class="space-y-1 max-h-[420px] overflow-y-auto pr-0.5"></div>
                 </div>
-              </div>
-            </div>
-          </div>
 
-          <!-- Detailed Upstream & Downstream Tabular Schedules -->
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-2">
-            <div class="lg:col-span-6 bevel-panel p-1">
-              <div class="win-subbar mb-1">
-                <span id="splc-tbl-sup-title">UPSTREAM SUPPLIERS &amp; INPUT COST SCHEDULE</span>
-                <span>Click Row to Inspect Counterparty</span>
-              </div>
-              <div class="bevel-inset overflow-x-auto">
-                <table class="inst-table">
-                  <thead>
-                    <tr><th>Supplier / Input Category</th><th>Role / Tier</th><th class="text-right">Cost Share %</th><th class="text-right">Annual Spend</th><th>Pricing / Hedge</th></tr>
-                  </thead>
-                  <tbody id="tbody-splc-suppliers"></tbody>
-                </table>
-              </div>
-            </div>
-
-            <div class="lg:col-span-6 bevel-panel p-1">
-              <div class="win-subbar mb-1">
-                <span id="splc-tbl-cust-title">DOWNSTREAM BUYERS, VERTICALS &amp; OFFTAKE SCHEDULE</span>
-                <span>Click Row to Inspect Channel</span>
-              </div>
-              <div class="bevel-inset overflow-x-auto">
-                <table class="inst-table">
-                  <thead>
-                    <tr><th>Buyer / Client Vertical</th><th>Contract Model</th><th class="text-right">Rev Share %</th><th class="text-right">Annual Billing</th><th>Settlement / Terms</th></tr>
-                  </thead>
-                  <tbody id="tbody-splc-customers"></tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-2">
-            <div class="lg:col-span-7 bevel-panel p-1">
-              <div class="win-subbar mb-1">
-                <span id="splc-tbl-plant-title">SECTOR-SPECIFIC OPERATIONAL FOOTPRINT &amp; VALUE-CHAIN KPIS</span>
-                <span id="splc-tbl-plant-meta">Industry-Optimized Metrics</span>
-              </div>
-              <div class="bevel-inset overflow-x-auto">
-                <table class="inst-table">
-                  <thead id="thead-splc-plants">
-                    <tr><th>Operational Hub / KPI Category</th><th>Primary Function</th><th>Capacity / Scale</th><th class="text-right">Utilization / Metric</th><th>Benchmark / Status</th></tr>
-                  </thead>
-                  <tbody id="tbody-splc-plants"></tbody>
-                </table>
-              </div>
-            </div>
-
-            <div class="lg:col-span-5 bevel-panel p-1">
-              <div class="win-subbar mb-1"><span>GEOGRAPHIC REVENUE &amp; CURRENCY EXPOSURE SPLIT (FY26)</span></div>
-              <div class="bevel-inset overflow-x-auto">
-                <table class="inst-table">
-                  <thead>
-                    <tr><th>Geographic Region</th><th class="text-right">Revenue</th><th class="text-right">Share %</th><th class="text-right">YoY Growth %</th><th>Billing Currency</th></tr>
-                  </thead>
-                  <tbody id="tbody-splc-geo"></tbody>
-                </table>
+                <!-- Right Stack: Customers -->
+                <div class="lg:col-span-4 space-y-1.5" id="splc-chart-customers-stack"></div>
               </div>
             </div>
           </div>

@@ -11,7 +11,7 @@
 
 const MASTER_26_COMMODITIES = [
   // Energy & Hydrocarbons (ICE / NYMEX / Platts — Verified 16-17 Oct 2026)
-  { key: "crude", sym: "CO1 Comdty", name: "ICE Brent Crude Oil", cat: "ENERGY", unit: "$/bbl", base: 109.86, last: 109.86, high24h: 110.20, low24h: 105.90, chg: +3.94, pct: +3.72, step: 0.04, dec: 2, source: "ICE Futures Europe Official Settlement", pdfUrl: "https://www.theice.com/products/219/Brent-Crude-Futures", impact: "Upstream E&P (+ONGC/OIL), O2C GRM (Reliance), Paints/Aviation Input Cost" },
+  { key: "crude", sym: "CO1 Comdty", name: "ICE Brent Crude Oil", cat: "ENERGY", unit: "$/bbl", base: 109.86, last: 109.86, high24h: 110.20, low24h: 105.90, chg: +3.94, pct: +3.72, step: 0.04, dec: 2, source: "ICE Futures Europe Official Settlement", pdfUrl: "", impact: "Upstream E&P (+ONGC/OIL), O2C GRM (Reliance), Paints/Aviation Input Cost" },
   { key: "wti", sym: "CL1 Comdty", name: "NYMEX WTI Crude Oil", cat: "ENERGY", unit: "$/bbl", base: 101.84, last: 101.84, high24h: 102.45, low24h: 97.90, chg: +3.87, pct: +3.95, step: 0.04, dec: 2, source: "CME NYMEX Official Settlement", pdfUrl: "https://www.cmegroup.com/markets/energy/crude-oil/light-sweet-crude.html", impact: "Global Petrochemical Cracker & US Fuel Benchmark" },
   { key: "natgas", sym: "NG1 Comdty", name: "Henry Hub Natural Gas", cat: "ENERGY", unit: "$/MMBtu", base: 3.12, last: 3.12, high24h: 3.26, low24h: 3.08, chg: -0.12, pct: -3.71, step: 0.01, dec: 2, source: "NYMEX Henry Hub Gas Settlement", pdfUrl: "https://www.eia.gov/naturalgas/weekly/", impact: "City Gas (IGL/MGL/ATGL), Urea Fertilizers & Gas Power" },
   { key: "lng", sym: "JKM LNG", name: "Platts JKM / Qatar Spot LNG", cat: "ENERGY", unit: "$/MMBtu", base: 13.85, last: 13.85, high24h: 14.10, low24h: 13.60, chg: +0.20, pct: +1.45, step: 0.02, dec: 2, source: "S&P Global Platts JKM / Petronet Regas", pdfUrl: "https://ppac.gov.in/", impact: "Petronet LNG, GAIL, GSPL & Industrial PNG Ceramics" },
@@ -315,9 +315,9 @@ const EXACT_COMMODITY_PROVENANCE_MAP = {
     softwareSource: "ICE Futures Europe (Official Ring Settlement) & U.S. EIA",
     standardRef: "ICE Rulebook Chapter 219 (Brent Crude Futures Cash Settlement)",
     entityLabel: "ICE Brent Crude Oil Futures (Global Petroleum Benchmark)",
-    pdfUrl: "https://www.theice.com/products/219/Brent-Crude-Futures",
+    pdfUrl: "",
     pdfLabel: "Open Official ICE Brent Futures Settlement & Specifications",
-    primaryUrl: "https://www.theice.com/products/219/Brent-Crude-Futures",
+    primaryUrl: "",
     primaryLabel: "[ICE EUROPE SETTLEMENT]",
     secondaryUrl: "https://www.eia.gov/dnav/pet/pet_pri_spt_s1_d.htm",
     secondaryLabel: "[US EIA OFFICIAL SPOT]",
@@ -867,8 +867,11 @@ function resolveStatutoryProvenanceForElement(el) {
   const symEnc = encodeURIComponent(s.symbol);
   const exactPdfMap = (s.filings && s.filings.exactPdfMap) || s.exactPdfMap || {};
 
-  // Check if inside Top Index / Commodity Ticker Bar
-  if (el.closest("#index-ticker-bar")) {
+  // Suppress audit function for commodities & index ticker bar per user requirement
+  if (el.closest("#index-ticker-bar") || el.closest(".master-commodities-table") || el.closest("[data-audit-source*='Commodity']") || el.closest("[data-audit-source*='Futures']")) {
+    return null;
+  }
+  if (false && el.closest("#index-ticker-bar")) {
     const elId = (el.id || "").toUpperCase();
     const rawTxt = el.innerText.trim().toUpperCase();
     const parentTxt = el.parentElement ? el.parentElement.innerText.trim().toUpperCase() : "";

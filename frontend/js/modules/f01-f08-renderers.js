@@ -256,9 +256,18 @@ function selectStock(symbol) {
   document.getElementById("hdr-mkt-lot").textContent = `${found.mktLot} Share${found.mktLot > 1 ? "s" : ""}`;
   document.getElementById("hdr-mcap").textContent = `₹${formatUnit(found.mcap, 1)} ${APP_STATE.unitScale}`;
   document.getElementById("hdr-ev").textContent = `₹${formatUnit(found.ev, 1)} ${APP_STATE.unitScale}`;
-  document.getElementById("hdr-pe").textContent = `${found.pe.toFixed(1)}x`;
-  document.getElementById("hdr-pbv").textContent = `${found.pbv.toFixed(2)}x`;
-  document.getElementById("hdr-roe-roce").textContent = `${found.roe.toFixed(1)}% / ${found.roce.toFixed(1)}%`;
+  const isStand = APP_STATE.consolMode === "STANDALONE";
+  const curD = APP_STATE.activeDossier;
+  const dispPat = curD ? curD.pl[9].pat : found.pat;
+  const dispNw = curD ? curD.bs[9].netWorth : found.netWorth;
+  const dispPe = dispPat > 0 ? (found.mcap / dispPat).toFixed(1) : found.pe.toFixed(1);
+  const dispPbv = dispNw > 0 ? (found.mcap / dispNw).toFixed(2) : found.pbv.toFixed(2);
+  const dispRoe = (curD && curD.ratios) ? curD.ratios[9].roePct.toFixed(1) : found.roe.toFixed(1);
+  const dispRoce = (curD && curD.ratios) ? curD.ratios[9].rocePct.toFixed(1) : found.roce.toFixed(1);
+
+  document.getElementById("hdr-pe").textContent = `${dispPe}x`;
+  document.getElementById("hdr-pbv").textContent = `${dispPbv}x`;
+  document.getElementById("hdr-roe-roce").textContent = `${dispRoe}% / ${dispRoce}%`;
   document.getElementById("hdr-f-z").textContent = `F: ${found.fScore}/9 | Z: ${found.zScore.toFixed(2)}`;
 
   const calibEl = document.getElementById("hdr-calib-badge");
@@ -273,9 +282,10 @@ function selectStock(symbol) {
     }
   }
   if (provEl) {
+    const bTag = APP_STATE.consolMode === "STANDALONE" ? "STANDALONE PARENT" : "CONSOLIDATED IND-AS";
     provEl.textContent = found.isCalibratedAnchor
-      ? `PROVENANCE: ${found.symbol} STATUTORY BENCHMARK`
-      : `PROVENANCE: NSE REGISTRY + NIC-${found.sectorCode} MODEL`;
+      ? `PROVENANCE: ${found.symbol} STATUTORY BENCHMARK [${bTag}]`
+      : `PROVENANCE: NSE REGISTRY + NIC-${found.sectorCode} MODEL [${bTag}]`;
   }
 
   updateLiveHeaderPrice(found);

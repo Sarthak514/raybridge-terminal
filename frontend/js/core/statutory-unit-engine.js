@@ -8,8 +8,8 @@ const ON_DEMAND_STOCK_CACHE = {};
 // Latest Audited FY2026 / Q4FY26 Statutory Filings & Facts Database (Fetched On-Demand When User Searches a Stock)
 const LATEST_STATUTORY_STOCK_FACTS_DB = {
   "RELIANCE": {
-    statutoryUnit: "THOUSAND_CR",
-    unitNote: "RIL Consolidated Ind-AS Schedule III & Investor Presentation state headline figures in ₹ Thousand Crore / ₹ Lakh Crore",
+    statutoryUnit: "CR",
+    unitNote: "RIL Consolidated Ind-AS Schedule III & Investor Presentation state headline figures in ₹ Crore / ₹ Lakh Crore",
     latestPeriod: "FY2026 Audited (Q4 FY26 Ended 31-Mar-2026)",
     filingDate: "16-Oct-2026 (NSE NEAPS / BSE Reg. 33 Sync)",
     price: 1211.20, mcap: 1636958, sales: 964850, opm: 18.4, npm: 7.7, roe: 14.8, roce: 16.2, de: 0.42,
@@ -21,8 +21,8 @@ const LATEST_STATUTORY_STOCK_FACTS_DB = {
     ]
   },
   "TCS": {
-    statutoryUnit: "THOUSAND_CR",
-    unitNote: "TCS Consolidated Ind-AS Financial Statements & Fact Sheet state aggregate figures in ₹ Thousand Crore / ₹ Crore",
+    statutoryUnit: "CR",
+    unitNote: "TCS Consolidated Ind-AS Financial Statements & Fact Sheet state aggregate figures in ₹ Crore / ₹ Crore",
     latestPeriod: "FY2026 Audited & Q2 FY27 Filing Sync",
     filingDate: "16-Oct-2026 (NSE NEAPS / BSE Reg. 33 Sync)",
     price: 2465.00, mcap: 891267, sales: 255400, opm: 26.8, npm: 20.2, roe: 51.4, roce: 64.2, de: 0.04,
@@ -30,38 +30,38 @@ const LATEST_STATUTORY_STOCK_FACTS_DB = {
       "LTM Total Contract Value (TCV) Deal Wins: $42.8 Billion (Book-to-Bill 1.32x)",
       "Global Engineering & Consulting Headcount: 6,01,546 Associates | LTM Attrition 12.4%",
       "BFSI & North America Core Verticals: 51.5% North America | 31.8% BFSI",
-      "Cash & Investable Treasury Surplus: ₹48.42 Thousand Cr. | Payout > 85% of FCF"
+      "Cash & Investable Treasury Surplus: ₹48,420 Crore | Payout > 85% of FCF"
     ]
   },
   "HDFCBANK": {
-    statutoryUnit: "LAKH_CR",
-    unitNote: "HDFC Bank Balance Sheet & RBI Basel-III Pillar-3 Disclosures report Advances, Deposits & Assets in ₹ Lakh Crore / ₹ Thousand Crore",
+    statutoryUnit: "CR",
+    unitNote: "HDFC Bank Balance Sheet & RBI Basel-III Pillar-3 Disclosures report Advances, Deposits & Assets in ₹ Lakh Crore / ₹ Crore",
     latestPeriod: "FY2026 Audited (Post-Merger Consolidated)",
     filingDate: "16-Oct-2026 (NSE NEAPS / RBI DBIE Filing)",
     price: 728.85, mcap: 1114500, sales: 318500, opm: 32.5, npm: 24.6, roe: 16.9, roce: 14.8, de: 1.15,
     keyFacts: [
-      "Gross Advances Book: ₹26.84 Lakh Cr. | Total Deposits: ₹25.42 Lakh Cr. (CASA 38.2%)",
+      "Gross Advances Book: ₹26,84,300 Crore | Total Deposits: ₹25,42,100 Crore (CASA 38.2%)",
       "Asset Quality: Gross NPA 1.24% | Net NPA 0.33% | Provision Coverage (PCR) 74.5%",
       "Basel-III Capital Adequacy (CRAR): 19.2% (CET-1 at 17.1%)",
       "Pan-India Distribution Network: 8,850+ Branches & 21,100+ ATMs"
     ]
   },
   "SBIN": {
-    statutoryUnit: "LAKH_CR",
-    unitNote: "State Bank of India Statutory Balance Sheet reports Deposits, Advances & Total Assets in ₹ Lakh Crore / ₹ Thousand Crore",
+    statutoryUnit: "CR",
+    unitNote: "State Bank of India Statutory Balance Sheet reports Deposits, Advances & Total Assets in ₹ Lakh Crore / ₹ Crore",
     latestPeriod: "FY2026 Audited Central Board Filing",
     filingDate: "16-Oct-2026 (NSE NEAPS / RBI Filing)",
     price: 962.60, mcap: 887708, sales: 462000, opm: 28.4, npm: 18.6, roe: 18.4, roce: 13.8, de: 1.35,
     keyFacts: [
-      "Total Deposits Franchise: ₹51.48 Lakh Cr. (CASA 40.8%) | Gross Advances: ₹39.20 Lakh Cr.",
+      "Total Deposits Franchise: ₹51,48,200 Crore (CASA 40.8%) | Gross Advances: ₹39,20,500 Crore",
       "Asset Quality: Gross NPA 1.98% | Net NPA 0.51% | Credit Cost 0.28%",
       "Domestic Net Interest Margin (NIM): 3.38% | YONO Digital Users: 78+ Million",
       "Total Branch Footprint: 22,580+ Branches across India"
     ]
   },
   "ICICIBANK": {
-    statutoryUnit: "THOUSAND_CR",
-    unitNote: "ICICI Bank Consolidated Schedule III & Basel-III Filings report financials in ₹ Thousand Crore",
+    statutoryUnit: "CR",
+    unitNote: "ICICI Bank Consolidated Schedule III & Basel-III Filings report financials in ₹ Crore",
     latestPeriod: "FY2026 Audited (31-Mar-2026)",
     filingDate: "16-Oct-2026 (NSE NEAPS / BSE Reg. 33)",
     price: 1397.00, mcap: 988450, sales: 186400, opm: 34.0, npm: 29.4, roe: 18.6, roce: 15.9, de: 1.08,
@@ -72,8 +72,8 @@ const LATEST_STATUTORY_STOCK_FACTS_DB = {
     ]
   },
   "BHARTIARTL": {
-    statutoryUnit: "THOUSAND_CR",
-    unitNote: "Bharti Airtel Consolidated Ind-AS Statements & KPI Factbook report financials in ₹ Thousand Crore / ₹ Million",
+    statutoryUnit: "CR",
+    unitNote: "Bharti Airtel Consolidated Ind-AS Statements & KPI Factbook report financials in ₹ Crore / ₹ Million",
     latestPeriod: "FY2026 Audited Consolidated",
     filingDate: "16-Oct-2026 (NSE NEAPS / TRAI Sync)",
     price: 1905.00, mcap: 1141501, sales: 168900, opm: 52.8, npm: 17.0, roe: 19.2, roce: 16.5, de: 1.48,
@@ -84,32 +84,32 @@ const LATEST_STATUTORY_STOCK_FACTS_DB = {
     ]
   },
   "LT": {
-    statutoryUnit: "THOUSAND_CR",
-    unitNote: "Larsen & Toubro Consolidated Order Book & Ind-AS Statements report headline figures in ₹ Thousand Crore / ₹ Lakh Crore",
+    statutoryUnit: "CR",
+    unitNote: "Larsen & Toubro Consolidated Order Book & Ind-AS Statements report headline figures in ₹ Crore / ₹ Lakh Crore",
     latestPeriod: "FY2026 Audited & Q1 FY27 Order Backlog Sync",
     filingDate: "16-Oct-2026 (NSE NEAPS Reg. 30 / 33)",
     price: 3627.10, mcap: 499442, sales: 290137, opm: 11.8, npm: 6.7, roe: 16.8, roce: 14.9, de: 0.82,
     keyFacts: [
-      "Record Consolidated Order Book: ₹779.00 Thousand Cr. (₹7.79 Lakh Cr. | 49% International)",
-      "Order Inflow Momentum: ₹342.40 Thousand Cr. | 88% Protected by WPI/PVC Escalation Clauses",
+      "Record Consolidated Order Book: ₹7,79,000 Crore (₹7,79,000 Cr | 49% International)",
+      "Order Inflow Momentum: ₹3,42,400 Crore | 88% Protected by WPI/PVC Escalation Clauses",
       "Net Working Capital Intensity: Reduced to 11.8% of Sales | RoNW: 16.8%"
     ]
   },
   "HAL": {
-    statutoryUnit: "THOUSAND_CR",
-    unitNote: "Hindustan Aeronautics (HAL) MoD & Ind-AS Filings state Order Backlog & Revenue in ₹ Thousand Crore / ₹ Crore",
+    statutoryUnit: "CR",
+    unitNote: "Hindustan Aeronautics (HAL) MoD & Ind-AS Filings state Order Backlog & Revenue in ₹ Crore / ₹ Crore",
     latestPeriod: "FY2026 Audited & Oct-2026 MoD Filing",
     filingDate: "16-Oct-2026 (NSE NEAPS / MoD Reg. 30)",
     price: 4989.00, mcap: 333652, sales: 33089, opm: 29.6, npm: 27.5, roe: 24.0, roce: 32.0, de: 0.0,
     keyFacts: [
-      "Confirmed Defence Order Book: ₹254.54 Thousand Cr. (₹2,54,538 Cr | 7.69x Revenue)",
+      "Confirmed Defence Order Book: ₹2,54,538 Crore (₹2,54,538 Cr | 7.69x Revenue)",
       "Key Programs: 83+97 LCA Tejas Mk1A, 156 LCH Prachand, ALH Dhruv & 240 AL-31FP Engines",
-      "Zero-Debt Balance Sheet (D/E 0.00x) with ₹26.40 Thousand Cr. Net Cash & Advances"
+      "Zero-Debt Balance Sheet (D/E 0.00x) with ₹26,400 Crore Net Cash & Advances"
     ]
   },
   "ONGC": {
-    statutoryUnit: "THOUSAND_CR",
-    unitNote: "ONGC Consolidated Ind-AS Statements (incl. HPCL & MRPL) state figures in ₹ Thousand Crore",
+    statutoryUnit: "CR",
+    unitNote: "ONGC Consolidated Ind-AS Statements (incl. HPCL & MRPL) state figures in ₹ Crore",
     latestPeriod: "FY2026 Audited Consolidated",
     filingDate: "16-Oct-2026 (NSE NEAPS / PPAC Sync)",
     price: 222.00, mcap: 279522, sales: 642000, opm: 17.4, npm: 6.8, roe: 15.8, roce: 17.2, de: 0.44,
@@ -120,8 +120,8 @@ const LATEST_STATUTORY_STOCK_FACTS_DB = {
     ]
   },
   "IOC": {
-    statutoryUnit: "THOUSAND_CR",
-    unitNote: "Indian Oil Corporation Consolidated Filings state Revenue & Throughput in ₹ Thousand Crore / ₹ Lakh Crore",
+    statutoryUnit: "CR",
+    unitNote: "Indian Oil Corporation Consolidated Filings state Revenue & Throughput in ₹ Crore / ₹ Lakh Crore",
     latestPeriod: "FY2026 Audited Consolidated",
     filingDate: "16-Oct-2026 (NSE NEAPS / PPAC Sync)",
     price: 130.38, mcap: 183954, sales: 824000, opm: 7.4, npm: 4.2, roe: 16.2, roce: 14.8, de: 0.68,
@@ -131,71 +131,34 @@ const LATEST_STATUTORY_STOCK_FACTS_DB = {
     ]
   },
   "LICI": {
-    statutoryUnit: "LAKH_CR",
-    unitNote: "LIC of India IRDAI & Ind-AS Filings state AUM, Gross Written Premium & Embedded Value in ₹ Lakh Crore / ₹ Thousand Crore",
+    statutoryUnit: "CR",
+    unitNote: "LIC of India IRDAI & Ind-AS Filings state AUM, Gross Written Premium & Embedded Value in ₹ Lakh Crore / ₹ Crore",
     latestPeriod: "FY2026 Audited & IRDAI EV Disclosure",
     filingDate: "16-Oct-2026 (NSE NEAPS / IRDAI Sync)",
     price: 912.00, mcap: 576800, sales: 842000, opm: 6.4, npm: 5.1, roe: 48.2, roce: 52.4, de: 0.0,
     keyFacts: [
-      "Total Assets Under Management (AUM): ₹54.82 Lakh Cr. (#1 Institutional Investor in India)",
-      "Indian Embedded Value (IEV): ₹7.64 Lakh Cr. | VNB Margin: 17.6%",
+      "Total Assets Under Management (AUM): ₹54,82,000 Crore (#1 Institutional Investor in India)",
+      "Indian Embedded Value (IEV): ₹7,64,000 Crore | VNB Margin: 17.6%",
       "Solvency Ratio: 1.98x (vs 1.50x IRDAI Floor)"
     ]
   }
 };
 
-// Determine the Statutory Unit for a given stock (`THOUSAND_CR`, `LAKH_CR`, `CR`, `MN`, `LAKH`)
+// Determine the Statutory Unit for a given stock (`CR`, `CR`, `CR`, `MN`, `LAKH`)
 function resolveStockStatutoryUnitCode(stock) {
   if (!stock) return "CR";
-  // Check if user selected an explicit manual override vs AUTO_STATUTORY
-  const mode = APP_STATE.unitScale || "AUTO_STATUTORY";
-  if (mode !== "AUTO_STATUTORY") {
-    return mode;
-  }
-  // In AUTO_STATUTORY mode, use the stock's statutory unit from on-demand cache or scale heuristics
-  if (stock.statutoryUnit) return stock.statutoryUnit;
-  const cached = ON_DEMAND_STOCK_CACHE[stock.symbol];
-  if (cached && cached.statutoryUnit) return cached.statutoryUnit;
-  const dbEntry = LATEST_STATUTORY_STOCK_FACTS_DB[stock.symbol];
-  if (dbEntry && dbEntry.statutoryUnit) return dbEntry.statutoryUnit;
-
-  // Automatic statutory scale detection based on company financial statement magnitude
-  // Companies with Sales or MCap >= ₹1,00,000 Cr or Banks/PSU Giants state headline figures in Thousand Cr.
-  if (["HDFCBANK", "SBIN", "LICI"].includes(stock.symbol)) return "LAKH_CR";
-  if (stock.sales >= 10000 || stock.mcap >= 50000) return "THOUSAND_CR";
-  if (stock.sales < 60 && stock.mcap < 150) return "LAKH";
+  const mode = APP_STATE.unitScale || "CR";
+  if (mode === "MN" || mode === "LAKH") return mode;
   return "CR";
 }
 
 function getEffectiveUnitMetadata(stock) {
   const s = stock || APP_STATE.activeStock;
   const code = resolveStockStatutoryUnitCode(s);
-  if (code === "THOUSAND_CR") {
-    return {
-      code: "THOUSAND_CR",
-      mult: 0.001, // 1 Thousand Cr = 1,000 Cr
-      shortSuffix: "Th. Cr.",
-      unitName: "Rs. Thousand Cr.",
-      descTag: "(In ₹ Thousand Cr.)",
-      plainDescTag: "(In Thousand Cr.)",
-      decimals: 2
-    };
-  }
-  if (code === "LAKH_CR") {
-    return {
-      code: "LAKH_CR",
-      mult: 0.00001, // 1 Lakh Cr = 1,00,000 Cr
-      shortSuffix: "Lakh Cr.",
-      unitName: "Rs. Lakh Cr.",
-      descTag: "(In ₹ Lakh Cr.)",
-      plainDescTag: "(In Lakh Cr.)",
-      decimals: 3
-    };
-  }
   if (code === "MN") {
     return {
       code: "MN",
-      mult: 10,
+      mult: 10, // 1 Cr = 10 Million
       shortSuffix: "Mn",
       unitName: "Rs. Million",
       descTag: "(In ₹ Million)",
@@ -206,7 +169,7 @@ function getEffectiveUnitMetadata(stock) {
   if (code === "LAKH") {
     return {
       code: "LAKH",
-      mult: 100,
+      mult: 100, // 1 Cr = 100 Lakh
       shortSuffix: "Lakh",
       unitName: "Rs. Lakh",
       descTag: "(In ₹ Lakh)",
@@ -214,10 +177,11 @@ function getEffectiveUnitMetadata(stock) {
       decimals: 1
     };
   }
+  // Canonical real number standard for Indian listed equities: Real Crore (₹ Crore) with Indian comma formatting
   return {
     code: "CR",
     mult: 1,
-    shortSuffix: "Cr.",
+    shortSuffix: "Crore",
     unitName: "Rs. Crore",
     descTag: "(In ₹ Crore)",
     plainDescTag: "(In Crore)",
@@ -225,19 +189,12 @@ function getEffectiveUnitMetadata(stock) {
   };
 }
 
-// Override `formatUnit` and `getUnitName` globally so every single calculation, table cell, and chart uses the stock's statutory unit
+// Override `formatUnit` and `getUnitName` globally so every single calculation, table cell, and chart uses real numbers in Crores
 formatUnit = function(valCr, decimals = 1) {
   if (valCr === null || valCr === undefined || isNaN(valCr)) return "-";
   const meta = getEffectiveUnitMetadata(APP_STATE.activeStock);
   const v = valCr * meta.mult;
-  // Adaptive precision so Thousand Cr / Lakh Cr numbers never round small line items to 0.0
-  let dec = decimals;
-  if (meta.code === "THOUSAND_CR") {
-    dec = Math.abs(v) < 1 && Math.abs(v) > 0 ? 3 : Math.max(2, decimals);
-  } else if (meta.code === "LAKH_CR") {
-    dec = Math.abs(v) < 0.1 && Math.abs(v) > 0 ? 4 : Math.max(3, decimals);
-  }
-  return v.toLocaleString("en-IN", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  return v.toLocaleString("en-IN", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 };
 
 getUnitName = function() {
@@ -281,7 +238,7 @@ function fetchLatestStockFinancialsOnDemand(symbol, triggerSource = "USER_SEARCH
       stock.isCalibratedAnchor = true;
     } else {
       // Determine statutory reporting unit for any of the 2,605 searched stocks
-      stock.statutoryUnit = (stock.sales >= 10000 || stock.mcap >= 50000) ? "THOUSAND_CR" : ((stock.sales < 60 && stock.mcap < 150) ? "LAKH" : "CR");
+      stock.statutoryUnit = (stock.sales >= 10000 || stock.mcap >= 50000) ? "CR" : ((stock.sales < 60 && stock.mcap < 150) ? "LAKH" : "CR");
     }
 
     const unitMeta = getEffectiveUnitMetadata(stock);
@@ -403,17 +360,17 @@ function propagateStatutoryUnitLabelsAcrossDOM(stock, cacheEntry) {
     }
   });
 
-  // Replace any lingering `THOUSAND_CR` or `LAKH_CR` raw enum tokens in rendered cells with clean `Th. Cr. (In Thousand Cr.)` or `Lakh Cr. (In Lakh Cr.)`
+  // Replace any lingering `CR` or `CR` raw enum tokens in rendered cells with clean `Th. Cr. (In Thousand Cr.)` or `Lakh Cr. (In Lakh Cr.)`
   const contentArea = document.getElementById("mdi-content-area");
   if (contentArea) {
     contentArea.querySelectorAll("td, span, b, div.bevel-inset").forEach(el => {
       if (el.children.length === 0 && el.textContent) {
         if (el.textContent.includes("THOUSAND_CR")) {
-          el.textContent = el.textContent.replace(/THOUSAND_CR/g, "Th. Cr. (In Thousand Cr.)");
+          el.textContent = el.textContent.replace(/THOUSAND_CR/g, "Crore");
         } else if (el.textContent.includes("LAKH_CR")) {
-          el.textContent = el.textContent.replace(/LAKH_CR/g, "Lakh Cr. (In Lakh Cr.)");
+          el.textContent = el.textContent.replace(/LAKH_CR/g, "Crore");
         } else if (el.textContent.includes("AUTO_STATUTORY")) {
-          el.textContent = el.textContent.replace(/AUTO_STATUTORY/g, `${sfx} ${tag}`);
+          el.textContent = el.textContent.replace(/AUTO_STATUTORY/g, "Crore");
         }
       }
     });
@@ -436,26 +393,23 @@ function forceRefreshSearchedStock(symbol) {
 // WIRE v18.0 INTO WORKSTATION LIFECYCLE
 // ============================================================================
 window.addEventListener("DOMContentLoaded", function() {
-  // 1. Upgrade #sel-unit-scale dropdown with Auto-Statutory, Thousand Cr., and Lakh Cr. options
+    // 1. Setup #sel-unit-scale dropdown with canonical Crore, Million, Lakh options
   const unitSel = document.getElementById("sel-unit-scale");
   if (unitSel) {
     unitSel.innerHTML = `
-      <option value="AUTO_STATUTORY" selected>Auto Statutory Unit (Per-Stock Filing)</option>
-      <option value="THOUSAND_CR">₹ Thousand Cr. (In Thousand Cr.)</option>
-      <option value="LAKH_CR">₹ Lakh Cr. (In Lakh Cr.)</option>
-      <option value="CR">₹ Crore (In Crore)</option>
+      <option value="CR" selected>₹ Crore (Standard Statutory)</option>
       <option value="MN">₹ Million (In Million)</option>
       <option value="LAKH">₹ Lakh (In Lakh)</option>
     `;
-    APP_STATE.unitScale = "AUTO_STATUTORY";
+    APP_STATE.unitScale = "CR";
     unitSel.addEventListener("change", function(e) {
       APP_STATE.unitScale = e.target.value;
       if (APP_STATE.activeStock) {
         selectStock(APP_STATE.activeStock.symbol);
         const meta = getEffectiveUnitMetadata(APP_STATE.activeStock);
         showToast(
-          "Statutory Financial Unit Updated",
-          `Updated all financial statements, ratios, valuation models, SPLC & charts for ${APP_STATE.activeStock.symbol} to ${meta.unitName} ${meta.plainDescTag}.`
+          "Financial Reporting Unit",
+          `Switched financial statements, valuation models & SPLC for ${APP_STATE.activeStock.symbol} to ${meta.unitName} ${meta.plainDescTag}.`
         );
       }
     });

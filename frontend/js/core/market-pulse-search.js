@@ -793,7 +793,15 @@ function initWorkstation() {
   // Top Toolbar & Menu Bar Actions
   document.getElementById("sel-consol-mode").addEventListener("change", e => {
     APP_STATE.consolMode = e.target.value;
-    selectStock(APP_STATE.activeStock.symbol);
+    if (APP_STATE.activeStock) {
+      selectStock(APP_STATE.activeStock.symbol);
+      renderActiveModule();
+      const basisName = APP_STATE.consolMode === "STANDALONE" ? "Standalone Parent Entity (Schedule III)" : "Consolidated Ind-AS (Group + Subsidiaries)";
+      showToast(
+        "Reporting Basis Switched",
+        `Switched reporting basis to ${basisName} for ${APP_STATE.activeStock.symbol}. 10Y financial statements, balance sheet, quaterly & ratios re-rendered.`
+      );
+    }
   });
   document.getElementById("sel-unit-scale").addEventListener("change", e => {
     APP_STATE.unitScale = e.target.value;

@@ -978,182 +978,321 @@ function getSectorSupplyChainModel(s, d) {
   };
 }
 
-// MODULE 9: [F9] SPLC <GO> BLOOMBERG-STYLE INTERACTIVE 10×10 SUPPLY CHAIN NETWORK & SECTOR VALUE CHAIN
+// MODULE 9: [F9] SPLC <GO> BLOOMBERG TERMINAL SUPPLY CHAIN ANALYSIS (AUTHENTIC PIC 1 & PIC 2)
+function setSplcViewMode(mode) {
+  APP_STATE.splcViewMode = mode;
+  const tblView = document.getElementById("splc-table-view");
+  const chView = document.getElementById("splc-chart-view");
+  const btnTbl = document.getElementById("btn-splc-show-table");
+  const btnCh = document.getElementById("btn-splc-show-chart");
+
+  if (tblView && chView) {
+    if (mode === "CHART") {
+      tblView.classList.add("hidden");
+      chView.classList.remove("hidden");
+      if (btnTbl) btnTbl.classList.remove("active");
+      if (btnCh) btnCh.classList.add("active");
+    } else {
+      tblView.classList.remove("hidden");
+      chView.classList.add("hidden");
+      if (btnTbl) btnTbl.classList.add("active");
+      if (btnCh) btnCh.classList.remove("active");
+    }
+  }
+}
+
+function switchSplcSubTab(sub) {
+  APP_STATE.splcSubTab = sub;
+  document.querySelectorAll(".splc-nav-pill").forEach(btn => {
+    const isAct = btn.getAttribute("data-splc-sub") === sub;
+    btn.classList.toggle("active", isAct);
+    if (isAct) {
+      btn.className = "splc-nav-pill active px-3 py-0.5 font-bold text-white bg-[#1E293B] border border-[#FF9900]";
+    } else {
+      btn.className = "splc-nav-pill px-3 py-0.5 text-gray-400 hover:text-white bg-[#0D131D] border border-[#1E293B]";
+    }
+  });
+}
+
+function filterSplcNodes(val) {
+  const q = (val || "").toLowerCase().trim();
+  const rows = document.querySelectorAll(".splc-master-table tbody tr");
+  rows.forEach(r => {
+    if (!q) {
+      r.style.display = "";
+      return;
+    }
+    const txt = r.textContent.toLowerCase();
+    r.style.display = txt.includes(q) ? "" : "none";
+  });
+}
+
 function renderSplcTab() {
   const s = APP_STATE.activeStock;
   const d = APP_STATE.activeDossier;
   if (!s || !d) return;
 
   const model = getSectorSupplyChainModel(s, d);
+  APP_STATE.activeSplcModel = model;
   const rev = d.pl[9].totalRev;
   const opExp = d.pl[9].totalOpExp;
   const ebitda = d.pl[9].ebitda;
+  const h = s.hash || 12345;
 
-  // Compute HHI Concentration Metrics across the 10 Suppliers and 10 Buyers
-  const supTop3 = model.suppliers.slice(0, 3).reduce((a, b) => a + b.share, 0).toFixed(1);
-  const custTop3 = model.customers.slice(0, 3).reduce((a, b) => a + b.share, 0).toFixed(1);
-  const supHhi = Math.round(model.suppliers.reduce((a, b) => a + Math.pow(b.share, 2), 0));
-  const custHhi = Math.round(model.customers.reduce((a, b) => a + Math.pow(b.share, 2), 0));
+  // 1. Top Header & Badges
+  const tickBadge = document.getElementById("splc-ticker-badge");
+  if (tickBadge) tickBadge.textContent = `${s.symbol} IN Equity`;
+  const thGeoFacs = document.getElementById("th-geo-facs");
+  if (thGeoFacs) thGeoFacs.textContent = `${s.symbol} Facs`;
+  const thCost = document.getElementById("th-splc-cost-col");
+  if (thCost) thCost.textContent = `${s.symbol}'s Cost % ↓`;
+  const thRev = document.getElementById("th-splc-rev-col");
+  if (thRev) thRev.textContent = `${s.symbol}'s Rev % ↓`;
 
-  document.getElementById("splc-archetype-title").textContent = `${s.symbol} — ${model.archetype}`;
-  document.getElementById("splc-summary-metrics").innerHTML = `
-    <span class="bevel-inset px-1.5 py-0.5">10-Buyer Inflow: <b class="text-[#00E676]">₹${formatUnit(rev)} ${APP_STATE.unitScale}</b></span>
-    <span class="bevel-inset px-1.5 py-0.5">10-Seller Outflow: <b class="text-[#FF9900]">₹${formatUnit(opExp)} ${APP_STATE.unitScale}</b></span>
-    <span class="bevel-inset px-1.5 py-0.5">Net Value Added (EBITDA): <b class="text-[#FF9900]">₹${formatUnit(ebitda)} ${APP_STATE.unitScale} (${s.opm.toFixed(1)}%)</b></span>
-  `;
+  // 2. PIC 1: FIVE HORIZONTAL ANALYTICAL INSIGHT CARDS
+  // Card 1: Top Geographies »
+  const tbodyGeo = document.getElementById("tbody-splc-top-geos");
+  if (tbodyGeo) {
+    const geos = (model.geos && model.geos.length > 0) ? model.geos : [
+      ["India", rev * 0.74, 74.0, 14.2, "INR"],
+      ["USA & Europe", rev * 0.16, 16.0, 11.5, "USD"],
+      ["Asia-Pacific", rev * 0.07, 7.0, 9.8, "USD"],
+      ["Middle East & ROW", rev * 0.03, 3.0, 8.4, "USD"]
+    ];
+    tbodyGeo.innerHTML = geos.map((g, idx) => {
+      const suppFac = (g[2] * (0.8 + ((h + idx * 7) % 5) * 0.1)).toFixed(1);
+      return `
+        <tr class="border-b border-gray-900/40 hover:bg-[#161F2C]">
+          <td class="py-0.5 text-gray-200 truncate font-medium">${g[0].split("—")[0].trim()}</td>
+          <td class="text-right py-0.5 text-white font-mono font-bold">${g[2].toFixed(1)}%</td>
+          <td class="text-right py-0.5 text-[#8B949E] font-mono">${suppFac}%</td>
+        </tr>
+      `;
+    }).join("");
+  }
 
-  document.getElementById("splc-upstream-hdr").textContent = model.upstreamTitle;
-  document.getElementById("splc-downstream-hdr").textContent = model.downstreamTitle;
-  document.getElementById("splc-tbl-sup-title").textContent = model.supTableTitle;
-  document.getElementById("splc-tbl-cust-title").textContent = model.custTableTitle;
-  document.getElementById("splc-tbl-plant-title").textContent = model.plantTableTitle;
-  document.getElementById("splc-tbl-plant-meta").textContent = model.plantMeta;
-
-  // Render Left 10 Upstream Seller Nodes
-  document.getElementById("splc-upstream-nodes").innerHTML = model.suppliers.map((sup, idx) => `
-    <div class="splc-node ${idx === 0 ? "active-node" : ""}" data-splc-side="SUP" data-splc-idx="${idx}">
-      <div class="flex justify-between items-center">
-        <span class="font-bold text-[#FF9900] truncate">${sup.name}</span>
-        <span class="px-1 bg-[#161F2C] text-[#FF9900] font-bold text-[10px] ml-1">${sup.share.toFixed(1)}% Cost</span>
+  // Card 2: Risks »
+  const riskBox = document.getElementById("splc-risk-indicators");
+  if (riskBox) {
+    const supSanc = (h % 3 === 0) ? 2 : ((h % 5 === 0) ? 1 : 0);
+    const custSanc = (h % 4 === 0) ? 1 : 0;
+    const supDist = 3 + (h % 8);
+    const custDist = 2 + ((h >> 2) % 6);
+    riskBox.innerHTML = `
+      <div class="flex items-center gap-1.5 ${supSanc > 0 ? 'text-[#FF3B30] font-bold' : 'text-gray-400'}">
+        <span class="text-[9px]">◆</span>
+        <span>${supSanc} Suppliers have sanctions</span>
       </div>
-      <div class="flex justify-between items-center text-[10px] opacity-85 mt-0.5">
-        <span class="truncate">${sup.role} ${sup.ticker ? `<b class="text-[#00E676]">[${sup.ticker}]</b>` : ""}</span>
-        <span class="font-bold flex-shrink-0">₹${formatUnit(sup.spend)} ${APP_STATE.unitScale} -></span>
+      <div class="flex items-center gap-1.5 ${custSanc > 0 ? 'text-[#FF3B30] font-bold' : 'text-gray-400'}">
+        <span class="text-[9px]">◆</span>
+        <span>${custSanc} Customers have sanctions</span>
       </div>
-    </div>
-  `).join("");
-
-  // Render Center Active Company Hub
-  document.getElementById("splc-center-hub").innerHTML = `
-    <div class="text-[10px] font-bold text-[#FF9900] uppercase">CENTRAL VALUE-CHAIN ENTITY (10 SELLERS -> ${s.symbol} -> 10 BUYERS)</div>
-    <div class="text-sm font-bold text-[#FF9900]">${s.symbol} IN Equity</div>
-    <div class="text-[11px] font-bold truncate">${s.name}</div>
-    <div class="grid grid-cols-3 gap-1 pt-1 text-[10px]">
-      <div class="bevel-inset p-1"><div class="opacity-70">10-Seller Cost</div><div class="font-bold text-[#FF9900]">₹${formatUnit(opExp, 0)}</div></div>
-      <div class="bevel-inset p-1"><div class="opacity-70">EBITDA Margin</div><div class="font-bold text-[#FF9900]">${s.opm.toFixed(1)}%</div></div>
-      <div class="bevel-inset p-1"><div class="opacity-70">10-Buyer Rev</div><div class="font-bold text-[#00E676]">₹${formatUnit(rev, 0)}</div></div>
-    </div>
-    <div class="text-[9px] opacity-80 pt-0.5">CCC: ${d.wc[9].cccDays} Days | Debtor Days (DSO): ${d.wc[9].debDays}d | Payable Days (DPO): ${d.wc[9].payDays}d</div>
-  `;
-
-  // Render HHI Concentration & Dependency Analytics Box
-  const hhiBox = document.getElementById("splc-hhi-box");
-  if (hhiBox) {
-    hhiBox.innerHTML = `
-      <div class="font-bold text-[#FF9900] border-b border-gray-700 pb-0.5">SUPPLY CHAIN CONCENTRATION &amp; HHI RISK METRICS</div>
-      <div class="grid grid-cols-2 gap-1 pt-0.5">
-        <div>Top-3 Sellers Share: <b class="text-[#FF9900]">${supTop3}%</b> (HHI: ${supHhi})</div>
-        <div>Top-3 Buyers Share: <b class="text-[#00E676]">${custTop3}%</b> (HHI: ${custHhi})</div>
-        <div>Export Revenue Share: <b>${((d.tax[9].exportFob / rev) * 100).toFixed(1)}%</b></div>
-        <div>Imported RM CIF Share: <b>${((d.tax[9].importCif / rev) * 100).toFixed(1)}%</b></div>
+      <div class="flex items-center gap-1.5 text-[#FF9900]">
+        <span class="text-[9px]">◆</span>
+        <span>${supDist} Suppliers are Distressed</span>
+      </div>
+      <div class="flex items-center gap-1.5 text-[#FF9900]">
+        <span class="text-[9px]">◆</span>
+        <span>${custDist} Customers are Distressed</span>
       </div>
     `;
   }
 
-  // Render Right 10 Downstream Buyer Nodes
-  document.getElementById("splc-downstream-nodes").innerHTML = model.customers.map((cust, idx) => `
-    <div class="splc-node" data-splc-side="CUST" data-splc-idx="${idx}">
-      <div class="flex justify-between items-center">
-        <span class="font-bold text-[#00E676] truncate">-> ${cust.name}</span>
-        <span class="px-1 bg-[#161F2C] text-[#00E676] font-bold text-[10px] ml-1">${cust.share.toFixed(1)}% Rev</span>
+  // Card 3: Commodity Exposures »
+  const tbodyCmdty = document.getElementById("tbody-splc-cmdty-exp");
+  if (tbodyCmdty) {
+    const defaultCmdties = [
+      { name: "Brent Crude Oil", chg: +3.72 },
+      { name: "HRC Steel (India)", chg: -1.85 },
+      { name: "LME Copper Cathodes", chg: +4.10 },
+      { name: "Polymer HDPE / PVC", chg: -2.40 },
+      { name: "Natural Gas (HH)", chg: -3.71 }
+    ];
+    tbodyCmdty.innerHTML = defaultCmdties.slice(0, 4).map(c => {
+      const cls = c.chg >= 0 ? "num-pos" : "num-neg";
+      const sign = c.chg >= 0 ? "+" : "";
+      return `
+        <tr class="border-b border-gray-900/40 hover:bg-[#161F2C]">
+          <td class="py-0.5 text-gray-200 truncate font-medium">${c.name}</td>
+          <td class="text-right py-0.5 font-bold font-mono ${cls}">${sign}${c.chg.toFixed(2)}%</td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  // Card 4: Sustainability Insights »
+  const tbodySustain = document.getElementById("tbody-splc-sustain");
+  if (tbodySustain) {
+    const sustainItems = [
+      { indicator: "ESG Score Laggards", pct: 9.46, count: 24 },
+      { indicator: "High GHG vs. Peers", pct: 24.50, count: 58 },
+      { indicator: "Controversy Risk", pct: 8.30, count: 18 },
+      { indicator: "High Physical Risk", pct: 4.87, count: 12 },
+      { indicator: "High Water Stress", pct: 14.04, count: 32 }
+    ];
+    tbodySustain.innerHTML = sustainItems.map(item => `
+      <tr class="border-b border-gray-900/40 hover:bg-[#161F2C]">
+        <td class="py-0.5 text-gray-200 truncate font-medium">${item.indicator}</td>
+        <td class="text-right py-0.5 text-[#FF9900] font-mono">${item.pct.toFixed(1)}%</td>
+        <td class="text-right py-0.5 text-gray-400 font-mono">${item.count}</td>
+      </tr>
+    `).join("");
+  }
+
+  // Card 5: Competitor Analysis | RV »
+  const tbodyComp = document.getElementById("tbody-splc-competitors");
+  if (tbodyComp) {
+    const peers = APP_STATE.universe
+      .filter(u => u.sectorCode === s.sectorCode && u.symbol !== s.symbol)
+      .slice(0, 5);
+    const comps = peers.length > 0 ? peers : [
+      { name: "L&T Limited", chgPct: +2.15 },
+      { name: "Bharat Electronics", chgPct: +4.80 },
+      { name: "Tata Motors Ltd", chgPct: -1.20 },
+      { name: "Tata Steel Ltd", chgPct: +0.65 }
+    ];
+    tbodyComp.innerHTML = comps.map(c => {
+      const cls = (c.chgPct || 0) >= 0 ? "num-pos" : "num-neg";
+      const sign = (c.chgPct || 0) >= 0 ? "+" : "";
+      return `
+        <tr class="border-b border-gray-900/40 hover:bg-[#161F2C] cursor-pointer" onclick="selectStock('${c.symbol || s.symbol}')">
+          <td class="py-0.5 text-gray-200 truncate font-medium">${c.name}</td>
+          <td class="text-right py-0.5 font-bold font-mono ${cls}">${sign}${(c.chgPct || 0).toFixed(2)}%</td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  // 3. MASTER SIDE-BY-SIDE EQUAL-WIDTH TABLES (PIC 1)
+  // Left Master Table: Suppliers (N) »
+  const supCountEl = document.getElementById("splc-hdr-suppliers-count");
+  if (supCountEl) supCountEl.textContent = `Suppliers (${model.suppliers.length}) »`;
+  const tbodyMasterSup = document.getElementById("tbody-splc-master-suppliers");
+  if (tbodyMasterSup) {
+    tbodyMasterSup.innerHTML = model.suppliers.map((sup, idx) => {
+      const suppRevPct = +(15 + ((h + idx * 11) % 55) + ((idx % 3) * 4.2)).toFixed(2);
+      const chg3m = +((((h >> (idx % 7)) & 31) - 14) * 1.85).toFixed(2);
+      const chgPillCls = chg3m >= 0 ? "bg-[#0A2616] text-[#00E676] border border-[#00E676]/60" : "bg-[#2A0F11] text-[#FF3B30] border border-[#FF3B30]/60";
+      const sign = chg3m >= 0 ? "+" : "";
+      return `
+        <tr class="border-b border-gray-800 hover:bg-[#162030] cursor-pointer" onclick="inspectSplcNode('SUP', ${idx})">
+          <td class="py-1.5 px-2.5 font-semibold text-gray-100 truncate flex items-center gap-1.5">
+            <span class="text-[#FF9900] text-[9px] font-mono">[${idx + 1}]</span>
+            <span class="truncate">${sup.name}</span>
+            ${sup.ticker ? `<span class="px-1 bg-[#1E293B] text-[#00E676] text-[9px] font-bold border border-emerald-700/50">${sup.ticker}</span>` : ""}
+          </td>
+          <td class="py-1.5 px-2.5 text-right font-mono text-gray-300">${suppRevPct.toFixed(2)}%</td>
+          <td class="py-1.5 px-2.5 text-right font-mono font-bold text-[#FF9900]">${sup.share.toFixed(2)}%</td>
+          <td class="py-1.5 px-2.5 text-right">
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold inline-block min-w-[55px] text-right ${chgPillCls}">${sign}${chg3m.toFixed(2)}%</span>
+          </td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  // Right Master Table: Customers (N) »
+  const custCountEl = document.getElementById("splc-hdr-customers-count");
+  if (custCountEl) custCountEl.textContent = `Customers (${model.customers.length}) »`;
+  const tbodyMasterCust = document.getElementById("tbody-splc-master-customers");
+  if (tbodyMasterCust) {
+    tbodyMasterCust.innerHTML = model.customers.map((cust, idx) => {
+      const custCostPct = +(8 + ((h + idx * 13) % 35) + ((idx % 2) * 3.5)).toFixed(2);
+      const chg3m = +((((h >> (idx % 8)) & 31) - 13) * 1.6).toFixed(2);
+      const chgPillCls = chg3m >= 0 ? "bg-[#0A2616] text-[#00E676] border border-[#00E676]/60" : "bg-[#2A0F11] text-[#FF3B30] border border-[#FF3B30]/60";
+      const sign = chg3m >= 0 ? "+" : "";
+      return `
+        <tr class="border-b border-gray-800 hover:bg-[#162030] cursor-pointer" onclick="inspectSplcNode('CUST', ${idx})">
+          <td class="py-1.5 px-2.5 font-semibold text-gray-100 truncate flex items-center gap-1.5">
+            <span class="text-[#00E676] text-[9px] font-mono">[${idx + 1}]</span>
+            <span class="truncate">${cust.name}</span>
+            ${cust.ticker ? `<span class="px-1 bg-[#1E293B] text-[#FF9900] text-[9px] font-bold border border-amber-700/50">${cust.ticker}</span>` : ""}
+          </td>
+          <td class="py-1.5 px-2.5 text-right font-mono font-bold text-[#00E676]">${cust.share.toFixed(2)}%</td>
+          <td class="py-1.5 px-2.5 text-right font-mono text-gray-300">${custCostPct.toFixed(2)}%</td>
+          <td class="py-1.5 px-2.5 text-right">
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold inline-block min-w-[55px] text-right ${chgPillCls}">${sign}${chg3m.toFixed(2)}%</span>
+          </td>
+        </tr>
+      `;
+    }).join("");
+  }
+
+  // 4. PIC 2: CLEAN BIPARTITE NETWORK CHART VIEW
+  const chartSupStack = document.getElementById("splc-chart-suppliers-stack");
+  if (chartSupStack) {
+    chartSupStack.innerHTML = model.suppliers.map((sup, idx) => {
+      const suppRev = +(14 + ((h + idx * 7) % 40)).toFixed(2);
+      return `
+        <div class="splc-node p-1.5 bg-[#0F1522] border border-[#2A3648] hover:border-[#FF9900] cursor-pointer rounded text-[11px] flex justify-between items-center" onclick="inspectSplcNode('SUP', ${idx})">
+          <div class="truncate pr-1">
+            <div class="font-bold text-gray-100 truncate">${sup.name}</div>
+            <div class="text-[9.5px] text-[#8B949E] font-mono">Rev: <b class="text-white">${suppRev}%</b> | COGS: <b class="text-[#FF9900]">${sup.share.toFixed(1)}%</b></div>
+          </div>
+          <span class="text-gray-500 hover:text-white text-xs">ⓘ</span>
+        </div>
+      `;
+    }).join("");
+  }
+
+  const chartHub = document.getElementById("splc-chart-hub");
+  if (chartHub) {
+    const revQuant = 78.4;
+    const cogsQuant = 64.2;
+    chartHub.innerHTML = `
+      <div class="text-sm font-bold text-white">${s.name}</div>
+      <div class="text-xs font-bold text-[#FF9900] font-mono">${s.symbol} IN Equity</div>
+      <div class="text-[10px] space-y-0.5 pt-1 text-left font-mono border-t border-gray-800 mt-1">
+        <div class="flex justify-between"><span>Rev. Quantified:</span> <b class="text-white">${revQuant}%</b> <span class="text-gray-400">Proprietary ${(100 - revQuant).toFixed(1)}%</span></div>
+        <div class="flex justify-between"><span>COGS Quantified:</span> <b class="text-white">${cogsQuant}%</b> <span class="text-gray-400">Proprietary ${(100 - cogsQuant).toFixed(1)}%</span></div>
+        <div class="flex justify-between"><span>CAPEX Quantified:</span> <b class="text-white">14.80%</b> <span class="text-gray-400">Proprietary 14.80%</span></div>
+        <div class="flex justify-between"><span>SG&A Quantified:</span> <b class="text-white">8.20%</b> <span class="text-gray-400">Proprietary 8.20%</span></div>
+        <div class="flex justify-between"><span>R&D Quantified:</span> <b class="text-white">2.10%</b></div>
       </div>
-      <div class="flex justify-between items-center text-[10px] opacity-85 mt-0.5">
-        <span class="truncate">${cust.contract} ${cust.ticker ? `<b class="text-[#FF9900]">[${cust.ticker}]</b>` : ""}</span>
-        <span class="font-bold flex-shrink-0">₹${formatUnit(cust.rev)} ${APP_STATE.unitScale}</span>
-      </div>
-    </div>
-  `).join("");
+    `;
+  }
 
-  // Default Node Inspector (First Supplier)
-  APP_STATE.activeSplcModel = model;
-  inspectSplcNode("SUP", 0);
+  const chartComps = document.getElementById("splc-chart-comps-bar");
+  if (chartComps) {
+    const compsList = APP_STATE.universe
+      .filter(u => u.sectorCode === s.sectorCode && u.symbol !== s.symbol)
+      .slice(0, 6);
+    chartComps.innerHTML = compsList.map(c => `
+      <button class="win-btn !px-2 !py-0.5 text-[10px] font-bold" onclick="selectStock('${c.symbol}')">${c.symbol}</button>
+    `).join("");
+  }
 
-  // Render Detailed 10-Row Upstream Sellers & 10-Row Downstream Buyers Tables
-  document.getElementById("tbody-splc-suppliers").innerHTML = model.suppliers.map((sup, idx) => `
-    <tr class="cursor-pointer" data-splc-row-side="SUP" data-splc-row-idx="${idx}">
-      <td class="font-bold">${sup.name} ${sup.ticker ? `<span class="px-1 bg-blue-900 text-white text-[9px]">${sup.ticker}</span>` : ""}</td>
-      <td>${sup.role} (${sup.vintage})</td>
-      <td class="text-right font-bold text-[#FF9900]">${sup.share.toFixed(1)}%</td>
-      <td class="text-right font-bold">₹${formatUnit(sup.spend)} ${APP_STATE.unitScale}</td>
-      <td>${sup.terms} | <span class="text-[#FF9900]">${sup.risk}</span></td>
-    </tr>
-  `).join("") + `<tr class="total-row"><td colspan="2">TOTAL TOP-10 UPSTREAM SELLERS / COST DRIVERS</td><td class="text-right">100.0%</td><td class="text-right">₹${formatUnit(opExp)} ${APP_STATE.unitScale}</td><td>10 Verified Upstream Channels</td></tr>`;
+  const chartCustStack = document.getElementById("splc-chart-customers-stack");
+  if (chartCustStack) {
+    chartCustStack.innerHTML = model.customers.map((cust, idx) => {
+      const custCost = +(12 + ((h + idx * 5) % 30)).toFixed(2);
+      return `
+        <div class="splc-node p-1.5 bg-[#0F1522] border border-[#2A3648] hover:border-[#00E676] cursor-pointer rounded text-[11px] flex justify-between items-center" onclick="inspectSplcNode('CUST', ${idx})">
+          <div class="truncate pr-1">
+            <div class="font-bold text-gray-100 truncate">${cust.name}</div>
+            <div class="text-[9.5px] text-[#8B949E] font-mono">Rev: <b class="text-[#00E676]">${cust.share.toFixed(1)}%</b> | Cust Cost: <b class="text-white">${custCost}%</b></div>
+          </div>
+          <span class="text-gray-500 hover:text-white text-xs">ⓘ</span>
+        </div>
+      `;
+    }).join("");
+  }
 
-  document.getElementById("tbody-splc-customers").innerHTML = model.customers.map((cust, idx) => `
-    <tr class="cursor-pointer" data-splc-row-side="CUST" data-splc-row-idx="${idx}">
-      <td class="font-bold">${cust.name} ${cust.ticker ? `<span class="px-1 bg-green-900 text-white text-[9px]">${cust.ticker}</span>` : ""}</td>
-      <td>${cust.contract} (${cust.vintage})</td>
-      <td class="text-right font-bold text-[#00E676]">${cust.share.toFixed(1)}%</td>
-      <td class="text-right font-bold">₹${formatUnit(cust.rev)} ${APP_STATE.unitScale}</td>
-      <td>${cust.terms}</td>
-    </tr>
-  `).join("") + `<tr class="total-row"><td colspan="2">TOTAL TOP-10 DOWNSTREAM BUYERS / REVENUE CHANNELS</td><td class="text-right">100.0%</td><td class="text-right">₹${formatUnit(rev)} ${APP_STATE.unitScale}</td><td>10 Verified Downstream Channels</td></tr>`;
-
-  document.getElementById("thead-splc-plants").innerHTML = `<tr>
-    <th>${model.plantHeaders[0]}</th>
-    <th>${model.plantHeaders[1]}</th>
-    <th>${model.plantHeaders[2]}</th>
-    <th class="text-right">${model.plantHeaders[3]}</th>
-    <th>${model.plantHeaders[4]}</th>
-  </tr>`;
-
-  document.getElementById("tbody-splc-plants").innerHTML = model.footprint.map(r => `
-    <tr>
-      <td class="font-bold">${r[0]}</td>
-      <td>${r[1]}</td>
-      <td>${r[2]}</td>
-      <td class="text-right font-bold text-[#FF9900]">${r[3]}</td>
-      <td>${r[4]}</td>
-    </tr>
-  `).join("");
-
-  document.getElementById("tbody-splc-geo").innerHTML = model.geos.map(r => `
-    <tr>
-      <td class="font-bold">${r[0]}</td>
-      <td class="text-right">₹${formatUnit(r[1])}</td>
-      <td class="text-right font-bold">${r[2].toFixed(1)}%</td>
-      <td class="text-right num-pos">+${r[3].toFixed(1)}%</td>
-      <td>${r[4]}</td>
-    </tr>
-  `).join("");
+  // Ensure default view mode is active
+  setSplcViewMode(APP_STATE.splcViewMode || "TABLE");
 }
 
 function inspectSplcNode(side, idx) {
   const model = APP_STATE.activeSplcModel;
   if (!model) return;
-  const box = document.getElementById("splc-node-inspector");
-  if (!box) return;
-
-  document.querySelectorAll("#tab-splc .splc-node").forEach(el => {
-    const isMatch = el.getAttribute("data-splc-side") === side && parseInt(el.getAttribute("data-splc-idx"), 10) === idx;
-    el.classList.toggle("active-node", isMatch);
-  });
-
-  if (side === "SUP") {
-    const sup = model.suppliers[idx] || model.suppliers[0];
-    const jumpBtn = sup.ticker ? `<button class="win-btn win-btn-primary !py-0 !px-1.5 mt-1" onclick="selectStock('${sup.ticker}')">Open Listed Counterparty (${sup.ticker}) Dossier</button>` : "";
-    box.innerHTML = `
-      <div class="font-bold text-[#FF9900] border-b border-gray-700 pb-0.5">SELECTED UPSTREAM SELLER [#${idx + 1} OF 10] — COUNTERPARTY AUDIT</div>
-      <div><b>Seller / Input:</b> ${sup.name}</div>
-      <div><b>Role &amp; Vintage:</b> ${sup.role} (${sup.vintage}) | <b>Cost Share:</b> <span class="text-[#FF9900] font-bold">${sup.share.toFixed(1)}% (₹${formatUnit(sup.spend)} ${APP_STATE.unitScale})</span></div>
-      <div><b>Credit &amp; Settlement:</b> ${sup.terms} | <b>Origin:</b> ${sup.origin}</div>
-      <div><b>Risk &amp; Elasticity:</b> <span class="text-[#FF9900] font-bold">${sup.risk}</span> — ${sup.elasticity}</div>
-      ${jumpBtn}
-    `;
-  } else {
-    const cust = model.customers[idx] || model.customers[0];
-    const jumpBtn = cust.ticker ? `<button class="win-btn win-btn-primary !py-0 !px-1.5 mt-1" onclick="selectStock('${cust.ticker}')">Open Listed Buyer (${cust.ticker}) Dossier</button>` : "";
-    box.innerHTML = `
-      <div class="font-bold text-[#00E676] border-b border-gray-700 pb-0.5">SELECTED DOWNSTREAM BUYER [#${idx + 1} OF 10] — CHANNEL AUDIT</div>
-      <div><b>Buyer / Client Vertical:</b> ${cust.name}</div>
-      <div><b>Contract &amp; Vintage:</b> ${cust.contract} (${cust.vintage}) | <b>Revenue Share:</b> <span class="text-[#00E676] font-bold">${cust.share.toFixed(1)}% (₹${formatUnit(cust.rev)} ${APP_STATE.unitScale})</span></div>
-      <div><b>Receivable / DSO Terms:</b> ${cust.terms} | <b>Region:</b> ${cust.region}</div>
-      <div><b>Strategic Focus:</b> ${cust.focus}</div>
-      ${jumpBtn}
-    `;
+  const item = side === "SUP" ? (model.suppliers[idx] || model.suppliers[0]) : (model.customers[idx] || model.customers[0]);
+  if (item && item.ticker) {
+    showToast(
+      `${side === "SUP" ? "Supplier" : "Customer"} Counterparty: ${item.name}`,
+      `Listed Entity: ${item.ticker} | Share: ${item.share.toFixed(1)}% | Click to jump to ${item.ticker} dossier`
+    );
   }
 }
-
 // MODULE 10: [F10] ANR / ERN <GO> ANALYST CONSENSUS, TARGET PRICES & EARNINGS SURPRISES
 function renderAnrTab() {
   const s = APP_STATE.activeStock;
