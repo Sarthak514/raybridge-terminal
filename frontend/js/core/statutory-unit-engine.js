@@ -144,40 +144,65 @@ const LATEST_STATUTORY_STOCK_FACTS_DB = {
   }
 };
 
-// Determine the Statutory Unit for a given stock (`CR`, `CR`, `CR`, `MN`, `LAKH`)
+// Determine the Financial Reporting Unit Code (`CR`, `LAKH`, `THOUSAND`, `RAW`)
 function resolveStockStatutoryUnitCode(stock) {
-  if (!stock) return "CR";
-  const mode = APP_STATE.unitScale || "CR";
-  if (mode === "MN" || mode === "LAKH") return mode;
+  const mode = (APP_STATE && APP_STATE.unitScale) ? APP_STATE.unitScale : "CR";
+  if (mode === "LAKH") return "LAKH";
+  if (mode === "THOUSAND" || mode === "THOUSANDS") return "THOUSAND";
+  if (mode === "RAW" || mode === "ABSOLUTE") return "RAW";
+  if (mode === "MN") return "MN";
   return "CR";
 }
 
 function getEffectiveUnitMetadata(stock) {
-  const s = stock || APP_STATE.activeStock;
+  const s = stock || (window.APP_STATE ? window.APP_STATE.activeStock : null);
   const code = resolveStockStatutoryUnitCode(s);
-  if (code === "MN") {
-    return {
-      code: "MN",
-      mult: 10, // 1 Cr = 10 Million
-      shortSuffix: "Mn",
-      unitName: "Rs. Million",
-      descTag: "(In ₹ Million)",
-      plainDescTag: "(In Million)",
-      decimals: 1
-    };
-  }
+
   if (code === "LAKH") {
     return {
       code: "LAKH",
-      mult: 100, // 1 Cr = 100 Lakh
+      mult: 100, // 1 Crore = 100 Lakhs
       shortSuffix: "Lakh",
       unitName: "Rs. Lakh",
       descTag: "(In ₹ Lakh)",
       plainDescTag: "(In Lakh)",
-      decimals: 1
+      decimals: 0
     };
   }
-  // Canonical real number standard for Indian listed equities: Real Crore (₹ Crore) with Indian comma formatting
+  if (code === "THOUSAND" || code === "THOUSANDS") {
+    return {
+      code: "THOUSAND",
+      mult: 10000, // 1 Crore = 10,000 Thousands
+      shortSuffix: "Thousand",
+      unitName: "Rs. Thousand",
+      descTag: "(In ₹ Thousand)",
+      plainDescTag: "(In Thousand)",
+      decimals: 0
+    };
+  }
+  if (code === "RAW" || code === "ABSOLUTE") {
+    return {
+      code: "RAW",
+      mult: 10000000, // 1 Crore = 1,00,00,000 Actual Rupees
+      shortSuffix: "Rupees",
+      unitName: "Actual Rupees",
+      descTag: "(In Actual ₹)",
+      plainDescTag: "(In Rupees)",
+      decimals: 0
+    };
+  }
+  if (code === "MN") {
+    return {
+      code: "MN",
+      mult: 10, // 1 Crore = 10 Million
+      shortSuffix: "Mn",
+      unitName: "Rs. Million",
+      descTag: "(In ₹ Million)",
+      plainDescTag: "(In Million)",
+      decimals: 0
+    };
+  }
+  // Canonical absolute standard: Real ₹ Crore with Indian comma formatting & zero awkward decimals
   return {
     code: "CR",
     mult: 1,
@@ -185,20 +210,23 @@ function getEffectiveUnitMetadata(stock) {
     unitName: "Rs. Crore",
     descTag: "(In ₹ Crore)",
     plainDescTag: "(In Crore)",
-    decimals: 1
+    decimals: 0
   };
 }
 
-// Override `formatUnit` and `getUnitName` globally so every single calculation, table cell, and chart uses real numbers in Crores
-formatUnit = function(valCr, decimals = 1) {
+// Global absolute number formatter with Indian comma notation and zero fractional decimals for financial statements
+formatUnit = function(valCr, decimals = 0) {
   if (valCr === null || valCr === undefined || isNaN(valCr)) return "-";
-  const meta = getEffectiveUnitMetadata(APP_STATE.activeStock);
+  const meta = getEffectiveUnitMetadata(window.APP_STATE ? window.APP_STATE.activeStock : null);
   const v = valCr * meta.mult;
+  if (decimals === 0) {
+    return Math.round(v).toLocaleString("en-IN");
+  }
   return v.toLocaleString("en-IN", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 };
 
 getUnitName = function() {
-  const meta = getEffectiveUnitMetadata(APP_STATE.activeStock);
+  const meta = getEffectiveUnitMetadata(window.APP_STATE ? window.APP_STATE.activeStock : null);
   return `${meta.unitName} ${meta.plainDescTag}`;
 };
 
@@ -398,21 +426,41 @@ window.addEventListener("DOMContentLoaded", function() {
   if (unitSel) {
     unitSel.innerHTML = `
       <option value="CR" selected>₹ Crore (Standard Statutory)</option>
-      <option value="MN">₹ Million (In Million)</option>
-      <option value="LAKH">₹ Lakh (In Lakh)</option>
+      <option value="LAKH">₹ Lakhs (1 Cr = 100 Lakh)</option>
+      <option value="THOUSAND">₹ Thousands (1 Cr = 10,000 Th.)</option>
+      <option value="RAW">₹ Actuals (Raw Rupees ₹)</option>
     `;
     APP_STATE.unitScale = "CR";
-    unitSel.addEventListener("change", function(e) {
-      APP_STATE.unitScale = e.target.value;
+
+    const updateScaleSync = function(val) {
+      APP_STATE.unitScale = val;
+      const topSel = document.getElementById("sel-unit-scale");
+      const finSel = document.getElementById("sel-fin-unit-scale");
+      if (topSel && topSel.value !== val) topSel.value = val;
+      if (finSel && finSel.value !== val) finSel.value = val;
+
       if (APP_STATE.activeStock) {
         selectStock(APP_STATE.activeStock.symbol);
+        if (typeof renderActiveModule === "function") renderActiveModule();
+        if (typeof renderFinancialsTab === "function" && APP_STATE.activeTab === "financials") renderFinancialsTab();
         const meta = getEffectiveUnitMetadata(APP_STATE.activeStock);
         showToast(
-          "Financial Reporting Unit",
-          `Switched financial statements, valuation models & SPLC for ${APP_STATE.activeStock.symbol} to ${meta.unitName} ${meta.plainDescTag}.`
+          "Reporting Unit Scale Updated",
+          `Financial statements for ${APP_STATE.activeStock.symbol} now displaying absolute whole numbers in ${meta.unitName} ${meta.plainDescTag}.`
         );
       }
+    };
+
+    unitSel.addEventListener("change", function(e) {
+      updateScaleSync(e.target.value);
     });
+
+    const finUnitSel = document.getElementById("sel-fin-unit-scale");
+    if (finUnitSel) {
+      finUnitSel.addEventListener("change", function(e) {
+        updateScaleSync(e.target.value);
+      });
+    }
   }
 
   // 2. Wrap `selectStock` so every stock searched or selected by the user triggers on-demand fetching & unit propagation

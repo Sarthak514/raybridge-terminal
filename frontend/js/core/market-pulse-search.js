@@ -803,10 +803,16 @@ function initWorkstation() {
       );
     }
   });
-  document.getElementById("sel-unit-scale").addEventListener("change", e => {
-    APP_STATE.unitScale = e.target.value;
-    selectStock(APP_STATE.activeStock.symbol);
-  });
+  const unitTopSel = document.getElementById("sel-unit-scale");
+  if (unitTopSel) {
+    unitTopSel.addEventListener("change", e => {
+      APP_STATE.unitScale = e.target.value;
+      const finSel = document.getElementById("sel-fin-unit-scale");
+      if (finSel && finSel.value !== e.target.value) finSel.value = e.target.value;
+      if (APP_STATE.activeStock) selectStock(APP_STATE.activeStock.symbol);
+      renderActiveModule();
+    });
+  }
   document.getElementById("sel-ui-theme").addEventListener("change", e => setWorkspaceTheme(e.target.value));
 
   document.getElementById("btn-tb-import").addEventListener("click", () => document.getElementById("csv-file-input").click());

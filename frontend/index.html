@@ -72,10 +72,11 @@
           <option value="STANDALONE">Standalone</option>
         </select>
         <label class="font-bold text-[#8B949E]">Unit:</label>
-        <select id="sel-unit-scale" class="win-select font-bold !py-0">
-          <option value="CR">₹ Crore</option>
-          <option value="MN">₹ Million</option>
-          <option value="LAKH">₹ Lakh</option>
+        <select id="sel-unit-scale" class="win-select font-bold !py-0" title="Select Financial Reporting Unit Scale">
+          <option value="CR" selected>₹ Crore (Standard Statutory)</option>
+          <option value="LAKH">₹ Lakhs (1 Cr = 100 Lakh)</option>
+          <option value="THOUSAND">₹ Thousands (1 Cr = 10,000 Th.)</option>
+          <option value="RAW">₹ Actuals (Raw Rupees ₹)</option>
         </select>
         <button id="btn-cmdty-stream-toggle" class="win-btn active !py-0" title="24x7 Global Commodity &amp; FX Tick-by-Tick Stream (Auto-updates Macro &amp; Company Calculations without lag)">
           <span id="cmdty-tick-dot" class="inline-block w-2 h-2 rounded-full bg-[#00E676]"></span>
@@ -788,14 +789,21 @@
               <button class="win-btn fin-subtab-btn" data-fintab="TAX">6. Tax, R&amp;D, Capex &amp; Forex Schedule (10Y)</button>
               <button class="win-btn fin-subtab-btn" data-fintab="SEG">7. Ind-AS 108 Segment &amp; Geo Breakdown (10Y)</button>
             </div>
-            <div class="flex items-center gap-2">
-              <label class="text-[10px] font-bold">Display Mode:</label>
-              <select id="sel-fin-display-mode" class="win-select font-bold">
-                <option value="ABS">Absolute Values (Selected Unit)</option>
+            <div class="flex items-center gap-2 flex-wrap">
+              <label class="text-[10px] font-bold text-[#8B949E]">Unit Scale:</label>
+              <select id="sel-fin-unit-scale" class="win-select font-bold text-[#FF9900] bg-[#161F2C] border border-[#2A3648] !py-0.5 text-xs" title="Select Financial Statement Scale (Crores / Lakhs / Thousands / Actual Rupees)">
+                <option value="CR" selected>₹ Crore (Standard Statutory)</option>
+                <option value="LAKH">₹ Lakhs (1 Cr = 100 Lakh)</option>
+                <option value="THOUSAND">₹ Thousands (1 Cr = 10,000 Th.)</option>
+                <option value="RAW">₹ Actuals (Raw Rupees ₹)</option>
+              </select>
+              <label class="text-[10px] font-bold text-[#8B949E] ml-1">Display Mode:</label>
+              <select id="sel-fin-display-mode" class="win-select font-bold !py-0.5 text-xs">
+                <option value="ABS" selected>Absolute Real Numbers</option>
                 <option value="COMMON">Common-Size (% of Revenue / Assets)</option>
                 <option value="YOY">YoY Growth Rate (%)</option>
               </select>
-              <button id="btn-export-active-fin" class="win-btn">[EXP] Export Statement CSV</button>
+              <button id="btn-export-active-fin" class="win-btn !py-0.5 text-xs">[EXP] Export Statement CSV</button>
             </div>
           </div>
 

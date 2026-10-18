@@ -85,19 +85,28 @@ function showToast(title, msg) {
   }, 4500);
 }
 
-function formatUnit(valCr, decimals = 1) {
+function formatUnit(valCr, decimals = 0) {
   if (valCr === null || valCr === undefined || isNaN(valCr)) return "-";
+  const scale = (window.APP_STATE && window.APP_STATE.unitScale) ? window.APP_STATE.unitScale : "CR";
   let mult = 1;
-  if (APP_STATE.unitScale === "MN") mult = 10;
-  else if (APP_STATE.unitScale === "LAKH") mult = 100;
+  if (scale === "LAKH") mult = 100;
+  else if (scale === "THOUSAND" || scale === "THOUSANDS") mult = 10000;
+  else if (scale === "RAW" || scale === "ABSOLUTE") mult = 10000000;
+  else if (scale === "MN") mult = 10;
   const v = valCr * mult;
+  if (decimals === 0) {
+    return Math.round(v).toLocaleString("en-IN");
+  }
   return v.toLocaleString("en-IN", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 }
 
 function getUnitName() {
-  if (APP_STATE.unitScale === "MN") return "Rs. Million";
-  if (APP_STATE.unitScale === "LAKH") return "Rs. Lakh";
-  return "Rs. Crore";
+  const scale = (window.APP_STATE && window.APP_STATE.unitScale) ? window.APP_STATE.unitScale : "CR";
+  if (scale === "LAKH") return "₹ in Lakh";
+  if (scale === "THOUSAND" || scale === "THOUSANDS") return "₹ in Thousand";
+  if (scale === "RAW" || scale === "ABSOLUTE") return "₹ in Actual Rupees";
+  if (scale === "MN") return "₹ in Million";
+  return "₹ in Crore";
 }
 
 function calcCagr(startVal, endVal, years) {
@@ -814,6 +823,24 @@ function renderFinancialsTab() {
   const d = APP_STATE.activeDossier;
   if (!s || !d) return;
 
+  const finUnitSel = document.getElementById("sel-fin-unit-scale");
+  if (finUnitSel) {
+    finUnitSel.value = APP_STATE.unitScale || "CR";
+    if (!finUnitSel._v19ScaleBound) {
+      finUnitSel._v19ScaleBound = true;
+      finUnitSel.addEventListener("change", function(e) {
+        APP_STATE.unitScale = e.target.value;
+        const topSel = document.getElementById("sel-unit-scale");
+        if (topSel) topSel.value = e.target.value;
+        renderFinancialsTab();
+        const meta = (typeof getEffectiveUnitMetadata === "function") ? getEffectiveUnitMetadata(s) : { unitName: e.target.value, plainDescTag: "" };
+        if (typeof showToast === "function") {
+          showToast("Financial Reporting Unit", `Displaying absolute whole numbers in ${meta.unitName} ${meta.plainDescTag}.`);
+        }
+      });
+    }
+  }
+
   const sub = APP_STATE.finSubTab;
   const mode = APP_STATE.finDisplayMode;
   const thead = document.getElementById("thead-financial-statement");
@@ -847,7 +874,7 @@ function renderFinancialsTab() {
       const cells = d.qtrs.map(q => {
         if (sp.isPct) return `<td class="text-right">${q[sp.k].toFixed(1)}%</td>`;
         if (sp.raw) return `<td class="text-right">${q[sp.k].toFixed(2)}</td>`;
-        return `<td class="text-right">${formatUnit(q[sp.k])}</td>`;
+        return `<td class="text-right font-mono font-medium">${formatUnit(q[sp.k], 0)}</td>`;
       }).join("");
       return `<tr class="${trCls}"><td>${sp.label}</td>${cells}<td class="text-right">${qoqStr}</td><td class="text-right font-bold">${yoyStr}</td></tr>`;
     }).join("");
@@ -1121,7 +1148,7 @@ function renderFinancialsTab() {
           const cls = g >= 0 ? "num-pos" : "num-neg";
           return `<td class="text-right ${cls}">${g >= 0 ? "+" : ""}${g.toFixed(1)}%</td>`;
         }
-        return `<td class="text-right">${formatUnit(val)}</td>`;
+        return `<td class="text-right font-mono font-medium">${formatUnit(val, 0)}</td>`;
       }).join("");
       const c3 = srcArr[6]?.isUnlisted ? "N/A (<3Y List)" : calcCagr(srcArr[6][sp.k], srcArr[9][sp.k], 3);
       const c5 = srcArr[4]?.isUnlisted ? "N/A (<5Y List)" : calcCagr(srcArr[4][sp.k], srcArr[9][sp.k], 5);
