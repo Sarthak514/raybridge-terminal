@@ -504,47 +504,56 @@ function runSplcGraphGuidanceShockPropagation() {
   const directEpsPct = +(directRevPct * opLeverageMult).toFixed(2);
   const directRevCr = +(d.pl[9].totalRev * (directRevPct / 100)).toFixed(1);
 
-  // Propagate shock upstream across Indian suppliers in our 2,605 database (Neo4j / NetworkX Directed Graph propagation)
-  const peerSuppliers = APP_STATE.universe
-    .filter(u => u.symbol !== s.symbol && (u.sectorCode === s.sectorCode || ["281", "241", "201", "291", "620"].includes(u.sectorCode)))
-    .slice(0, 8);
-
   const tbody = document.getElementById("tbody-splc-shock-propagation");
   if (!tbody) return;
 
   const rows = [];
   // Row 0: Central company impact
+  const revShockDisp = directRevPct < 0 
+    ? `(${Math.abs(directRevPct).toFixed(2)}%) (₹${formatUnit(directRevCr, 1)} Cr)` 
+    : `+${directRevPct.toFixed(2)}% (₹${formatUnit(directRevCr, 1)} Cr)`;
+  const epsShockDisp = directEpsPct < 0 
+    ? `(${Math.abs(directEpsPct).toFixed(2)}%)` 
+    : `+${directEpsPct.toFixed(2)}%`;
+
   rows.push(`<tr class="selected-row font-bold">
     <td>[TIER-0 HUB] ${s.symbol}</td>
     <td>${s.name} (Central Node)</td>
-    <td>Direct Offtake from ${targetCustomer.name.slice(0, 28)}</td>
+    <td>Direct Offtake from ${targetCustomer.name.slice(0, 32)}</td>
     <td class="text-right">${custRevShare.toFixed(1)}% Rev</td>
-    <td class="text-right">${shockPct >= 0 ? '+' : ''}${shockPct.toFixed(1)}%</td>
-    <td class="text-right ${directRevPct >= 0 ? 'num-pos' : 'num-neg'}">${directRevPct >= 0 ? '+' : ''}${directRevPct}% (₹${formatUnit(directRevCr, 1)} Cr)</td>
-    <td class="text-right ${directEpsPct >= 0 ? 'num-pos' : 'num-neg'}">${directEpsPct >= 0 ? '+' : ''}${directEpsPct}%</td>
+    <td class="text-right ${shockPct < 0 ? 'text-[#FF5252]' : 'text-[#00E676]'}">${shockPct < 0 ? `(${Math.abs(shockPct).toFixed(1)}%)` : `+${shockPct.toFixed(1)}%`}</td>
+    <td class="text-right ${directRevPct < 0 ? 'num-neg text-[#FF5252]' : 'num-pos'}">${revShockDisp}</td>
+    <td class="text-right ${directEpsPct < 0 ? 'num-neg text-[#FF5252]' : 'num-pos'}">${epsShockDisp}</td>
     <td><span class="px-1 bg-black text-[#FF9900]">PRIMARY IMPACT</span></td>
   </tr>`);
 
-  // Downstream / Upstream connected Indian suppliers in the 2,605 database
-  model.suppliers.slice(0, 6).forEach((sup, idx) => {
-    const linkedStock = sup.ticker
-      ? APP_STATE.universe.find(u => u.symbol === sup.ticker)
-      : peerSuppliers[idx % peerSuppliers.length];
+  // Downstream / Upstream connected suppliers
+  model.suppliers.forEach((sup, idx) => {
+    const isListed = sup.ticker && Array.isArray(APP_STATE.universe) && APP_STATE.universe.some(u => u.symbol === sup.ticker);
     const supShare = sup.share;
-    const passThroughElasticity = 0.68 - (idx * 0.06);
+    const passThroughElasticity = Math.max(0.35, 0.68 - (idx * 0.06));
     const supRevShockPct = +(directRevPct * (supShare / 22) * passThroughElasticity).toFixed(2);
     const supEpsShockPct = +(supRevShockPct * 1.38).toFixed(2);
     const flagCls = supEpsShockPct <= -2.0 ? "bg-red-950 text-[#FF3B30] border border-red-500" : (supEpsShockPct < 0 ? "bg-amber-950 text-[#FF9900]" : "bg-green-950 text-[#00E676]");
     const flagTxt = supEpsShockPct <= -2.0 ? "PRE-REACTION SHORT / ALERT" : (supEpsShockPct < 0 ? "DOWNSTREAM DRAG" : "POSITIVE SPILLOVER");
 
-    rows.push(`<tr class="cursor-pointer" onclick="selectStock('${linkedStock.symbol}')">
-      <td class="font-bold text-[#FF9900]">[TIER-1 RPT] ${linkedStock.symbol}</td>
-      <td class="truncate max-w-[180px]">${sup.name}</td>
+    const isGovt = (sup.origin && sup.origin.includes('MoD')) || sup.name.includes('DRDO') || sup.name.includes('Government') || sup.name.includes('DoT') || sup.name.includes('Central Bank');
+    const nodeBadge = isListed 
+      ? `[TIER-1 RPT] ${sup.ticker}` 
+      : (isGovt ? `[GOVT / REGULATOR]` : `[TIER-1 SUPPLIER]`);
+    const clickAttr = isListed ? `onclick="selectStock('${sup.ticker}')" class="cursor-pointer hover:bg-[#162030]"` : `class="hover:bg-[#162030]"`;
+
+    const supRevDisp = supRevShockPct < 0 ? `(${Math.abs(supRevShockPct).toFixed(2)}%)` : `+${supRevShockPct.toFixed(2)}%`;
+    const supEpsDisp = supEpsShockPct < 0 ? `(${Math.abs(supEpsShockPct).toFixed(2)}%)` : `+${supEpsShockPct.toFixed(2)}%`;
+
+    rows.push(`<tr ${clickAttr}>
+      <td class="font-bold ${isListed ? 'text-[#FF9900]' : 'text-gray-300'}">${nodeBadge}</td>
+      <td class="truncate max-w-[200px]" title="${sup.name}">${sup.name}</td>
       <td>XBRL Ind-AS 24 / SPLC Directed Edge &rarr; ${s.symbol}</td>
       <td class="text-right font-bold">${supShare.toFixed(1)}% COGS</td>
       <td class="text-right text-[#FF9900]">${(passThroughElasticity * 100).toFixed(0)}% Beta</td>
-      <td class="text-right font-bold ${supRevShockPct >= 0 ? 'num-pos' : 'num-neg'}">${supRevShockPct >= 0 ? '+' : ''}${supRevShockPct}%</td>
-      <td class="text-right font-bold ${supEpsShockPct >= 0 ? 'num-pos' : 'num-neg'}">${supEpsShockPct >= 0 ? '+' : ''}${supEpsShockPct}%</td>
+      <td class="text-right font-bold ${supRevShockPct < 0 ? 'num-neg text-[#FF5252]' : 'num-pos'}">${supRevDisp}</td>
+      <td class="text-right font-bold ${supEpsShockPct < 0 ? 'num-neg text-[#FF5252]' : 'num-pos'}">${supEpsDisp}</td>
       <td><span class="px-1 text-[9px] font-bold ${flagCls}">${flagTxt}</span></td>
     </tr>`);
   });
@@ -782,7 +791,7 @@ initWorkstation = function() {
     const model = APP_STATE.activeSplcModel || getSectorSupplyChainModel(s, d);
     const sel = document.getElementById("sel-splc-shock-node");
     if (sel && model && model.customers) {
-      sel.innerHTML = model.customers.map((c, idx) => `<option value="${idx}">${c.name} (${c.share.toFixed(1)}% Rev)</option>`).join("");
+      sel.innerHTML = model.customers.map((c, idx) => `<option value="${idx}">${idx + 1}. ${c.name.split("—")[0].trim()} (${c.share.toFixed(1)}% Rev)</option>`).join("");
     }
     runSplcGraphGuidanceShockPropagation();
   };
