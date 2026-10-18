@@ -507,14 +507,20 @@ function generateFullCompanyDossier(stock, consolMode) {
     const cycWave = 1 + ((((h >> (y % 8)) & 15) - 7) * 0.014);
     const scaleFactor = Math.pow(1 + gRate, -backYrs) * cycWave * mult;
 
-    const netSales = Math.max(5, Math.round(stock.sales * scaleFactor * 10) / 10);
+    let netSales = Math.max(5, Math.round(stock.sales * scaleFactor * 10) / 10);
+    if (y === 9 && (stock.isLive || stock.sales > 0)) {
+      netSales = Math.round(stock.sales * mult * 10) / 10;
+    }
     const excise = Math.round(netSales * 0.042 * 10) / 10;
     const grossSales = Math.round((netSales + excise) * 10) / 10;
     const otherOpInc = Math.round(netSales * 0.018 * 10) / 10;
     const totalRev = Math.round((netSales + otherOpInc) * 10) / 10;
 
     const yrOpm = Math.max(3.0, stock.opm + (((y - 5) * 0.22) + (((h >> y) & 7) - 3.5) * 0.35));
-    const ebitda = Math.round(totalRev * (yrOpm / 100) * 10) / 10;
+    let ebitda = Math.round(totalRev * (yrOpm / 100) * 10) / 10;
+    if (y === 9 && stock.ebitda > 0) {
+      ebitda = Math.round(stock.ebitda * mult * 10) / 10;
+    }
     const totalOpExp = Math.round((totalRev - ebitda) * 10) / 10;
 
     const rawMat = Math.round(totalOpExp * 0.44 * 10) / 10;
@@ -526,7 +532,10 @@ function generateFullCompanyDossier(stock, consolMode) {
     const sellDistExp = Math.round(totalOpExp * 0.075 * 10) / 10;
     const sgaExp = Math.round((totalOpExp - rawMat - tradedGoods - invChangeProd - powerFuel - empCost - rdExp - sellDistExp) * 10) / 10;
 
-    const yrNw = Math.max(8, Math.round(stock.netWorth * scaleFactor * 10) / 10);
+    let yrNw = Math.max(8, Math.round(stock.netWorth * scaleFactor * 10) / 10);
+    if (y === 9 && stock.netWorth > 0) {
+      yrNw = Math.round(stock.netWorth * mult * 10) / 10;
+    }
     const eqCap = eqCapBase;
     const reserves = Math.round((yrNw - eqCap) * 10) / 10;
     const secPrem = Math.round(reserves * 0.24 * 10) / 10;
@@ -577,7 +586,10 @@ function generateFullCompanyDossier(stock, consolMode) {
     const defTax = pbt > 0 ? Math.round(pbt * 0.034 * 10) / 10 : 0;
     const taxTotal = Math.round((currTax + defTax) * 10) / 10;
     const effTaxRate = pbt > 0 ? Math.round((taxTotal / pbt) * 1000) / 10 : 0.0;
-    const pat = Math.round((pbt - taxTotal) * 10) / 10;
+    let pat = Math.round((pbt - taxTotal) * 10) / 10;
+    if (y === 9 && stock.pat > 0) {
+      pat = Math.round(stock.pat * mult * 10) / 10;
+    }
     const minInt = isStandalone ? 0.0 : Math.round(pat * 0.018 * 10) / 10;
     const adjPat = Math.round((pat - minInt - excepItems * 0.75) * 10) / 10;
     const divPaid = pat > 0 ? Math.round(pat * 0.22 * 10) / 10 : 0;

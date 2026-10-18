@@ -159,6 +159,9 @@ function switchMdiTab(tabName) {
       : `Active: ${sSym} — ${targetBtn.textContent}`;
   }
   renderActiveModule();
+  if (typeof renderFunctionTreeSidebar === "function") {
+    renderFunctionTreeSidebar();
+  }
 }
 
 function getTodayFormattedDate() {

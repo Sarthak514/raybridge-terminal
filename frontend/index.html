@@ -336,7 +336,8 @@
       <div class="flex items-center justify-between px-2 py-0.5 bg-[var(--win-header-bg)] border border-[var(--win-border-light)] text-[11px] flex-shrink-0 flex-nowrap gap-1.5 overflow-hidden">
         <div class="flex items-center gap-1.5 flex-nowrap min-w-0">
           <button class="win-btn !px-1.5 !py-0 text-[10px] font-bold flex-shrink-0" onclick="toggleLeftSidebar()" title="Toggle Left Functions Tree">[F-TREE]</button>
-          <span class="text-[#FF9900] font-bold flex-shrink-0" id="active-module-breadcrumb">[HOME] Market Performance</span>
+          <button id="btn-subfunc-back" class="hidden win-btn win-btn-primary !px-2 !py-0 text-[10px] font-bold flex-shrink-0" onclick="navigateBackDashboard()" title="Return to previous dashboard">◀ Back</button>
+          <span class="text-[#FF9900] font-bold flex-shrink-0 truncate max-w-[280px]" id="active-module-breadcrumb">[HOME] Market Performance</span>
           <span class="text-gray-500 flex-shrink-0">|</span>
           <div id="active-subfunction-pills" class="flex items-center gap-1 overflow-x-auto whitespace-nowrap scrollbar-none py-0.5"></div>
         </div>
@@ -1534,10 +1535,10 @@
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#1E293B] pb-1.5">
               <div class="flex items-center gap-2 flex-wrap">
                 <span id="splc-ticker-badge" class="px-2.5 py-0.5 bg-[#FF9900] text-black font-bold text-xs uppercase tracking-wide">RELIANCE IN Equity</span>
-                <span class="text-xs text-gray-300 font-semibold cursor-pointer hover:text-[#FF9900]">Export ▼</span>
-                <span class="text-xs text-gray-300 font-semibold cursor-pointer hover:text-[#FF9900]">Peers ▼</span>
-                <span class="text-xs text-gray-300 font-semibold cursor-pointer hover:text-[#FF9900]">Actions ▼</span>
-                <span class="text-xs text-gray-300 font-semibold cursor-pointer hover:text-[#FF9900]">Output ▼</span>
+                <button class="win-btn !px-2 !py-0.5 text-xs text-gray-300 font-semibold hover:text-[#FF9900]" onclick="exportSplcData('CSV')">Export ▼</button>
+                <button class="win-btn !px-2 !py-0.5 text-xs text-gray-300 font-semibold hover:text-[#FF9900]" onclick="switchMdiTab('peers')">Peers ▼</button>
+                <button class="win-btn !px-2 !py-0.5 text-xs text-gray-300 font-semibold hover:text-[#FF9900]" onclick="toggleSplcActionsMenu()">Actions ▼</button>
+                <button class="win-btn !px-2 !py-0.5 text-xs text-gray-300 font-semibold hover:text-[#FF9900]" onclick="exportSplcData('PRINT')">Output ▼</button>
               </div>
               <div class="flex items-center gap-2">
                 <span class="text-xs font-bold text-[#FF9900] tracking-wider uppercase">Supply Chain Analysis</span>
@@ -1586,7 +1587,7 @@
             <!-- 5 HORIZONTAL ANALYTICAL INSIGHT CARDS -->
             <div class="grid grid-cols-1 md:grid-cols-5 gap-2">
               <!-- Card 1: Top Geographies » -->
-              <div class="splc-insight-card bg-[#0D131D] border border-[#2A3648] p-2 flex flex-col justify-between">
+              <div id="splc-top-geos-card" class="splc-insight-card bg-[#0D131D] border border-[#2A3648] p-2 flex flex-col justify-between">
                 <div class="text-[11px] font-bold text-[#FF9900] border-b border-gray-800 pb-1">Top Geographies »</div>
                 <table class="w-full text-[10px] mt-1">
                   <thead><tr class="text-gray-400 border-b border-gray-800"><th class="text-left font-normal py-0.5">Country/Region</th><th class="text-right font-normal py-0.5" id="th-geo-facs">Facs</th><th class="text-right font-normal py-0.5">Supp. Facs</th></tr></thead>
@@ -1595,13 +1596,13 @@
               </div>
 
               <!-- Card 2: Risks » -->
-              <div class="splc-insight-card bg-[#0D131D] border border-[#2A3648] p-2 flex flex-col justify-between">
+              <div id="splc-risks-card" class="splc-insight-card bg-[#0D131D] border border-[#2A3648] p-2 flex flex-col justify-between">
                 <div class="text-[11px] font-bold text-[#FF9900] border-b border-gray-800 pb-1">Risks »</div>
                 <div id="splc-risk-indicators" class="text-[10px] space-y-1 mt-1"></div>
               </div>
 
               <!-- Card 3: Commodity Exposures » -->
-              <div class="splc-insight-card bg-[#0D131D] border border-[#2A3648] p-2 flex flex-col justify-between">
+              <div id="splc-cmdty-card" class="splc-insight-card bg-[#0D131D] border border-[#2A3648] p-2 flex flex-col justify-between">
                 <div class="text-[11px] font-bold text-[#FF9900] border-b border-gray-800 pb-1">Commodity Exposures »</div>
                 <table class="w-full text-[10px] mt-1">
                   <thead><tr class="text-gray-400 border-b border-gray-800"><th class="text-left font-normal py-0.5">Commodities</th><th class="text-right font-normal py-0.5">3M Price Chg.</th></tr></thead>
@@ -1610,7 +1611,7 @@
               </div>
 
               <!-- Card 4: Sustainability Insights » -->
-              <div class="splc-insight-card bg-[#0D131D] border border-[#2A3648] p-2 flex flex-col justify-between">
+              <div id="splc-sustain-card" class="splc-insight-card bg-[#0D131D] border border-[#2A3648] p-2 flex flex-col justify-between">
                 <div class="text-[11px] font-bold text-[#FF9900] border-b border-gray-800 pb-1">Sustainability Insights »</div>
                 <table class="w-full text-[10px] mt-1">
                   <thead><tr class="text-gray-400 border-b border-gray-800"><th class="text-left font-normal py-0.5">Risk Indicator</th><th class="text-right font-normal py-0.5">% Supp.</th><th class="text-right font-normal py-0.5"># Supp.</th></tr></thead>
@@ -1619,7 +1620,7 @@
               </div>
 
               <!-- Card 5: Competitor Analysis | RV » -->
-              <div class="splc-insight-card bg-[#0D131D] border border-[#2A3648] p-2 flex flex-col justify-between">
+              <div id="splc-competitors-card" class="splc-insight-card bg-[#0D131D] border border-[#2A3648] p-2 flex flex-col justify-between">
                 <div class="text-[11px] font-bold text-[#FF9900] border-b border-gray-800 pb-1">Competitor Analysis | RV »</div>
                 <table class="w-full text-[10px] mt-1">
                   <thead><tr class="text-gray-400 border-b border-gray-800"><th class="text-left font-normal py-0.5">Competitors</th><th class="text-right font-normal py-0.5">3M Price Chg.</th></tr></thead>
@@ -1646,7 +1647,7 @@
                         <th class="text-right py-1.5 px-2.5">3M Price Chg.</th>
                       </tr>
                     </thead>
-                    <tbody id="tbody-splc-master-suppliers"></tbody>
+                    <tbody id="tbody-splc-master-suppliers" data-alias="tbody-splc-suppliers"></tbody>
                   </table>
                 </div>
               </div>
@@ -1667,7 +1668,7 @@
                         <th class="text-right py-1.5 px-2.5">3M Price Chg.</th>
                       </tr>
                     </thead>
-                    <tbody id="tbody-splc-master-customers"></tbody>
+                    <tbody id="tbody-splc-master-customers" data-alias="tbody-splc-customers"></tbody>
                   </table>
                 </div>
               </div>

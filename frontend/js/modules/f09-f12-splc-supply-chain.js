@@ -1007,12 +1007,80 @@ function switchSplcSubTab(sub) {
     const isAct = btn.getAttribute("data-splc-sub") === sub;
     btn.classList.toggle("active", isAct);
     if (isAct) {
-      btn.className = "splc-nav-pill active px-3 py-0.5 font-bold text-white bg-[#1E293B] border border-[#FF9900]";
+      btn.className = "splc-nav-pill active px-3 py-0.5 font-bold text-black bg-[#FF9900] border border-[#FF9900] shadow";
     } else {
       btn.className = "splc-nav-pill px-3 py-0.5 text-gray-400 hover:text-white bg-[#0D131D] border border-[#1E293B]";
     }
   });
+
+  const cardMap = {
+    summary: "splc-table-view",
+    keymetrics: "splc-top-geos-card",
+    geo: "splc-top-geos-card",
+    risks: "splc-risks-card",
+    commodities: "splc-cmdty-card",
+    sustainability: "splc-sustain-card",
+    competitors: "splc-competitors-card"
+  };
+
+  const targetId = cardMap[sub] || "splc-table-view";
+  if (typeof scrollToSection === "function") {
+    scrollToSection(targetId);
+  }
 }
+window.switchSplcSubTab = switchSplcSubTab;
+
+function exportSplcData(format) {
+  const stock = APP_STATE.activeStock || { symbol: "EQUITY", name: "Company" };
+  if (format === "PRINT") {
+    window.print();
+    return;
+  }
+
+  let csv = "SECTION,NAME,METRIC_1,METRIC_2,3M_PRICE_CHG\n";
+  const supRows = document.querySelectorAll("#tbody-splc-master-suppliers tr");
+  supRows.forEach(r => {
+    const cells = Array.from(r.querySelectorAll("td")).map(c => '"' + (c.innerText || "").replace(/"/g, '""').trim() + '"');
+    if (cells.length >= 4) {
+      csv += "SUPPLIER," + cells.join(",") + "\n";
+    }
+  });
+
+  const custRows = document.querySelectorAll("#tbody-splc-master-customers tr");
+  custRows.forEach(r => {
+    const cells = Array.from(r.querySelectorAll("td")).map(c => '"' + (c.innerText || "").replace(/"/g, '""').trim() + '"');
+    if (cells.length >= 4) {
+      csv += "CUSTOMER," + cells.join(",") + "\n";
+    }
+  });
+
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `SPLC_${stock.symbol}_SUPPLY_CHAIN_${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+
+  if (typeof showToast === "function") {
+    showToast("SPLC Export Complete", `Exported ${stock.symbol} Supply Chain counterparty schedule as CSV.`);
+  }
+}
+window.exportSplcData = exportSplcData;
+
+function toggleSplcActionsMenu() {
+  const cur = APP_STATE.splcViewMode || "TABLE";
+  const next = cur === "TABLE" ? "CHART" : "TABLE";
+  if (typeof setSplcViewMode === "function") {
+    setSplcViewMode(next);
+  }
+  if (typeof showToast === "function") {
+    showToast("SPLC View Switched", `Toggled Supply Chain View to: ${next} mode.`);
+  }
+}
+window.toggleSplcActionsMenu = toggleSplcActionsMenu;
 
 function filterSplcNodes(val) {
   const q = (val || "").toLowerCase().trim();

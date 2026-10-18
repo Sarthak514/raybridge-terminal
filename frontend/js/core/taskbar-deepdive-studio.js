@@ -108,10 +108,10 @@ const CAPITALINE_FUNCTION_TREE = {
     {
       id: "splc", code: "F9", label: "SPLC Supply Chain Network",
       subs: [
-        { id: "SPLC_MAP", label: "Interactive 10 Sellers x 10 Buyers Network Map", action: () => { switchMdiTab("splc"); } },
-        { id: "SPLC_SUP", label: "Top 10 Upstream Suppliers & Cost Schedule", action: () => { switchMdiTab("splc"); scrollToSection("tbody-splc-suppliers"); } },
-        { id: "SPLC_CUST", label: "Top 10 Downstream Buyers & Revenue Channels", action: () => { switchMdiTab("splc"); scrollToSection("tbody-splc-customers"); } },
-        { id: "SPLC_PLANTS", label: "Plant Capacity, Utilization & Geographic Split", action: () => { switchMdiTab("splc"); scrollToSection("tbody-splc-plants"); } }
+        { id: "SPLC_MAP", label: "Interactive 10 Sellers x 10 Buyers Network Map", action: () => { switchMdiTab("splc"); if (typeof setSplcViewMode === "function") setSplcViewMode("CHART"); scrollToSection("splc-chart-view"); } },
+        { id: "SPLC_SUP", label: "Top 10 Upstream Suppliers & Cost Schedule", action: () => { switchMdiTab("splc"); if (typeof setSplcViewMode === "function") setSplcViewMode("TABLE"); scrollToSection("tbody-splc-suppliers"); } },
+        { id: "SPLC_CUST", label: "Top 10 Downstream Buyers & Revenue Channels", action: () => { switchMdiTab("splc"); if (typeof setSplcViewMode === "function") setSplcViewMode("TABLE"); scrollToSection("tbody-splc-customers"); } },
+        { id: "SPLC_PLANTS", label: "Plant Capacity, Utilization & Geographic Split", action: () => { switchMdiTab("splc"); if (typeof setSplcViewMode === "function") setSplcViewMode("TABLE"); scrollToSection("tbody-splc-plants"); } }
       ]
     },
     {
@@ -285,9 +285,29 @@ APP_STATE.ddRhsMetric = "opmPct";
 
 function scrollToSection(elId) {
   setTimeout(() => {
-    const el = document.getElementById(elId);
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, 60);
+    let targetId = elId;
+    if (elId === "tbody-splc-suppliers") {
+      if (typeof setSplcViewMode === "function") setSplcViewMode("TABLE");
+      targetId = "tbody-splc-master-suppliers";
+    } else if (elId === "tbody-splc-customers") {
+      if (typeof setSplcViewMode === "function") setSplcViewMode("TABLE");
+      targetId = "tbody-splc-master-customers";
+    } else if (elId === "tbody-splc-plants") {
+      if (typeof setSplcViewMode === "function") setSplcViewMode("TABLE");
+      targetId = "splc-top-geos-card";
+    } else if (elId === "panel-master-26-commodities") {
+      targetId = "tab-macro";
+    }
+
+    const el = document.getElementById(targetId) || document.getElementById(elId);
+    if (el) {
+      el.scrollIntoView({ behavior: "smooth", block: "center" });
+      el.classList.remove("bloomberg-focus-pulse");
+      void el.offsetWidth; // trigger reflow
+      el.classList.add("bloomberg-focus-pulse");
+      setTimeout(() => el.classList.remove("bloomberg-focus-pulse"), 2300);
+    }
+  }, 80);
 }
 
 function selectFinSchedule(subCode) {
@@ -423,26 +443,78 @@ function renderFunctionTreeSidebar() {
   if (pillBox && activeNode) {
     pillBox.innerHTML = activeNode.subs.map(sub => {
       const isAct = APP_STATE.activeSubFunction === sub.id;
-      return `<button class="win-btn !px-2 !py-0 text-[10px] ${isAct ? 'active !text-[#FF9900] !border-[#FF9900] !bg-[#000000]' : 'text-[#8B949E] hover:text-white'}" data-top-sub-main="${activeNode.id}" data-top-sub-id="${sub.id}">${sub.label}</button>`;
+      return `<button class="win-btn !px-2.5 !py-0.5 text-[10px] font-semibold flex-shrink-0 ${isAct ? 'active !bg-[#FF9900] !text-black !border-[#FF9900] font-bold shadow' : 'text-gray-200 hover:text-white bg-[#161F2C] border-[#30363D]'}" data-top-sub-main="${activeNode.id}" data-top-sub-id="${sub.id}">${sub.label}</button>`;
     }).join("");
   }
 }
 
+function navigateBackDashboard() {
+  APP_STATE.navHistory = APP_STATE.navHistory || [];
+  if (APP_STATE.navHistory.length === 0) return;
+  const prev = APP_STATE.navHistory.pop();
+  if (prev && prev.tab) {
+    APP_STATE.activeSubFunction = prev.sub || null;
+    switchMdiTab(prev.tab);
+    if (typeof prev.scrollY === "number") {
+      const mdi = document.getElementById("mdi-content-area");
+      if (mdi) mdi.scrollTo({ top: prev.scrollY, behavior: "smooth" });
+    }
+  }
+  const backBtn = document.getElementById("btn-subfunc-back");
+  if (backBtn) {
+    if (APP_STATE.navHistory.length === 0) {
+      backBtn.classList.add("hidden");
+    } else {
+      const last = APP_STATE.navHistory[APP_STATE.navHistory.length - 1];
+      backBtn.textContent = `◀ Back to [${(last.tab || "HOME").toUpperCase()}]`;
+    }
+  }
+  renderFunctionTreeSidebar();
+}
+window.navigateBackDashboard = navigateBackDashboard;
+
 function selectSubFunction(mainId, subId) {
+  const prevTab = APP_STATE.activeTab;
+  const prevSub = APP_STATE.activeSubFunction;
+  const mdiArea = document.getElementById("mdi-content-area");
+  const prevScrollY = mdiArea ? mdiArea.scrollTop : 0;
+
+  // Track navigation history if switching context
+  if (mainId !== prevTab || subId !== prevSub) {
+    APP_STATE.navHistory = APP_STATE.navHistory || [];
+    APP_STATE.navHistory.push({ tab: prevTab, sub: prevSub, scrollY: prevScrollY });
+    const backBtn = document.getElementById("btn-subfunc-back");
+    if (backBtn) {
+      backBtn.classList.remove("hidden");
+      backBtn.textContent = `◀ Back to [${(prevTab || "HOME").toUpperCase()}]`;
+    }
+  }
+
   APP_STATE.expandedTreeNodes.add(mainId);
   APP_STATE.activeSubFunction = subId;
+
+  // Switch to main tab if not already on it
+  if (APP_STATE.activeTab !== mainId) {
+    switchMdiTab(mainId);
+  }
+
   const allNodes = [...CAPITALINE_FUNCTION_TREE.EQUITY, ...CAPITALINE_FUNCTION_TREE.BLP];
   const mainNode = allNodes.find(n => n.id === mainId);
   if (mainNode) {
     const subNode = mainNode.subs.find(s => s.id === subId) || mainNode.subs[0];
-    if (subNode && subNode.action) {
-      subNode.action();
-    } else {
-      switchMdiTab(mainId);
+    if (subNode) {
+      // Update breadcrumb to show sub-function
+      const bc = document.getElementById("active-module-breadcrumb");
+      if (bc) {
+        const sSym = APP_STATE.activeStock ? `${APP_STATE.activeStock.symbol} (${APP_STATE.activeStock.name})` : "NSE/BSE";
+        bc.textContent = `Active: ${sSym} — [${mainNode.code || mainNode.id}] ${subNode.label}`;
+      }
+      if (subNode.action) {
+        subNode.action();
+      }
     }
   }
   renderFunctionTreeSidebar();
-  // Ensure all visible Chart.js instances resize cleanly after DOM layout settles
   requestAnimationFrame(() => {
     Object.values(APP_STATE.charts || {}).forEach(ch => {
       if (ch && typeof ch.resize === "function") {

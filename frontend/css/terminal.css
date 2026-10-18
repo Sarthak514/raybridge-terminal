@@ -878,3 +878,47 @@ body.theme-capitaline #tab-market table.inst-table td {
 body.theme-capitaline #tab-market table.inst-table tr:hover td {
   background: #F0F7FF !important;
 }
+
+
+/* Bloomberg Sub-Function Focus Pulse & High-Contrast Active Pill */
+@keyframes bloombergFocusGlow {
+  0% {
+    outline: 2px solid #FF9900;
+    box-shadow: 0 0 18px rgba(255, 153, 0, 0.85);
+  }
+  50% {
+    outline: 2px solid #00E676;
+    box-shadow: 0 0 24px rgba(0, 230, 118, 0.9);
+  }
+  100% {
+    outline: 1px solid rgba(255, 153, 0, 0.2);
+    box-shadow: none;
+  }
+}
+
+.bloomberg-focus-pulse {
+  animation: bloombergFocusGlow 2.2s cubic-bezier(0.25, 1, 0.5, 1) forwards !important;
+  scroll-margin-top: 60px;
+}
+
+#active-subfunction-pills button.active {
+  background-color: #FF9900 !important;
+  color: #000000 !important;
+  border-color: #FF9900 !important;
+  font-weight: 700 !important;
+  box-shadow: 0 0 8px rgba(255, 153, 0, 0.5) !important;
+}
+
+#active-subfunction-pills button {
+  white-space: nowrap !important;
+  flex-shrink: 0;
+  color: #E2E8F0;
+  border: 1px solid #30363D;
+  background-color: #161F2C;
+  transition: all 0.15s ease;
+}
+
+#active-subfunction-pills button:hover {
+  border-color: #FF9900;
+  color: #FFFFFF;
+}

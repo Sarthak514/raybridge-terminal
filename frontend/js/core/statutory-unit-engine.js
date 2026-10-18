@@ -257,7 +257,7 @@ function fetchLatestStockFinancialsOnDemand(symbol, triggerSource = "USER_SEARCH
       isin: stock.isin,
       sectorName: stock.sectorName,
       statutoryUnit: stock.statutoryUnit,
-      unitNote: db ? db.unitNote : `MCA Schedule III Ind-AS & SEBI Reg. 33 Filings for ${stock.name} (${unitMeta.plainDescTag})`,
+      unitNote: db ? db.unitNote : `MCA Schedule III Ind-AS & SEBI Reg. 33 Filings for ${stock.name} (In Crore)`,
       latestPeriod: db ? db.latestPeriod : "FY2026 Audited & Q4 FY26 Filing (31-Mar-2026)",
       filingDate: db ? db.filingDate : "17-Oct-2026 (On-Demand NSE/BSE Statutory Sync)",
       fetchedAt: new Date().toLocaleTimeString("en-IN", { hour12: false }) + " IST",
@@ -316,7 +316,7 @@ function propagateStatutoryUnitLabelsAcrossDOM(stock, cacheEntry) {
           <span><b>PAT:</b> ₹${formatUnit(d.pl[9].pat)} ${sfx}</span>
           <span>|</span>
           <span><b>Net Worth:</b> ₹${formatUnit(d.bs[9].netWorth)} ${sfx}</span>
-          <span class="hidden xl:inline text-gray-400">(${cacheEntry.unitNote})</span>
+          <span class="hidden xl:inline text-gray-400 font-mono text-[9px]">${cacheEntry.unitNote.startsWith("(") ? cacheEntry.unitNote : "(" + cacheEntry.unitNote + ")"}</span>
         </div>
         <div class="flex items-center gap-1.5 flex-shrink-0">
           <span class="text-[9px] text-[#8B949E]">Cached: <b class="text-[#00E676]">${cachedCount}/2,605</b></span>
