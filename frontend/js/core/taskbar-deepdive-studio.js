@@ -1881,29 +1881,153 @@ function renderBreadthAndFlows() {
 
 
 function toggleExpandPriceChart() {
-  const leftCol = document.querySelector("#tab-dossier .lg\\:col-span-4");
-  const rightCol = document.querySelector("#tab-dossier .lg\\:col-span-8");
+  const leftCol = document.getElementById("dossier-col-left") ||
+                  document.querySelector("#tab-dossier > .grid > div:first-child");
+  const rightCol = document.getElementById("dossier-col-right") ||
+                   document.querySelector("#tab-dossier > .grid > div:last-child");
   const btn = document.getElementById("btn-expand-price-chart");
   if (!leftCol || !rightCol) return;
+
   const isExpanded = leftCol.classList.contains("hidden");
   if (isExpanded) {
+    // RESTORE SPLIT: restore left 4-cols, shrink right col to 8-cols
     leftCol.classList.remove("hidden");
     rightCol.classList.remove("lg:col-span-12");
     rightCol.classList.add("lg:col-span-8");
-    if (btn) btn.textContent = "[EXPAND]";
+    if (btn) {
+      btn.textContent = "[EXPAND]";
+      btn.className = "win-btn win-btn-primary !px-2 !py-0 text-[10px] font-bold";
+      btn.title = "Toggle full-width technical chart";
+    }
   } else {
+    // EXPAND: hide left 4-cols, expand right col to 12-cols
     leftCol.classList.add("hidden");
     rightCol.classList.remove("lg:col-span-8");
     rightCol.classList.add("lg:col-span-12");
-    if (btn) btn.textContent = "[RESTORE SPLIT]";
+    if (btn) {
+      btn.textContent = "[RESTORE SPLIT]";
+      btn.className = "win-btn !px-2 !py-0 text-[10px] font-bold bg-[#FF9900] text-black border border-[#FF9900]";
+      btn.title = "Restore 4/8 column split view";
+    }
   }
+
   requestAnimationFrame(() => {
     if (window.APP_STATE && window.APP_STATE.charts && window.APP_STATE.charts.price) {
       try { window.APP_STATE.charts.price.resize(); } catch (e) {}
     }
   });
 }
+window.toggleExpandPriceChart = toggleExpandPriceChart;
 
+function toggleExpandMarketChart() {
+  const leftCol = document.getElementById("mkt-col-left") ||
+                  document.querySelector("#cap-market-top-grid > div:first-child");
+  const rightCol = document.getElementById("mkt-col-right") ||
+                   document.querySelector("#cap-market-top-grid > div:last-child");
+  const btn = document.getElementById("btn-expand-market-chart");
+  if (!leftCol || !rightCol) return;
+
+  const isExpanded = rightCol.classList.contains("hidden");
+  if (isExpanded) {
+    rightCol.classList.remove("hidden");
+    leftCol.classList.remove("lg:col-span-12");
+    leftCol.classList.add("lg:col-span-7");
+    if (btn) {
+      btn.textContent = "[EXPAND]";
+      btn.className = "win-btn win-btn-primary !px-1.5 !py-0 text-[9px] font-bold";
+      btn.title = "Toggle full-width market chart";
+    }
+  } else {
+    rightCol.classList.add("hidden");
+    leftCol.classList.remove("lg:col-span-7");
+    leftCol.classList.add("lg:col-span-12");
+    if (btn) {
+      btn.textContent = "[RESTORE SPLIT]";
+      btn.className = "win-btn !px-1.5 !py-0 text-[9px] font-bold bg-[#FF9900] text-black border border-[#FF9900]";
+      btn.title = "Restore 7/5 column split view";
+    }
+  }
+
+  requestAnimationFrame(() => {
+    if (window.APP_STATE && window.APP_STATE.charts && window.APP_STATE.charts.capMarketArea) {
+      try { window.APP_STATE.charts.capMarketArea.resize(); } catch (e) {}
+    }
+  });
+}
+window.toggleExpandMarketChart = toggleExpandMarketChart;
+
+function toggleExpandGprsiChart() {
+  const leftCol = document.getElementById("gprsi-col-left") ||
+                  document.querySelector("#tab-gprsi > .grid > div:first-child");
+  const rightCol = document.getElementById("gprsi-col-right") ||
+                   document.querySelector("#tab-gprsi > .grid > div:last-child");
+  const btn = document.getElementById("btn-expand-gprsi-chart");
+  if (!leftCol || !rightCol) return;
+
+  const isExpanded = rightCol.classList.contains("hidden");
+  if (isExpanded) {
+    rightCol.classList.remove("hidden");
+    leftCol.classList.remove("lg:col-span-12");
+    leftCol.classList.add("lg:col-span-8");
+    if (btn) {
+      btn.textContent = "[EXPAND]";
+      btn.className = "win-btn win-btn-primary !px-2 !py-0 text-[10px] font-bold";
+      btn.title = "Toggle full-width candlestick chart";
+    }
+  } else {
+    rightCol.classList.add("hidden");
+    leftCol.classList.remove("lg:col-span-8");
+    leftCol.classList.add("lg:col-span-12");
+    if (btn) {
+      btn.textContent = "[RESTORE SPLIT]";
+      btn.className = "win-btn !px-2 !py-0 text-[10px] font-bold bg-[#FF9900] text-black border border-[#FF9900]";
+      btn.title = "Restore 8/4 column split view";
+    }
+  }
+
+  requestAnimationFrame(() => {
+    if (window.renderGprsiCandlestickChart) {
+      try { window.renderGprsiCandlestickChart(); } catch (e) {}
+    }
+    if (window.APP_STATE && window.APP_STATE.charts && window.APP_STATE.charts.rsiMacd) {
+      try { window.APP_STATE.charts.rsiMacd.resize(); } catch (e) {}
+    }
+  });
+}
+window.toggleExpandGprsiChart = toggleExpandGprsiChart;
+
+function toggleExpandDdStudioChart() {
+  const leftCol = document.getElementById("dd-studio-col-left");
+  const rightCol = document.getElementById("dd-studio-col-right");
+  const btn = document.getElementById("btn-expand-dd-chart");
+  if (!leftCol || !rightCol) return;
+
+  const isExpanded = rightCol.classList.contains("hidden");
+  if (isExpanded) {
+    rightCol.classList.remove("hidden");
+    leftCol.classList.remove("lg:col-span-12");
+    leftCol.classList.add("lg:col-span-8");
+    if (btn) {
+      btn.textContent = "[EXPAND]";
+      btn.className = "win-btn win-btn-primary !px-1.5 !py-0 text-[9px] font-bold ml-auto";
+    }
+  } else {
+    rightCol.classList.add("hidden");
+    leftCol.classList.remove("lg:col-span-8");
+    leftCol.classList.add("lg:col-span-12");
+    if (btn) {
+      btn.textContent = "[RESTORE SPLIT]";
+      btn.className = "win-btn !px-1.5 !py-0 text-[9px] font-bold bg-[#FF9900] text-black border border-[#FF9900] ml-auto";
+    }
+  }
+
+  requestAnimationFrame(() => {
+    if (window.APP_STATE && window.APP_STATE.charts && window.APP_STATE.charts.ddPrimary) {
+      try { window.APP_STATE.charts.ddPrimary.resize(); } catch (e) {}
+    }
+  });
+}
+window.toggleExpandDdStudioChart = toggleExpandDdStudioChart;
 
 window.renderMarketSessionOverview = function() {
   const elPrice = document.getElementById("hdr-ltp");

@@ -420,7 +420,7 @@
           <!-- Bloomberg Terminal Legacy Market Dashboard: Zero-Scroll Single Viewport Ergonomics -->
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-2" id="cap-market-top-grid">
             <!-- Left 7 Cols: Bloomberg Terminal Legacy Chart (Sharp Linear, SMA 20/50, Volume Sub-Bars, Zero Scroll) -->
-            <div class="lg:col-span-7 bevel-panel p-1.5 space-y-1">
+            <div class="lg:col-span-7 bevel-panel p-1.5 space-y-1" id="mkt-col-left">
               <div class="cap-card-header !py-0.5">
                 <div class="flex items-center gap-2">
                   <span class="text-xs font-mono font-bold text-[#FF9900]" id="blp-chart-ticker-badge">SENSEX INDEX GP &lt;GO&gt;</span>
@@ -441,6 +441,7 @@
                   <input type="hidden" id="sel-cap-mkt-period" value="1Y" />
                   <button class="win-btn !px-1.5 !py-0 text-[9px] font-bold text-[#00D2FF]" id="btn-toggle-sma" onclick="toggleChartSMA()" title="Toggle SMA 20/50 Overlays">[SMA 20/50]</button>
                   <button class="win-btn !px-1.5 !py-0 text-[9px] font-bold text-[#00E676]" id="btn-toggle-vol" onclick="toggleChartVol()" title="Toggle Volume Histogram">[Vol]</button>
+                  <button class="win-btn win-btn-primary !px-1.5 !py-0 text-[9px] font-bold" id="btn-expand-market-chart" onclick="toggleExpandMarketChart()" title="Toggle full-width market chart">[EXPAND]</button>
                 </div>
               </div>
               <!-- Compact Bloomberg Terminal Monospace OHLC Strip -->
@@ -464,7 +465,7 @@
             </div>
 
             <!-- Right 5 Cols: Market Statistics Card (Gainers | Losers | Most Active + Exchange Selector) -->
-            <div class="lg:col-span-5 bevel-panel p-1.5 flex flex-col justify-between space-y-1 h-[290px]">
+            <div class="lg:col-span-5 bevel-panel p-1.5 flex flex-col justify-between space-y-1 h-[290px]" id="mkt-col-right">
               <div class="cap-card-header !py-0.5">
                 <span class="text-xs tracking-wide font-bold">Market Statistics</span>
                 <div class="flex items-center gap-1 text-[10px]">
@@ -629,7 +630,7 @@
         <div id="tab-dossier" class="tab-pane hidden space-y-2">
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-2">
             <!-- Left 4 Cols: Corporate Master Registry + Level-2 Order Book + Institutional Tape -->
-            <div class="lg:col-span-4 space-y-2">
+            <div class="lg:col-span-4 space-y-2" id="dossier-col-left">
               <div class="bevel-panel p-1">
                 <div class="win-subbar mb-1">
                   <span>DES &lt;GO&gt; — ENTITY &amp; MICROSTRUCTURE REGISTRY</span>
@@ -705,7 +706,7 @@
             </div>
 
             <!-- Right 8 Cols: Interactive Technical Price Chart + Capitaline Product Segments + 10Y Highlights -->
-            <div class="lg:col-span-8 space-y-2">
+            <div class="lg:col-span-8 space-y-2" id="dossier-col-right">
               <div class="bevel-panel p-1">
                 <div class="win-subbar mb-1 flex-wrap gap-1">
                   <span>GP &lt;GO&gt; — HISTORICAL &amp; INTRADAY TECHNICAL CHART — <span id="chart-title-sym">NSE_EQ|INE002A01018</span></span>
@@ -2815,6 +2816,7 @@
                 <option value="RSI" selected>Lower Panel: RSI (14) [70/30 Bands]</option>
                 <option value="MACD">Lower Panel: MACD (12, 26, 9) Histogram</option>
               </select>
+              <button class="win-btn win-btn-primary !px-2 !py-0 text-[10px] font-bold" id="btn-expand-gprsi-chart" onclick="toggleExpandGprsiChart()" title="Toggle full-width candlestick chart">[EXPAND]</button>
             </div>
           </div>
 
@@ -2823,7 +2825,7 @@
 
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-2">
             <!-- Left 8 Cols: Custom HTML5 Canvas Candlestick + Bollinger Chart & Synchronized RSI/MACD Panel -->
-            <div class="lg:col-span-8 space-y-2">
+            <div class="lg:col-span-8 space-y-2" id="gprsi-col-left">
               <div class="bevel-panel p-1">
                 <div class="win-subbar mb-1">
                   <span id="gprsi-main-chart-title">OHLC CANDLESTICK CHART + BOLLINGER BANDS (20, 2σ) + VOLUME BARS</span>
@@ -2847,7 +2849,7 @@
             </div>
 
             <!-- Right 4 Cols: Technical Oscillators, Pivot Points & Fibonacci Retracements -->
-            <div class="lg:col-span-4 space-y-2">
+            <div class="lg:col-span-4 space-y-2" id="gprsi-col-right">
               <div class="bevel-panel p-1">
                 <div class="win-subbar mb-1"><span>TECHNICAL OSCILLATORS &amp; MOVING AVERAGES</span></div>
                 <div class="bevel-inset">
@@ -3493,11 +3495,12 @@
 
       <!-- Studio Dual-Canvas Deep-Dive Area (Primary Large Chart + Companion Diagnostic Chart & Audited Table) -->
       <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-2 p-2 overflow-y-auto min-h-0 bg-[var(--win-bg)]">
-        <div class="lg:col-span-8 flex flex-col gap-2 min-h-[380px]">
+        <div class="lg:col-span-8 flex flex-col gap-2 min-h-[380px]" id="dd-studio-col-left">
           <div class="bevel-panel p-1.5 flex-1 flex flex-col">
             <div class="win-subbar mb-1">
               <span id="dd-primary-chart-title">PRIMARY GRANULAR ANALYTICAL CHART</span>
               <span id="dd-primary-chart-meta" class="text-[#00E676]">Click any metric chip or dropdown above to customize</span>
+              <button class="win-btn win-btn-primary !px-1.5 !py-0 text-[9px] font-bold ml-auto" id="btn-expand-dd-chart" onclick="toggleExpandDdStudioChart()" title="Toggle full-width analytical chart">[EXPAND]</button>
             </div>
             <div class="bevel-inset p-2 flex-1 relative min-h-[330px]">
               <canvas id="canvas-dd-primary"></canvas>
@@ -3505,7 +3508,7 @@
           </div>
         </div>
 
-        <div class="lg:col-span-4 flex flex-col gap-2">
+        <div class="lg:col-span-4 flex flex-col gap-2" id="dd-studio-col-right">
           <div class="bevel-panel p-1.5 flex-1 flex flex-col">
             <div class="win-subbar mb-1">
               <span id="dd-secondary-chart-title">COMPANION YOY GROWTH (%) &amp; MARGIN/MIX DIAGNOSTIC</span>
