@@ -47,7 +47,8 @@ function setHoverAuditState(enabled, showMsg = true) {
 
 // Build Exact Verbatim Statutory Document, Statement, Note & XBRL Tag Payload for Any Clicked Data Point
 function buildExactStatutoryDocumentPayload(info, s, d) {
-  if (info && info.isCommodity) {
+  const isExchangeBenchmark = info && (info.isCommodity || info.isForex || info.isIndex || info.isMacroPolicy || info.contractCode);
+  if (isExchangeBenchmark) {
     const rawSnippet = info.rawSnippet ||
 `<?xml version="1.0" encoding="UTF-8"?>
 <!-- OFFICIAL EXCHANGE SETTLEMENT & SPECIFICATIONS EXTRACT (${info.contractCode || info.name}) -->
