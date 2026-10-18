@@ -116,24 +116,39 @@ export async function fetchLiveIndices() {
   return indices;
 }
 
-export async function fetchHistoricalCandles(symbol, range = "1mo", interval = "1d") {
+export async function fetchHistoricalCandles(symbol, range = "1y", interval = "1d") {
   const yfSymbol = toYahooSymbol(symbol);
   const cacheKey = `CHART_${yfSymbol}_${range}_${interval}`;
   const cached = getCached(cacheKey);
   if (cached) return cached;
 
+  const now = new Date();
+  const period1 = new Date();
+  const r = (range || "1y").toLowerCase();
+  if (r === "1d") period1.setDate(now.getDate() - 2);
+  else if (r === "5d") period1.setDate(now.getDate() - 7);
+  else if (r === "1mo" || r === "1m") period1.setMonth(now.getMonth() - 1);
+  else if (r === "3mo" || r === "3m") period1.setMonth(now.getMonth() - 3);
+  else if (r === "6mo" || r === "6m") period1.setMonth(now.getMonth() - 6);
+  else if (r === "1y" || r === "12m") period1.setFullYear(now.getFullYear() - 1);
+  else if (r === "5y") period1.setFullYear(now.getFullYear() - 5);
+  else if (r === "10y") period1.setFullYear(now.getFullYear() - 10);
+  else period1.setFullYear(now.getFullYear() - 1);
+
+  const effectiveInterval = r === "1d" ? "5m" : (r === "5y" || r === "10y" ? "1wk" : interval || "1d");
+
   try {
-    const res = await yf.chart(yfSymbol, { period1: range, interval });
+    const res = await yf.chart(yfSymbol, { period1, interval: effectiveInterval });
     if (res && res.quotes) {
       const candles = res.quotes
-        .filter((c) => c.close != null)
+        .filter((c) => c.close != null && !isNaN(c.close))
         .map((c) => ({
-          date: c.date.toISOString().split("T")[0],
-          open: c.open,
-          high: c.high,
-          low: c.low,
-          close: c.close,
-          volume: c.volume,
+          date: c.date instanceof Date ? c.date.toISOString().split("T")[0] : String(c.date).slice(0, 10),
+          open: Number(c.open?.toFixed(2) || c.close.toFixed(2)),
+          high: Number(c.high?.toFixed(2) || c.close.toFixed(2)),
+          low: Number(c.low?.toFixed(2) || c.close.toFixed(2)),
+          close: Number(c.close.toFixed(2)),
+          volume: c.volume || 0,
         }));
       setCache(cacheKey, candles);
       return candles;
