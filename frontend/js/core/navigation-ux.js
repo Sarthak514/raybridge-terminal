@@ -301,6 +301,7 @@ let _auditPinned = false;
 function resolveStatutoryProvenanceForElement(el) {
   const s = APP_STATE.activeStock || { symbol: "RELIANCE", name: "Reliance Industries Limited", isin: "INE002A01018", sectorName: "NIC 192: Oil, Gas & Petrochem", listDate: "29-NOV-1995" };
   const symEnc = encodeURIComponent(s.symbol);
+  const exactPdfMap = (s.filings && s.filings.exactPdfMap) || s.exactPdfMap || {};
 
   // Check if element or parent row has explicit commodity / audit attributes
   const explicitRow = el.closest("[data-audit-source]");
@@ -358,8 +359,43 @@ function resolveStatutoryProvenanceForElement(el) {
   const tab = APP_STATE.activeTab;
   let softwareSource = "CMIE ProwessDX / Capitaline AWS Corporate Database & NSE NEAPS";
   let standardRef = "MCA Schedule III Ind-AS & SEBI LODR Reg. 33 Audited Filing";
-  let pdfUrl = `https://www.bseindia.com/corporates/ann.html?scrip=${symEnc}`;
-  let pdfLabel = `Open ${s.symbol} Statutory Filing PDF (BSE/NSE Archive)`;
+  let directPdf = null;
+  let matchedYear = null;
+
+  // 1. Check if column header matches an exact fiscal year in exactPdfMap
+  if (colHeader) {
+    for (const yr of Object.keys(exactPdfMap)) {
+      if (colHeader.toUpperCase().includes(yr) || colHeader.includes(yr.replace("FY", "20"))) {
+        matchedYear = yr;
+        directPdf = exactPdfMap[yr];
+        break;
+      }
+    }
+  }
+
+  // 2. Check element or parent row data-pdf-url attribute
+  const rowPdfEl = el.closest("[data-pdf-url], [data-audit-pdf]");
+  if (!directPdf && rowPdfEl) {
+    const p = rowPdfEl.getAttribute("data-pdf-url") || rowPdfEl.getAttribute("data-audit-pdf");
+    if (p && p.startsWith("http")) directPdf = p;
+  }
+
+  // 3. Check concall/presentation direct PDFs if in ectr tab
+  if (!directPdf && (tab === "ectr" || el.closest("#tbl-ectr-transcripts"))) {
+    if (s.filings?.concalls?.length > 0) directPdf = s.filings.concalls[0].pdfUrl;
+    else if (s.filings?.presentations?.length > 0) directPdf = s.filings.presentations[0].pdfUrl;
+  }
+
+  // 4. Default to latest Annual Report direct PDF if available
+  if (!directPdf && s.filings?.annualReports?.length > 0) {
+    directPdf = s.filings.annualReports[0].pdfUrl;
+    matchedYear = s.filings.annualReports[0].year || "Latest";
+  }
+
+  let pdfUrl = directPdf || `https://www.bseindia.com/stockinfo/AnnPdfOpen.aspx?Pname=${symEnc}`;
+  let pdfLabel = directPdf
+    ? `Open ${s.symbol} ${matchedYear ? matchedYear + ' ' : ''}Official Statutory Filing PDF (Direct BSE Archive)`
+    : `Open ${s.symbol} Statutory Filing PDF (BSE Listing Centre Archive)`;
 
   if (tab === "financials") {
     const sub = APP_STATE.finSubTab;
@@ -382,16 +418,22 @@ function resolveStatutoryProvenanceForElement(el) {
   } else if (tab === "shareholding") {
     softwareSource = "NSE NEAPS / BSE Listing Centre — Shareholding Pattern & SAST Registry";
     standardRef = "SEBI (LODR) Regulation 31(1)(b) & SEBI (SAST) Reg. 29(2) Filings";
-    pdfUrl = `https://www.nseindia.com/companies-listing/corporate-filings-shareholding-pattern?symbol=${symEnc}&tabIndex=equity`;
-    pdfLabel = `Open ${s.symbol} SEBI Reg. 31 Shareholding PDF`;
+    if (!directPdf) {
+      pdfUrl = `https://www.nseindia.com/companies-listing/corporate-filings-shareholding-pattern?symbol=${symEnc}&tabIndex=equity`;
+      pdfLabel = `Open ${s.symbol} SEBI Reg. 31 Shareholding PDF`;
+    }
   } else if (tab === "splc") {
     softwareSource = "RayBridge SPLC / Bloomberg Supply-Chain & Ind-AS 108/115 Value-Chain Registry";
     standardRef = "Annual Report BRSR Principle-8, AOC-1 & MoD / NHAI / Sector Disclosures";
   } else if (tab === "ectr") {
     softwareSource = "NSE NEAPS / BSE Listing Centre — Earnings Call Transcript & Investor Deck";
     standardRef = "SEBI (LODR) Regulation 30 & Schedule III Part-A Para-A Filings";
-    pdfUrl = `https://www.nseindia.com/companies-listing/corporate-filings-announcements?symbol=${symEnc}&tabIndex=equity`;
-    pdfLabel = `Open ${s.symbol} Reg. 30 Concall & Presentation PDF`;
+    if (!directPdf) {
+      pdfUrl = `https://www.nseindia.com/companies-listing/corporate-filings-announcements?symbol=${symEnc}&tabIndex=equity`;
+      pdfLabel = `Open ${s.symbol} Reg. 30 Concall & Presentation PDF`;
+    } else {
+      pdfLabel = `Open ${s.symbol} Official Concall / Presentation PDF (BSE Archive)`;
+    }
   } else if (tab === "macro") {
     softwareSource = "ICE Europe / NYMEX / LME / MCX India / RBI DBIE + Corporate BOM Filing";
     standardRef = "Ind-AS Raw Material Consumption Footnote & Live Exchange Settlement";
@@ -652,12 +694,20 @@ initWorkstation = function() {
     }, 320);
   });
 
-  // Alt+Click pins the audit popover on any number
+  // Alt+Click IMMEDIATELY opens the exact filing PDF and pins the audit popover
   document.body.addEventListener("click", e => {
     if (e.altKey) {
-      const candidate = e.target.closest(".inst-table td, #active-stock-banner .bevel-inset, #index-ticker-bar > span");
+      const candidate = e.target.closest(".inst-table td, #active-stock-banner .bevel-inset, #index-ticker-bar > span, .stat-card, tr, [data-pdf-url]");
       if (candidate) {
         e.preventDefault();
+        const info = resolveStatutoryProvenanceForElement(candidate);
+        if (info && info.pdfUrl && info.pdfUrl.startsWith("http")) {
+          // DIRECTLY OPEN THE EXACT FILING PDF IN A NEW TAB!
+          window.open(info.pdfUrl, "_blank");
+          if (typeof showToast === "function") {
+            showToast("Exact Filing PDF Opened", info.pdfLabel || "Official Statutory Filing PDF");
+          }
+        }
         _auditPinned = true;
         const pinBtn = document.getElementById("btn-audit-pop-pin");
         if (pinBtn) { pinBtn.textContent = "[PINNED]"; pinBtn.classList.add("active"); }
