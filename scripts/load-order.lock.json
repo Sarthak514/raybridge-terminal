@@ -1,0 +1,21 @@
+[
+  "css/theme.css",
+  "css/terminal.css",
+  "js/data/equity-master.js",
+  "js/core/financial-engine.js",
+  "js/modules/f01-f08-renderers.js",
+  "js/modules/f09-f12-splc-supply-chain.js",
+  "js/core/event-handlers-init.js",
+  "js/modules/f13-f19-institutional-suite.js",
+  "js/modules/f20-f24-enterprise-suite.js",
+  "js/core/market-pulse-search.js",
+  "js/core/institutional-upgrade-engine.js",
+  "js/core/statutory-filings-tabs.js",
+  "js/core/navigation-ux.js",
+  "js/core/taskbar-deepdive-studio.js",
+  "js/core/statutory-ingestion-viewer.js",
+  "css/statutory-viewer.css",
+  "js/core/statutory-unit-engine.js",
+  "css/v19-upgrade.css",
+  "js/core/v19-engine.js"
+]

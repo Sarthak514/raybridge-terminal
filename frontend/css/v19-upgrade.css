@@ -1,0 +1,155 @@
+  /* 1. STICKY YEAR HEADERS & STICKY FIRST COLUMN ACROSS ALL MULTI-YEAR TABLES */
+  .inst-table thead th {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 30 !important;
+    background-color: var(--win-header-bg) !important;
+    box-shadow: 0 1px 0 var(--win-accent), 0 2px 4px rgba(0, 0, 0, 0.65) !important;
+  }
+
+  /* Keep first column (Line Item / Particulars / Ratio Name) sticky on horizontal scroll */
+  #tbl-exec-summary th:first-child,
+  #tbl-exec-summary td:first-child,
+  #tbl-financial-statement th:first-child,
+  #tbl-financial-statement td:first-child,
+  #tbl-ratios-10y th:first-child,
+  #tbl-ratios-10y td:first-child,
+  #tbl-shareholding th:first-child,
+  #tbl-shareholding td:first-child,
+  #tbl-ectr-guidance-bridge th:first-child,
+  #tbl-ectr-guidance-bridge td:first-child,
+  #tbl-rf-checklist th:first-child,
+  #tbl-rf-checklist td:first-child,
+  #tbl-comp-matrix th:first-child,
+  #tbl-comp-matrix td:first-child {
+    position: sticky !important;
+    left: 0 !important;
+    z-index: 20 !important;
+    background-color: var(--win-surface) !important;
+    border-right: 1px solid var(--win-accent) !important;
+  }
+  #tbl-exec-summary thead th:first-child,
+  #tbl-financial-statement thead th:first-child,
+  #tbl-ratios-10y thead th:first-child,
+  #tbl-shareholding thead th:first-child,
+  #tbl-ectr-guidance-bridge thead th:first-child,
+  #tbl-rf-checklist thead th:first-child,
+  #tbl-comp-matrix thead th:first-child {
+    z-index: 35 !important;
+    background-color: var(--win-header-bg) !important;
+  }
+
+  /* Ensure scrollable vertical viewports on all multi-year tables so sticky headers stay pinned */
+  #tbl-exec-summary,
+  #tbl-ratios-10y,
+  #tbl-shareholding,
+  #tbl-ectr-guidance-bridge,
+  #tbl-rf-checklist {
+    position: relative;
+  }
+  #tab-dossier .bevel-inset:has(#tbl-exec-summary),
+  #tab-ratios .bevel-inset:has(#tbl-ratios-10y),
+  #tab-shareholding .bevel-inset:has(#tbl-shareholding),
+  #tab-ectr .bevel-inset:has(#tbl-ectr-guidance-bridge),
+  #tab-redflag .bevel-inset:has(#tbl-rf-checklist) {
+    max-height: 420px;
+    overflow-y: auto !important;
+  }
+
+  /* 2. PIC 1 FIX: ULTRA-COMPACT TOP CHROME & COLLAPSIBLE SECURITY DETAILS FOR MAXIMUM DASHBOARD SPACE */
+  body.compact-header-mode #active-stock-banner .grid.grid-cols-3 {
+    display: none !important;
+  }
+  body.compact-header-mode #ondemand-stock-facts-banner .ondemand-facts-row2 {
+    display: none !important;
+  }
+  body.compact-header-mode #ondemand-stock-facts-banner {
+    padding: 2px 6px !important;
+  }
+  body.compact-header-mode #active-stock-banner {
+    padding: 2px 6px !important;
+  }
+  body.compact-header-mode #active-stock-banner > div:first-child {
+    padding-bottom: 0 !important;
+  }
+  body.compact-header-mode #main-workspace {
+    gap: 2px !important;
+    padding: 2px !important;
+  }
+  body.compact-header-mode #mdi-content-area {
+    padding: 4px !important;
+  }
+
+  /* 3. MULTI-YEAR SELECTOR BAR STYLING */
+  .year-selector-bar {
+    background: linear-gradient(90deg, #090E17 0%, #111A28 100%);
+    border: 1px solid #2A3648;
+    padding: 2px 6px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    font-size: 10px;
+  }
+  .yr-pill-btn {
+    padding: 1px 5px;
+    font-size: 9.5px;
+    font-weight: bold;
+    border: 1px solid #2A3648;
+    background: #0D131D;
+    color: #94A3B8;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.1s;
+  }
+  .yr-pill-btn:hover {
+    border-color: #FF9900;
+    color: #FFFFFF;
+  }
+  .yr-pill-btn.active {
+    background: #FF9900;
+    color: #000000 !important;
+    border-color: #FFD54F;
+  }
+  .yr-preset-btn {
+    padding: 1px 6px;
+    font-size: 9.5px;
+    font-weight: bold;
+    border: 1px solid #00D2FF;
+    background: #0A1929;
+    color: #00D2FF;
+    cursor: pointer;
+  }
+  .yr-preset-btn.active, .yr-preset-btn:hover {
+    background: #00D2FF;
+    color: #000000 !important;
+  }
+
+  /* 4. SPLC UPGRADES 1, 2, 3 BADGES (COGS DELTA, NSE DISCLOSURE ALERT, CONCENTRATION CAPS) */
+  .splc-cogs-delta-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 1px 4px;
+    font-size: 9px;
+    font-weight: bold;
+    border-radius: 2px;
+  }
+  .splc-conc-cap-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 0.5px 4px;
+    font-size: 8.5px;
+    font-weight: bold;
+    border-radius: 2px;
+    letter-spacing: 0.15px;
+  }
+  .splc-nse-alert-flash {
+    animation: splcAlertPulse 1.8s infinite;
+  }
+  @keyframes splcAlertPulse {
+    0%, 100% { border-color: #FF3B30; box-shadow: 0 0 6px rgba(255, 59, 48, 0.45); }
+    50% { border-color: #FF9900; box-shadow: 0 0 2px rgba(255, 153, 0, 0.25); }
+  }

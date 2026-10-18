@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.png binary
+*.ico binary
+# large embedded dataset: keep out of language stats and collapse in diffs
+frontend/js/data/equity-master.js linguist-generated=true
+package-lock.json -diff

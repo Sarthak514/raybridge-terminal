@@ -1,0 +1,25 @@
+# dependencies & build output
+node_modules/
+dist/
+
+# tests
+test-results/
+playwright-report/
+coverage/
+
+# secrets & local config (never commit)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+*.log
+npm-debug.log*
