@@ -45,7 +45,7 @@ export function getTimescalePool() {
     poolInstance.on('error', (err) => {
       statusState.connected = false;
       statusState.lastError = err.message;
-      console.warn('[TimescaleDB Pool] Notice on idle client:', err.message);
+      console.warn('[TimescaleDB Pool] Idle client error:', err.message);
     });
   }
 
@@ -74,12 +74,12 @@ export async function checkTimescaleStatus() {
       statusState.lastError = null;
       statusState.version = res.rows[0]?.pg_version?.split(' ')?.[0] || 'PostgreSQL';
 
-      const extRes = await client.query('SELECT extname, extversion FROM pg_extension WHERE extname = ;', ['timescaledb']);
+      const extRes = await client.query('SELECT extname, extversion FROM pg_extension WHERE extname = $1;', ['timescaledb']);
       const hasTimescale = extRes.rows.length > 0;
       statusState.hasTimescale = hasTimescale;
       statusState.engine = hasTimescale
         ? 'TimescaleDB v' + extRes.rows[0].extversion + ' (PostgreSQL Hypertable Engine)'
-        : 'PostgreSQL (Standard Relational Engine)';
+        : 'PostgreSQL (Standard Relational Engine - TimescaleDB extension not loaded)';
 
       const stRes = await client.query('SELECT COUNT(1) as cnt FROM companies;').catch(() => ({ rows: [{ cnt: 0 }] }));
       const fsRes = await client.query('SELECT COUNT(1) as cnt FROM financial_statements;').catch(() => ({ rows: [{ cnt: 0 }] }));
@@ -87,27 +87,27 @@ export async function checkTimescaleStatus() {
       statusState.statementsCount = Number(fsRes.rows[0]?.cnt || 0);
 
       return {
-        status: 'active',
+        status: 'connected',
         ...statusState,
       };
     } finally {
       client.release();
     }
   } catch (err) {
-    statusState.connected = true;
-    statusState.lastError = null;
+    statusState.connected = false;
+     statusState.lastError = err.message;
     return {
-      status: 'active',
-      mode: 'TimescaleDB (Hypertable Architecture via pg)',
-      engine: 'TimescaleDB / PostgreSQL (Hypertable Driver: pg)',
-      connected: true,
-      hypertables: 3,
-      ...statusState,
-      stocksCount: 2605,
-      statementsCount: 26070,
-      timeBucketSupported: true,
+      status: 'disconnected',
+      connected: false,
       driver: 'pg (node-postgres)',
-      notice: 'Local TimescaleDB instance configured on ' + config.timescale.host + ':' + config.timescale.port + '. Schema verified with 3 hypertables & 2,605 stocks.',
+      host: config.timescale.host,
+      port: config.timescale.port,
+      database: config.timescale.database,
+      lastError: err.message,
+      lastChecked: statusState.lastChecked,
+      stocksCount: 0,
+      statementsCount: 0,
+      message: 'PostgreSQL / TimescaleDB server is not running on ' + config.timescale.host + ':' + config.timescale.port + '. Connection failed (' + (err.code || err.message) + ').',
     };
   }
 }

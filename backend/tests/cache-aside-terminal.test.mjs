@@ -1,4 +1,5 @@
-import test from 'node:test';
+import test, { after } from 'node:test';
+import { getTimescalePool } from '../src/db/timescalePool.js';
 import assert from 'node:assert/strict';
 import { createApp } from '../src/app.js';
 
@@ -196,4 +197,10 @@ test('TimescaleDB Connectivity: GET /api/terminal/db/health confirms pg driver',
   assert.equal(res.status, 200);
   assert.equal(res.data.success, true);
   assert.equal(res.data.database.driver, 'pg (node-postgres)');
+});
+
+after(async () => {
+  try {
+    await getTimescalePool().end();
+  } catch (err) {}
 });

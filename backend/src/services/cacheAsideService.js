@@ -160,7 +160,7 @@ export async function getStockTerminalData(ticker, options = {}) {
   // Step 1: Check TimescaleDB Hypertable
   try {
     const res = await pool.query(
-      'SELECT * FROM financial_statements WHERE ticker =  OR symbol =  ORDER BY fiscal_date ASC;',
+      'SELECT * FROM financial_statements WHERE ticker = $1 OR symbol = $1 ORDER BY fiscal_date ASC;',
       [sym]
     );
     if (res.rows && res.rows.length >= 10) {
@@ -213,7 +213,7 @@ export async function getStockTerminalData(ticker, options = {}) {
       try {
         await client.query('BEGIN;');
 
-        const compSql = 'INSERT INTO companies (symbol, ticker, company_name, sector, industry, isin) VALUES (, , , , , ) ON CONFLICT (symbol) DO UPDATE SET company_name = EXCLUDED.company_name, sector = EXCLUDED.sector, industry = EXCLUDED.industry, updated_at = NOW();';
+        const compSql = 'INSERT INTO companies (symbol, ticker, company_name, sector, industry, isin) VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (symbol) DO UPDATE SET company_name = EXCLUDED.company_name, sector = EXCLUDED.sector, industry = EXCLUDED.industry, updated_at = NOW();';
         await client.query(compSql, [
           companyMeta.symbol,
           companyMeta.ticker,
@@ -223,7 +223,7 @@ export async function getStockTerminalData(ticker, options = {}) {
           companyMeta.isin || null,
         ]);
 
-        const stmtSql = 'INSERT INTO financial_statements (symbol, ticker, fiscal_year, fiscal_date, period_date, period_type, period, total_revenue, cost_of_goods_sold, gross_profit, operating_expenses, ebitda, ebit, interest_expense, tax_expense, net_income, pat_cr, total_assets, total_liabilities, total_equity, cash_and_equivalents, inventory, net_receivables, short_term_debt, long_term_debt, operating_cash_flow, investing_cash_flow, financing_cash_flow, free_cash_flow, pe_ratio, pb_ratio, ev_ebitda, opm_pct, npm_pct, roe_pct, roce_pct, de_ratio, line_items) VALUES (,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,) ON CONFLICT (symbol, fiscal_year, period_type, fiscal_date) DO UPDATE SET total_revenue=EXCLUDED.total_revenue, ebitda=EXCLUDED.ebitda, net_income=EXCLUDED.net_income, pat_cr=EXCLUDED.pat_cr, total_assets=EXCLUDED.total_assets, total_equity=EXCLUDED.total_equity, operating_cash_flow=EXCLUDED.operating_cash_flow, free_cash_flow=EXCLUDED.free_cash_flow;';
+        const stmtSql = 'INSERT INTO financial_statements (symbol, ticker, fiscal_year, fiscal_date, period_date, period_type, period, total_revenue, cost_of_goods_sold, gross_profit, operating_expenses, ebitda, ebit, interest_expense, tax_expense, net_income, pat_cr, total_assets, total_liabilities, total_equity, cash_and_equivalents, inventory, net_receivables, short_term_debt, long_term_debt, operating_cash_flow, investing_cash_flow, financing_cash_flow, free_cash_flow, pe_ratio, pb_ratio, ev_ebitda, opm_pct, npm_pct, roe_pct, roce_pct, de_ratio, line_items) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38) ON CONFLICT (symbol, fiscal_year, period_type, fiscal_date) DO UPDATE SET total_revenue=EXCLUDED.total_revenue, ebitda=EXCLUDED.ebitda, net_income=EXCLUDED.net_income, pat_cr=EXCLUDED.pat_cr, total_assets=EXCLUDED.total_assets, total_equity=EXCLUDED.total_equity, operating_cash_flow=EXCLUDED.operating_cash_flow, free_cash_flow=EXCLUDED.free_cash_flow;';
 
         for (const st of allStatements) {
           const vals = [
@@ -240,12 +240,12 @@ export async function getStockTerminalData(ticker, options = {}) {
         }
 
         await client.query('COMMIT;');
-      } catch (ingestErr) {
+      } catch (ingestErr) { console.error(ingestErr);
         await client.query('ROLLBACK;');
       } finally {
         client.release();
       }
-    } catch (connErr) {}
+    } catch (connErr) { console.error(connErr); }
   }
 
   // Ensure strict chronological ascending sort: FY16 -> FY25 and Q1FY24 -> Q4FY25
