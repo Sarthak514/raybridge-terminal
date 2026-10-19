@@ -87,6 +87,95 @@ test('Cache-Aside Architecture: GET /api/terminal/stock?ticker=TCS executes cach
   assert.ok(s.formatted.revenue, 'formatted revenue required');
 });
 
+test('Exact Nested Financial Statements Schema & Ordered Chronology (FY16 -> FY25)', async () => {
+  const res = await doRequest(app, 'GET', '/api/terminal/stock?ticker=WCIL');
+  assert.equal(res.status, 200);
+
+  const stmts = res.data.financial_statements;
+  assert.ok(Array.isArray(stmts), 'financial_statements must be an array');
+  assert.equal(stmts.length, 10, 'Must have exactly 10 annual statements');
+
+  // Verify chronological ascending order for clean horizontal looping (FY16 -> FY25)
+  const expectedYears = ['FY16', 'FY17', 'FY18', 'FY19', 'FY20', 'FY21', 'FY22', 'FY23', 'FY24', 'FY25'];
+  for (let i = 0; i < stmts.length; i++) {
+    assert.equal(stmts[i].fiscal_year, expectedYears[i]);
+    assert.equal(stmts[i].period_type, 'annual');
+  }
+
+  // Verify FY25 exact values requested by user for WCIL
+  const fy25 = stmts[stmts.length - 1];
+  assert.equal(fy25.fiscal_year, 'FY25');
+  assert.equal(fy25.period_date, '2025-03-31T00:00:00.000Z');
+  assert.equal(fy25.period_type, 'annual');
+
+  // Exact Income Statement values
+  assert.equal(fy25.income_statement.total_revenue, 4020.60);
+  assert.equal(fy25.income_statement.cost_of_goods_sold, 2814.42);
+  assert.equal(fy25.income_statement.gross_profit, 1206.18);
+  assert.equal(fy25.income_statement.operating_expenses, 684.20);
+  assert.equal(fy25.income_statement.ebitda, 521.98);
+  assert.equal(fy25.income_statement.net_income, 669.40);
+
+  // Exact Balance Sheet values
+  assert.equal(fy25.balance_sheet.total_assets, 2150.00);
+  assert.equal(fy25.balance_sheet.total_liabilities, 650.00);
+  assert.equal(fy25.balance_sheet.total_equity, 1500.00);
+  assert.equal(fy25.balance_sheet.cash_and_equivalents, 185.30);
+  assert.equal(fy25.balance_sheet.short_term_debt, 45.00);
+  assert.equal(fy25.balance_sheet.long_term_debt, 210.00);
+
+  // Exact Cash Flow values
+  assert.equal(fy25.cash_flow.operating_cash_flow, 412.50);
+  assert.equal(fy25.cash_flow.investing_cash_flow, -120.40);
+  assert.equal(fy25.cash_flow.financing_cash_flow, -85.00);
+  assert.equal(fy25.cash_flow.free_cash_flow, 292.10);
+});
+
+test('Quarterly Results Handling: GET /api/terminal/stock?ticker=WCIL&period=quarterly', async () => {
+  const res = await doRequest(app, 'GET', '/api/terminal/stock?ticker=WCIL&period=quarterly');
+  assert.equal(res.status, 200);
+  assert.equal(res.data.period_selected, 'quarterly');
+
+  const qStmts = res.data.financial_statements;
+  assert.ok(Array.isArray(qStmts));
+  assert.equal(qStmts.length, 8, 'Must return 8 trailing quarters');
+
+  const expectedQuarters = ['Q1FY24', 'Q2FY24', 'Q3FY24', 'Q4FY24', 'Q1FY25', 'Q2FY25', 'Q3FY25', 'Q4FY25'];
+  for (let i = 0; i < qStmts.length; i++) {
+    assert.equal(qStmts[i].fiscal_year, expectedQuarters[i]);
+    assert.equal(qStmts[i].period_type, 'quarterly');
+    assert.ok(qStmts[i].income_statement.total_revenue > 0);
+    assert.ok(qStmts[i].income_statement.ebitda > 0);
+    assert.ok(qStmts[i].income_statement.net_income > 0);
+    assert.ok(qStmts[i].balance_sheet.total_assets > 0);
+    assert.ok(qStmts[i].cash_flow.operating_cash_flow > 0);
+  }
+
+  // Check preloaded dual arrays in payload
+  assert.ok(Array.isArray(res.data.annual_statements));
+  assert.equal(res.data.annual_statements.length, 10);
+  assert.ok(Array.isArray(res.data.quarterly_statements));
+  assert.equal(res.data.quarterly_statements.length, 8);
+});
+
+test('Multi-Company Uniqueness: WCIL vs RELIANCE vs TCS data are company-specific and distinct', async () => {
+  const [wcilRes, relRes, tcsRes] = await Promise.all([
+    doRequest(app, 'GET', '/api/terminal/stock?ticker=WCIL'),
+    doRequest(app, 'GET', '/api/terminal/stock?ticker=RELIANCE'),
+    doRequest(app, 'GET', '/api/terminal/stock?ticker=TCS'),
+  ]);
+
+  const wcilRev = wcilRes.data.financial_statements[9].income_statement.total_revenue;
+  const relRev = relRes.data.financial_statements[9].income_statement.total_revenue;
+  const tcsRev = tcsRes.data.financial_statements[9].income_statement.total_revenue;
+
+  assert.equal(wcilRev, 4020.60);
+  assert.notEqual(wcilRev, relRev, 'WCIL revenue must differ from RELIANCE');
+  assert.notEqual(relRev, tcsRev, 'RELIANCE revenue must differ from TCS');
+  assert.notEqual(wcilRes.data.company.isin, relRes.data.company.isin, 'ISINs must be distinct');
+  assert.notEqual(wcilRes.data.company.sector, tcsRes.data.company.sector, 'Sectors must be distinct');
+});
+
 test('Cache-Aside Architecture: Repeat request for TCS hits cache', async () => {
   const res = await doRequest(app, 'GET', '/api/terminal/stock?ticker=TCS');
   assert.equal(res.status, 200);

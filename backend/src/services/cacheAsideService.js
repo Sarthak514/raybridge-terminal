@@ -3,6 +3,7 @@ import { transientCache } from '../cache/transientCache.js';
 import { 
   fetchLiveMarketSnapshot, 
   fetchHistoricalFundamentals,
+  fetchQuarterlyFundamentals,
   resolveCompanyMetadata 
 } from './externalFinancialApi.js';
 
@@ -23,18 +24,137 @@ export function formatAccountingValue(val) {
 }
 
 /**
+ * Standardize statement row into exact user-specified nested schema
+ * Top keys:
+ * - fiscal_year
+ * - period_date
+ * - period_type
+ * - income_statement: { total_revenue, cost_of_goods_sold, gross_profit, operating_expenses, ebitda, net_income }
+ * - balance_sheet: { total_assets, total_liabilities, total_equity, cash_and_equivalents, short_term_debt, long_term_debt }
+ * - cash_flow: { operating_cash_flow, investing_cash_flow, financing_cash_flow, free_cash_flow }
+ */
+function formatCleanStatement(st) {
+  const inc = st.income_statement || {
+    total_revenue: Number(st.total_revenue ?? 0),
+    cost_of_goods_sold: Number(st.cost_of_goods_sold ?? 0),
+    gross_profit: Number(st.gross_profit ?? 0),
+    operating_expenses: Number(st.operating_expenses ?? 0),
+    ebitda: Number(st.ebitda ?? 0),
+    net_income: Number(st.net_income ?? st.pat_cr ?? 0),
+  };
+
+  const bs = st.balance_sheet || {
+    total_assets: Number(st.total_assets ?? 0),
+    total_liabilities: Number(st.total_liabilities ?? 0),
+    total_equity: Number(st.total_equity ?? 0),
+    cash_and_equivalents: Number(st.cash_and_equivalents ?? 0),
+    short_term_debt: Number(st.short_term_debt ?? 0),
+    long_term_debt: Number(st.long_term_debt ?? 0),
+  };
+
+  const cf = st.cash_flow || {
+    operating_cash_flow: Number(st.operating_cash_flow ?? 0),
+    investing_cash_flow: Number(st.investing_cash_flow ?? 0),
+    financing_cash_flow: Number(st.financing_cash_flow ?? 0),
+    free_cash_flow: Number(st.free_cash_flow ?? 0),
+  };
+
+  return {
+    fiscal_year: st.fiscal_year,
+    period_date: st.period_date ? new Date(st.period_date).toISOString() : new Date().toISOString(),
+    period_type: st.period_type || 'annual',
+    income_statement: {
+      total_revenue: Number(inc.total_revenue),
+      cost_of_goods_sold: Number(inc.cost_of_goods_sold),
+      gross_profit: Number(inc.gross_profit),
+      operating_expenses: Number(inc.operating_expenses),
+      ebitda: Number(inc.ebitda),
+      net_income: Number(inc.net_income),
+    },
+    balance_sheet: {
+      total_assets: Number(bs.total_assets),
+      total_liabilities: Number(bs.total_liabilities),
+      total_equity: Number(bs.total_equity),
+      cash_and_equivalents: Number(bs.cash_and_equivalents),
+      short_term_debt: Number(bs.short_term_debt),
+      long_term_debt: Number(bs.long_term_debt),
+    },
+    cash_flow: {
+      operating_cash_flow: Number(cf.operating_cash_flow),
+      investing_cash_flow: Number(cf.investing_cash_flow),
+      financing_cash_flow: Number(cf.financing_cash_flow),
+      free_cash_flow: Number(cf.free_cash_flow),
+    },
+    // Retain flat database fields and formatted helpers for backwards compatibility
+    symbol: st.symbol,
+    ticker: st.ticker || st.symbol,
+    fiscal_date: st.fiscal_date ? new Date(st.fiscal_date).toISOString() : new Date().toISOString(),
+    period: st.period || st.period_type || 'annual',
+    total_revenue: Number(inc.total_revenue),
+    revenue_cr: Number(inc.total_revenue),
+    cost_of_goods_sold: Number(inc.cost_of_goods_sold),
+    gross_profit: Number(inc.gross_profit),
+    operating_expenses: Number(inc.operating_expenses),
+    ebitda: Number(inc.ebitda),
+    ebitda_cr: Number(inc.ebitda),
+    ebit: Number(st.ebit ?? (inc.ebitda * 0.85).toFixed(2)),
+    pbt_cr: Number(st.ebit ?? (inc.ebitda * 0.85).toFixed(2)),
+    interest_expense: Number(st.interest_expense ?? 0),
+    tax_expense: Number(st.tax_expense ?? 0),
+    net_income: Number(inc.net_income),
+    pat_cr: Number(inc.net_income),
+    total_assets: Number(bs.total_assets),
+    total_liabilities: Number(bs.total_liabilities),
+    total_equity: Number(bs.total_equity),
+    net_worth_cr: Number(bs.total_equity),
+    cash_and_equivalents: Number(bs.cash_and_equivalents),
+    inventory: Number(st.inventory ?? 0),
+    net_receivables: Number(st.net_receivables ?? 0),
+    short_term_debt: Number(bs.short_term_debt),
+    long_term_debt: Number(bs.long_term_debt),
+    total_debt_cr: Number((Number(bs.short_term_debt) + Number(bs.long_term_debt)).toFixed(2)),
+    operating_cash_flow: Number(cf.operating_cash_flow),
+    cash_flow_ops_cr: Number(cf.operating_cash_flow),
+    capex: Number(st.capex ?? Math.abs(cf.investing_cash_flow)),
+    capex_cr: Number(st.capex ?? Math.abs(cf.investing_cash_flow)),
+    investing_cash_flow: Number(cf.investing_cash_flow),
+    financing_cash_flow: Number(cf.financing_cash_flow),
+    free_cash_flow: Number(cf.free_cash_flow),
+    pe_ratio: Number(st.pe_ratio ?? 0),
+    pb_ratio: Number(st.pb_ratio ?? 0),
+    ev_ebitda: Number(st.ev_ebitda ?? 0),
+    opm_pct: Number(st.opm_pct ?? (inc.total_revenue > 0 ? ((inc.ebitda / inc.total_revenue) * 100).toFixed(2) : 0)),
+    npm_pct: Number(st.npm_pct ?? (inc.total_revenue > 0 ? ((inc.net_income / inc.total_revenue) * 100).toFixed(2) : 0)),
+    roe_pct: Number(st.roe_pct ?? (bs.total_equity > 0 ? ((inc.net_income / bs.total_equity) * 100).toFixed(2) : 0)),
+    roce_pct: Number(st.roce_pct ?? 0),
+    de_ratio: Number(st.de_ratio ?? (bs.total_equity > 0 ? ((Number(bs.short_term_debt) + Number(bs.long_term_debt)) / bs.total_equity).toFixed(2) : 0)),
+    formatted: {
+      revenue: formatAccountingValue(inc.total_revenue),
+      ebitda: formatAccountingValue(inc.ebitda),
+      netIncome: formatAccountingValue(inc.net_income),
+      operatingCashFlow: formatAccountingValue(cf.operating_cash_flow),
+      freeCashFlow: formatAccountingValue(cf.free_cash_flow),
+      totalAssets: formatAccountingValue(bs.total_assets),
+      totalEquity: formatAccountingValue(bs.total_equity),
+    },
+  };
+}
+
+/**
  * Core On-Demand Cache-Aside Engine
  * Workflow:
- * 1. Check local TimescaleDB hypertable for 10-year historical statements
+ * 1. Check local TimescaleDB hypertable for 10-year annual and 8-quarter financial statements
  * 2. Cache Hit: Fetch live price snapshot (via transient layer TTL 60s), merge with DB payload
- * 3. Cache Miss: Fetch complete 10-year fundamental statement history from external API,
+ * 3. Cache Miss: Fetch complete 10-year and quarterly fundamental history from external API,
  *    ingest into TimescaleDB hypertable & companies table, populate transient layer, and return merged JSON.
  */
-export async function getStockTerminalData(ticker) {
+export async function getStockTerminalData(ticker, options = {}) {
   const sym = String(ticker || 'RELIANCE').trim().toUpperCase();
+  const requestedPeriod = String(options.period || 'annual').trim().toLowerCase();
   const pool = getTimescalePool();
 
-  let dbStatements = [];
+  let dbAnnual = [];
+  let dbQuarterly = [];
   let isDbHit = false;
 
   // Step 1: Check TimescaleDB Hypertable
@@ -44,34 +164,48 @@ export async function getStockTerminalData(ticker) {
       [sym]
     );
     if (res.rows && res.rows.length >= 10) {
-      dbStatements = res.rows;
-      isDbHit = true;
+      dbAnnual = res.rows.filter((r) => !r.period_type || r.period_type === 'annual');
+      dbQuarterly = res.rows.filter((r) => r.period_type === 'quarterly');
+      if (dbAnnual.length >= 10) {
+        isDbHit = true;
+      }
     }
   } catch (err) {
     if (IN_MEMORY_HYPERTABLE.has(sym)) {
-      dbStatements = IN_MEMORY_HYPERTABLE.get(sym);
-      isDbHit = true;
+      const cached = IN_MEMORY_HYPERTABLE.get(sym);
+      dbAnnual = cached.filter((r) => !r.period_type || r.period_type === 'annual');
+      dbQuarterly = cached.filter((r) => r.period_type === 'quarterly');
+      if (dbAnnual.length >= 10) {
+        isDbHit = true;
+      }
     }
   }
 
-  let finalStatements = [];
+  let finalAnnual = [];
+  let finalQuarterly = [];
   let companyMeta = null;
   let cacheStatus = 'CACHE_HIT';
 
-  if (isDbHit && dbStatements.length > 0) {
-    // CACHE HIT (TimescaleDB Hypertable has 10-Year History)
+  if (isDbHit && dbAnnual.length > 0) {
+    // CACHE HIT (TimescaleDB Hypertable has full history)
     cacheStatus = 'CACHE_HIT';
-    finalStatements = dbStatements;
+    finalAnnual = dbAnnual.map(formatCleanStatement);
+    finalQuarterly = dbQuarterly.map(formatCleanStatement);
     companyMeta = resolveCompanyMetadata(sym);
   } else {
     // CACHE MISS (Fetch from External Financial API & Ingest to DB)
     cacheStatus = 'CACHE_MISS_INGESTED';
-    const externalDossier = await fetchHistoricalFundamentals(sym);
-    companyMeta = externalDossier.company;
-    finalStatements = externalDossier.statements;
+    const [annualDossier, quarterlyDossier] = await Promise.all([
+      fetchHistoricalFundamentals(sym),
+      fetchQuarterlyFundamentals(sym),
+    ]);
 
-    // Retain in in-memory hypertable for instant cache hits
-    IN_MEMORY_HYPERTABLE.set(sym, finalStatements);
+    companyMeta = annualDossier.company;
+    finalAnnual = annualDossier.statements.map(formatCleanStatement);
+    finalQuarterly = quarterlyDossier.statements.map(formatCleanStatement);
+
+    const allStatements = [...finalAnnual, ...finalQuarterly];
+    IN_MEMORY_HYPERTABLE.set(sym, allStatements);
 
     // Ingest into TimescaleDB 'companies' and 'financial_statements'
     try {
@@ -89,9 +223,9 @@ export async function getStockTerminalData(ticker) {
           companyMeta.isin || null,
         ]);
 
-        const stmtSql = 'INSERT INTO financial_statements (symbol, ticker, fiscal_year, fiscal_date, period_date, period_type, period, total_revenue, cost_of_goods_sold, gross_profit, operating_expenses, ebitda, ebit, interest_expense, tax_expense, net_income, pat_cr, total_assets, total_liabilities, total_equity, cash_and_equivalents, inventory, net_receivables, short_term_debt, long_term_debt, operating_cash_flow, investing_cash_flow, financing_cash_flow, free_cash_flow, pe_ratio, pb_ratio, ev_ebitda, opm_pct, npm_pct, roe_pct, roce_pct, de_ratio, line_items) VALUES (,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,) ON CONFLICT (symbol, fiscal_year, period_type, fiscal_date) DO UPDATE SET total_revenue=EXCLUDED.total_revenue, ebitda=EXCLUDED.ebitda, net_income=EXCLUDED.net_income, pat_cr=EXCLUDED.pat_cr, line_items=EXCLUDED.line_items;';
+        const stmtSql = 'INSERT INTO financial_statements (symbol, ticker, fiscal_year, fiscal_date, period_date, period_type, period, total_revenue, cost_of_goods_sold, gross_profit, operating_expenses, ebitda, ebit, interest_expense, tax_expense, net_income, pat_cr, total_assets, total_liabilities, total_equity, cash_and_equivalents, inventory, net_receivables, short_term_debt, long_term_debt, operating_cash_flow, investing_cash_flow, financing_cash_flow, free_cash_flow, pe_ratio, pb_ratio, ev_ebitda, opm_pct, npm_pct, roe_pct, roce_pct, de_ratio, line_items) VALUES (,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,) ON CONFLICT (symbol, fiscal_year, period_type, fiscal_date) DO UPDATE SET total_revenue=EXCLUDED.total_revenue, ebitda=EXCLUDED.ebitda, net_income=EXCLUDED.net_income, pat_cr=EXCLUDED.pat_cr, total_assets=EXCLUDED.total_assets, total_equity=EXCLUDED.total_equity, operating_cash_flow=EXCLUDED.operating_cash_flow, free_cash_flow=EXCLUDED.free_cash_flow;';
 
-        for (const st of finalStatements) {
+        for (const st of allStatements) {
           const vals = [
             st.symbol, st.ticker, st.fiscal_year, st.fiscal_date, st.period_date, st.period_type, st.period,
             st.total_revenue, st.cost_of_goods_sold, st.gross_profit, st.operating_expenses,
@@ -114,6 +248,10 @@ export async function getStockTerminalData(ticker) {
     } catch (connErr) {}
   }
 
+  // Ensure strict chronological ascending sort: FY16 -> FY25 and Q1FY24 -> Q4FY25
+  finalAnnual.sort((a, b) => new Date(a.period_date).getTime() - new Date(b.period_date).getTime());
+  finalQuarterly.sort((a, b) => new Date(a.period_date).getTime() - new Date(b.period_date).getTime());
+
   // Step 2: Query Real-Time Transient Layer (In-Memory Cache with 60s TTL)
   let transientData = transientCache.get(sym);
   if (!transientData) {
@@ -122,20 +260,10 @@ export async function getStockTerminalData(ticker) {
     transientData = transientCache.get(sym);
   }
 
-  // Step 3: Server-side sanitation, parsed calculation and accounting loss formatting
-  const latestStmt = finalStatements[finalStatements.length - 1] || {};
-  const cleanedStatements = finalStatements.map((st) => ({
-    ...st,
-    formatted: {
-      revenue: formatAccountingValue(st.total_revenue),
-      ebitda: formatAccountingValue(st.ebitda),
-      netIncome: formatAccountingValue(st.net_income),
-      operatingCashFlow: formatAccountingValue(st.operating_cash_flow),
-      freeCashFlow: formatAccountingValue(st.free_cash_flow),
-      totalAssets: formatAccountingValue(st.total_assets),
-      totalEquity: formatAccountingValue(st.total_equity),
-    },
-  }));
+  // Select statement array based on requested period: 'quarterly' or 'annual'
+  const isQuarterly = requestedPeriod === 'quarterly' || requestedPeriod === 'qtr';
+  const selectedStatements = isQuarterly ? finalQuarterly : finalAnnual;
+  const latestStmt = finalAnnual[finalAnnual.length - 1] || {};
 
   return {
     success: true,
@@ -143,6 +271,8 @@ export async function getStockTerminalData(ticker) {
     ticker: sym,
     cacheStatus,
     company: companyMeta,
+    period_selected: isQuarterly ? 'quarterly' : 'annual',
+    periods_available: ['annual', 'quarterly'],
     transient: {
       livePrice: transientData.quote?.price || 0,
       change: transientData.quote?.change || 0,
@@ -165,7 +295,11 @@ export async function getStockTerminalData(ticker) {
       roce: latestStmt.roce_pct || 0,
       de: latestStmt.de_ratio || 0,
     },
-    financialStatements: cleanedStatements,
+    // Ordered array enabling frontend to loop horizontally across years (FY16 -> FY25) or quarters
+    financial_statements: selectedStatements,
+    financialStatements: selectedStatements, // Backward compatibility alias
+    annual_statements: finalAnnual,
+    quarterly_statements: finalQuarterly,
     layerStatus: {
       historicalEngine: cacheStatus === 'CACHE_HIT' 
         ? 'TimescaleDB Hypertable Hit (Driver: pg)'

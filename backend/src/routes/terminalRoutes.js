@@ -6,13 +6,18 @@ import { checkTimescaleStatus } from '../db/timescalePool.js';
 const router = Router();
 
 /**
- * GET /api/terminal/stock?ticker=SYMBOL
+ * GET /api/terminal/stock?ticker=SYMBOL&period=annual|quarterly
  * Core Cache-Aside Institutional Terminal Endpoint
+ * Returns:
+ * - Ordered financial_statements array (FY16 -> FY25 or Q1FY24 -> Q4FY25)
+ * - Trailing quarterly_statements and annual_statements pre-loaded
+ * - Transient real-time price & NLP text sentiment (TTL: 60s)
  */
 router.get('/stock', async (req, res, next) => {
   try {
     const ticker = req.query.ticker || req.query.symbol || 'RELIANCE';
-    const data = await getStockTerminalData(ticker);
+    const period = req.query.period || req.query.view || 'annual';
+    const data = await getStockTerminalData(ticker, { period });
     res.json(data);
   } catch (err) {
     next(err);
@@ -20,13 +25,14 @@ router.get('/stock', async (req, res, next) => {
 });
 
 /**
- * GET /api/terminal/stock/:ticker
+ * GET /api/terminal/stock/:ticker?period=annual|quarterly
  * Parameterized route alias for flexibility
  */
 router.get('/stock/:ticker', async (req, res, next) => {
   try {
     const { ticker } = req.params;
-    const data = await getStockTerminalData(ticker);
+    const period = req.query.period || req.query.view || 'annual';
+    const data = await getStockTerminalData(ticker, { period });
     res.json(data);
   } catch (err) {
     next(err);
