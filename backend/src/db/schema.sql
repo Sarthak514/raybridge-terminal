@@ -94,7 +94,7 @@ CREATE INDEX IF NOT EXISTS idx_fin_statements_symbol_date ON financial_statement
 CREATE INDEX IF NOT EXISTS idx_fin_statements_period_date ON financial_statements (symbol, period_date DESC);
 
 -- Convert to TimescaleDB Hypertable partitioned by 'fiscal_date' if TimescaleDB extension is available
-DO 
+DO $$
 BEGIN
     IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'timescaledb') THEN
         PERFORM create_hypertable('financial_statements', 'fiscal_date', if_not_exists => TRUE);
@@ -110,8 +110,7 @@ BEGIN
 EXCEPTION
     WHEN OTHERS THEN
         RAISE NOTICE 'Notice: TimescaleDB hypertable conversion deferred: %', SQLERRM;
-END ;
-
+END $$;
 -- 4. Corporate SPLC Counterparties Relational Table
 CREATE TABLE IF NOT EXISTS corporate_counterparties_splc (
     id SERIAL PRIMARY KEY,
@@ -152,7 +151,7 @@ CREATE TABLE IF NOT EXISTS market_ticks_history (
 
 CREATE INDEX IF NOT EXISTS idx_ticks_sym_time ON market_ticks_history(symbol, time DESC);
 
-DO 
+DO $$
 BEGIN
     IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'timescaledb') THEN
         PERFORM create_hypertable('market_ticks_history', 'time', if_not_exists => TRUE);
@@ -160,4 +159,4 @@ BEGIN
 EXCEPTION
     WHEN OTHERS THEN
         RAISE NOTICE 'Notice: TimescaleDB market ticks conversion deferred: %', SQLERRM;
-END ;
+END $$;
