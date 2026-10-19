@@ -177,51 +177,68 @@ export async function getStockBySymbol(symbol) {
   // Map 10-Year Statements from TimescaleDB if present
   let auditedStatements = null;
   if (Array.isArray(dbStatements) && dbStatements.length > 0) {
-    const plRows = dbStatements.map(s => ({
-      year: s.fiscal_year,
-      periodDate: s.period_date,
-      totalRev: s.revenue_cr,
-      ebitda: s.ebitda_cr,
-      pbt: s.pbt_cr,
-      pat: s.pat_cr,
-      opm: s.opm_pct,
-      npm: s.npm_pct,
-      rawMaterials: s.line_items?.pl?.rawMaterials || Number((s.revenue_cr * 0.45).toFixed(1)),
-      employeeCosts: s.line_items?.pl?.employeeCosts || Number((s.revenue_cr * 0.14).toFixed(1)),
-      isPatLoss: s.pat_cr < 0,
-      isEbitdaLoss: s.ebitda_cr < 0,
-      patFormatted: s.pat_cr < 0 ? `(${Math.abs(s.pat_cr).toFixed(1)})` : `${s.pat_cr.toFixed(1)}`,
-      ebitdaFormatted: s.ebitda_cr < 0 ? `(${Math.abs(s.ebitda_cr).toFixed(1)})` : `${s.ebitda_cr.toFixed(1)}`,
-    }));
+    const plRows = dbStatements.map(s => {
+      const rev = Number(s.revenue_cr ?? s.total_revenue ?? 0);
+      const ebitda = Number(s.ebitda_cr ?? s.ebitda ?? 0);
+      const pat = Number(s.pat_cr ?? s.net_income ?? 0);
+      const pbt = Number(s.pbt_cr ?? s.ebit ?? 0);
+      const opm = Number(s.opm_pct ?? 0);
+      const npm = Number(s.npm_pct ?? 0);
+      return {
+        year: s.fiscal_year,
+        periodDate: s.period_date,
+        totalRev: rev,
+        ebitda,
+        pbt,
+        pat,
+        opm,
+        npm,
+        rawMaterials: s.line_items?.pl?.rawMaterials || Number((rev * 0.45).toFixed(1)),
+        employeeCosts: s.line_items?.pl?.employeeCosts || Number((rev * 0.14).toFixed(1)),
+        isPatLoss: pat < 0,
+        isEbitdaLoss: ebitda < 0,
+        patFormatted: pat < 0 ? '(' + Math.abs(pat).toFixed(1) + ')' : pat.toFixed(1),
+        ebitdaFormatted: ebitda < 0 ? '(' + Math.abs(ebitda).toFixed(1) + ')' : ebitda.toFixed(1),
+      };
+    });
 
-    const bsRows = dbStatements.map(s => ({
-      year: s.fiscal_year,
-      periodDate: s.period_date,
-      netWorth: s.net_worth_cr,
-      totalDebt: s.total_debt_cr,
-      fixedAssets: s.line_items?.bs?.fixedAssets || Number((s.revenue_cr * 0.52).toFixed(1)),
-      currentAssets: s.line_items?.bs?.currentAssets || Number((s.revenue_cr * 0.48).toFixed(1)),
-      isNetWorthDeficit: s.net_worth_cr < 0,
-      netWorthFormatted: s.net_worth_cr < 0 ? `(${Math.abs(s.net_worth_cr).toFixed(1)})` : `${s.net_worth_cr.toFixed(1)}`,
-    }));
+    const bsRows = dbStatements.map(s => {
+      const rev = Number(s.revenue_cr ?? s.total_revenue ?? 0);
+      const nw = Number(s.net_worth_cr ?? s.total_equity ?? 0);
+      const debt = Number(s.total_debt_cr ?? (Number(s.short_term_debt || 0) + Number(s.long_term_debt || 0)) ?? 0);
+      return {
+        year: s.fiscal_year,
+        periodDate: s.period_date,
+        netWorth: nw,
+        totalDebt: debt,
+        fixedAssets: s.line_items?.bs?.fixedAssets || Number((rev * 0.52).toFixed(1)),
+        currentAssets: s.line_items?.bs?.currentAssets || Number((rev * 0.48).toFixed(1)),
+        isNetWorthDeficit: nw < 0,
+        netWorthFormatted: nw < 0 ? '(' + Math.abs(nw).toFixed(1) + ')' : nw.toFixed(1),
+      };
+    });
 
-    const cfRows = dbStatements.map(s => ({
-      year: s.fiscal_year,
-      periodDate: s.period_date,
-      cfo: s.cash_flow_ops_cr,
-      capex: s.capex_cr,
-      freeCashFlow: Number((s.cash_flow_ops_cr - s.capex_cr).toFixed(1)),
-    }));
+    const cfRows = dbStatements.map(s => {
+      const cfo = Number(s.cash_flow_ops_cr ?? s.operating_cash_flow ?? 0);
+      const capex = Number(s.capex_cr ?? s.capex ?? 0);
+      return {
+        year: s.fiscal_year,
+        periodDate: s.period_date,
+        cfo,
+        capex,
+        freeCashFlow: Number((cfo - capex).toFixed(1)),
+      };
+    });
 
     const ratioRows = dbStatements.map(s => ({
       year: s.fiscal_year,
-      roe: s.roe_pct,
-      roce: s.roce_pct,
-      pe: s.pe_ratio,
-      pb: s.pb_ratio,
-      de: s.de_ratio,
-      opm: s.opm_pct,
-      npm: s.npm_pct,
+      roe: Number(s.roe_pct ?? 0),
+      roce: Number(s.roce_pct ?? 0),
+      pe: Number(s.pe_ratio ?? 0),
+      pb: Number(s.pb_ratio ?? 0),
+      de: Number(s.de_ratio ?? 0),
+      opm: Number(s.opm_pct ?? 0),
+      npm: Number(s.npm_pct ?? 0),
     }));
 
     auditedStatements = {

@@ -1,28 +1,29 @@
-import { Router } from "express";
-import marketRoutes from "./marketRoutes.js";
-import stockRoutes from "./stockRoutes.js";
-import filingRoutes from "./filingRoutes.js";
-import upstoxRoutes from "./upstoxRoutes.js";
-import databaseRoutes from "./databaseRoutes.js";
-import { handleGatewayQuote } from "../controllers/stockController.js";
-import { checkTimescaleHealth } from "../db/timescale.js";
-import { checkRedisHealth } from "../db/redis.js";
+import { Router } from 'express';
+import marketRoutes from './marketRoutes.js';
+import stockRoutes from './stockRoutes.js';
+import filingRoutes from './filingRoutes.js';
+import upstoxRoutes from './upstoxRoutes.js';
+import databaseRoutes from './databaseRoutes.js';
+import terminalRoutes from './terminalRoutes.js';
+import { handleGatewayQuote } from '../controllers/stockController.js';
+import { checkTimescaleHealth } from '../db/timescale.js';
+import { checkRedisHealth } from '../db/redis.js';
 
 const router = Router();
 
 // Health check endpoint with TimescaleDB & Upstash Redis status
-router.get("/health", async (req, res) => {
+router.get('/health', async (req, res) => {
   const timescale = await checkTimescaleHealth();
   const redis = await checkRedisHealth();
 
   res.json({
-    status: "ok",
-    service: "RayBridge Institutional Terminal Live API Gateway",
-    version: "19.0.0",
-    providers: ["NSE/BSE (Yahoo Finance Live)", "Upstox API v2"],
+    status: 'ok',
+    service: 'RayBridge Institutional Terminal Live API Gateway',
+    version: '19.0.0',
+    providers: ['NSE/BSE (Yahoo Finance Live)', 'Upstox API v2'],
     databaseArchitecture: {
-      historicalEngine: "TimescaleDB (Hypertables, time_bucket(), Relational SQL)",
-      speedLayer: "Upstash Redis (In-Memory Transient Cache)",
+      historicalEngine: 'TimescaleDB (Hypertables, Relational SQL - Driver: pg)',
+      speedLayer: 'Transient In-Memory Cache (TTL: 60s) & Upstash Redis',
       timescaleStatus: timescale.status,
       redisStatus: redis.status,
     },
@@ -34,13 +35,14 @@ router.get("/health", async (req, res) => {
 });
 
 // Gateway quote endpoint
-router.get("/v2/quote", handleGatewayQuote);
+router.get('/v2/quote', handleGatewayQuote);
 
 // Mount Sub-routes
-router.use("/market", marketRoutes);
-router.use("/stocks", stockRoutes);
-router.use("/filings", filingRoutes);
-router.use("/upstox", upstoxRoutes);
-router.use("/db", databaseRoutes);
+router.use('/terminal', terminalRoutes);
+router.use('/market', marketRoutes);
+router.use('/stocks', stockRoutes);
+router.use('/filings', filingRoutes);
+router.use('/upstox', upstoxRoutes);
+router.use('/db', databaseRoutes);
 
 export default router;

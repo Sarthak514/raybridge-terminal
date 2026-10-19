@@ -51,7 +51,7 @@ function detectSector(symbol, name) {
 /**
  * Audited SPLC counterparties repository for major institutional companies
  */
-const AUDITED_SPLC_PROFILES = {
+export const AUDITED_SPLC_PROFILES = {
   "APOLLO": {
     suppliers: [
       { name: "Texas Instruments Inc.", role: "Radiation-hardened semiconductors, DSPs & high-reliability FPGAs", share: 18.4, terms: "Letter of Credit / Net 60", ticker: "TXN", citation: "Ind-AS 108 Segment & Schedule III Raw Material Note 24", origin: "United States" },

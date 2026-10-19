@@ -3749,7 +3749,7 @@
         <div class="bevel-panel p-2.5 bg-[#0C1017] border border-[#2A3648] space-y-2">
           <div class="win-subbar flex justify-between items-center">
             <span class="text-[#00E676] font-bold">INDEPENDENT DATABASE RECORD INSPECTOR (VERIFY ANY OF 2,605 EQUITIES)</span>
-            <span class="text-[#FF9900]">Direct Query into backend/data/timescale_historical.db</span>
+            <span class="text-[#FF9900]">TimescaleDB / PostgreSQL Hypertable Engine (Driver: pg)</span>
           </div>
           <p class="text-[10px] text-[#8B949E]">
             Verify with your own eyes that every single stock has its raw 10-year audited statements physically stored in the database. Enter any symbol from the Universal Registry:
@@ -3789,12 +3789,12 @@
         <div class="bevel-panel p-2.5 bg-[#0C1017] border border-[#2A3648] space-y-1.5">
           <div class="win-subbar flex justify-between items-center">
             <span>UNIFIED TERMINAL RESOLVER (SPEED LAYER + HISTORICAL ENGINE SEAMLESS LAYER)</span>
-            <span id="tsdb-storage-path" class="text-[9px] text-[#8B949E] truncate">backend/data/timescale_historical.db</span>
+            <span id="tsdb-storage-path" class="text-[9px] text-[#8B949E] truncate">TimescaleDB / PostgreSQL (Hypertables & Hypertables Catalog)</span>
           </div>
           <div id="tsdb-unified-view" class="bevel-inset p-2 text-[10px] font-mono text-[#00E676] space-y-1">
             <div>Speed Layer Status: <span class="text-white">Upstash Redis (Live Cache Active)</span></div>
             <div>Historical Engine: <span class="text-[#FF9900]">TimescaleDB Hypertables (10-Year Financial Statements Active)</span></div>
-            <div>Storage Persistence: <span class="text-white">Local Disk Persistence (backend/data/timescale_historical.db)</span></div>
+            <div>Storage Persistence: <span class="text-white">Local Disk Persistence (TimescaleDB / PostgreSQL (Hypertables & Hypertables Catalog))</span></div>
           </div>
         </div>
       </div>
