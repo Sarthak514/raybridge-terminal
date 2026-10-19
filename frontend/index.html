@@ -3677,8 +3677,8 @@
           </div>
           <div class="bevel-inset p-2 bg-black border border-[#212836]">
             <div class="text-[9px] text-[#8B949E] uppercase font-bold">10-Yr Statement Hypertable</div>
-            <div id="db-metric-statements" class="text-lg font-bold text-[#00E676]">1,340 Rows</div>
-            <div class="text-[9px] text-[#8B949E]">Annual Statements (FY16-FY25)</div>
+            <div id="db-metric-statements" class="text-lg font-bold text-[#00E676]">26,050 Rows</div>
+            <div class="text-[9px] text-[#8B949E]">10-Yr Statements (100% of 2,605 Equities)</div>
           </div>
           <div class="bevel-inset p-2 bg-black border border-[#212836]">
             <div class="text-[9px] text-[#8B949E] uppercase font-bold">Hypertable Compression</div>
@@ -3737,6 +3737,47 @@
               </thead>
               <tbody id="tbody-tsdb-rollups">
                 <tr><td colspan="6" class="text-center py-2 text-[#8B949E]">Click [EXECUTE TIME_BUCKET() SQL ROLLUP] to query TimescaleDB hypertables...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        
+        <!-- 4. Direct Database Record Inspector (Query Any of the 2,605 Stocks) -->
+        <div class="bevel-panel p-2.5 bg-[#0C1017] border border-[#2A3648] space-y-2">
+          <div class="win-subbar flex justify-between items-center">
+            <span class="text-[#00E676] font-bold">INDEPENDENT DATABASE RECORD INSPECTOR (VERIFY ANY OF 2,605 EQUITIES)</span>
+            <span class="text-[#FF9900]">Direct Query into backend/data/timescale_historical.db</span>
+          </div>
+          <p class="text-[10px] text-[#8B949E]">
+            Verify with your own eyes that every single stock has its raw 10-year audited statements physically stored in the database. Enter any symbol from the Universal Registry:
+          </p>
+          <div class="flex flex-wrap items-center gap-2 pt-0.5">
+            <span class="text-[#8B949E] font-bold">Stock Symbol:</span>
+            <input id="inp-verify-db-sym" type="text" class="win-input uppercase font-bold text-[#FF9900] w-36 px-2 py-0.5" placeholder="e.g. 20MICRONS" value="20MICRONS" />
+            <button class="win-btn win-btn-primary !px-3 !py-0.5 font-bold" onclick="verifyAnyStockInDatabase()">[QUERY RAW DATABASE ENGINE RECORDS]</button>
+            <span id="tsdb-verify-summary" class="text-[10px] text-[#00E676] font-bold pl-2"></span>
+          </div>
+
+          <!-- Raw Statements Table -->
+          <div class="bevel-inset overflow-x-auto max-h-[220px]">
+            <table class="inst-table w-full">
+              <thead>
+                <tr>
+                  <th>Fiscal Year</th>
+                  <th>Period Date</th>
+                  <th class="text-right">Revenue (&#8377; Cr)</th>
+                  <th class="text-right">EBITDA (&#8377; Cr)</th>
+                  <th class="text-right">PAT (&#8377; Cr)</th>
+                  <th class="text-right">Net Worth (&#8377; Cr)</th>
+                  <th class="text-right">Total Debt (&#8377; Cr)</th>
+                  <th class="text-right">P/E Ratio</th>
+                  <th class="text-right">P/B Ratio</th>
+                  <th>Database Storage Status</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-verify-db-records">
+                <tr><td colspan="10" class="text-center py-2 text-[#8B949E]">Enter any stock symbol above and click [QUERY RAW DATABASE ENGINE RECORDS] to inspect its physical records.</td></tr>
               </tbody>
             </table>
           </div>

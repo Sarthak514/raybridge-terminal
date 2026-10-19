@@ -39,7 +39,7 @@ test("GET /api/db/status returns active TimescaleDB hypertables and Upstash Redi
   assert.equal(ts.connected, true);
   assert.equal(ts.hypertables, 3);
   assert.ok(ts.stocksCount >= 2605, `Expected >= 2605 stocks, got ${ts.stocksCount}`);
-  assert.ok(ts.statementsCount >= 1000, `Expected >= 1000 statement records, got ${ts.statementsCount}`);
+  assert.ok(ts.statementsCount >= 26000, `Expected >= 1000 statement records, got ${ts.statementsCount}`);
   assert.equal(ts.timeBucketSupported, true);
 
   // Speed Layer
@@ -108,4 +108,17 @@ test("POST /api/db/ingest/live writes to Upstash Redis speed layer and Timescale
   const getRes = await doRequest(app, "GET", "/api/db/stocks/TCS/live");
   assert.equal(getRes.status, 200);
   assert.equal(getRes.data.data.price, 4125.50);
+});
+
+
+test("GET /api/db/stocks/20MICRONS/snapshot verifies universal 2,605 coverage in database", async () => {
+  const res = await doRequest(app, "GET", "/api/db/stocks/20MICRONS/snapshot");
+  assert.equal(res.status, 200);
+  assert.equal(res.data.success, true);
+  
+  const d = res.data.data;
+  assert.equal(d.symbol, "20MICRONS");
+  assert.equal(d.layerStatus.historicalEngine, "TimescaleDB (Hypertable Hit)");
+  assert.ok(Array.isArray(d.historicalStatements));
+  assert.equal(d.historicalStatements.length, 10, "Every stock in universal registry must have 10-year statements");
 });

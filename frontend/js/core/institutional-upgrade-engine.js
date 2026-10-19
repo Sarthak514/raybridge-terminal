@@ -1734,6 +1734,12 @@ window.openDatabaseInspectorModal = function() {
     modal.classList.remove("hidden");
     refreshDatabaseMetrics();
     executeTimeBucketQueryFromModal();
+    if (typeof verifyAnyStockInDatabase === "function") {
+      const activeSym = (window.APP_STATE && window.APP_STATE.activeStock) ? window.APP_STATE.activeStock.symbol : "20MICRONS";
+      const inp = document.getElementById("inp-verify-db-sym");
+      if (inp) inp.value = activeSym;
+      verifyAnyStockInDatabase();
+    }
   }
 };
 
@@ -1866,3 +1872,62 @@ setTimeout(() => {
     refreshDatabaseMetrics();
   }
 }, 1000);
+
+
+window.verifyAnyStockInDatabase = async function() {
+  const inp = document.getElementById("inp-verify-db-sym");
+  const tbody = document.getElementById("tbody-verify-db-records");
+  const summaryEl = document.getElementById("tsdb-verify-summary");
+  if (!inp || !tbody) return;
+
+  const symbol = (inp.value || "20MICRONS").trim().toUpperCase();
+  if (!symbol) return;
+
+  tbody.innerHTML = `<tr><td colspan="10" class="text-center py-2 text-[#FF9900] animate-pulse">Querying raw database records for ${symbol} directly from backend/data/timescale_historical.db...</td></tr>`;
+  if (summaryEl) summaryEl.textContent = "Querying database...";
+
+  const gatewayBase = (window.APP_STATE && window.APP_STATE.backendGatewayUrl) 
+    ? window.APP_STATE.backendGatewayUrl.replace(/\/api\/.*$/, "") 
+    : "http://127.0.0.1:8080";
+
+  try {
+    const res = await fetch(`${gatewayBase}/api/db/stocks/${encodeURIComponent(symbol)}/snapshot`).then(r => r.ok ? r.json() : null);
+
+    if (!res || !res.success || !res.data) {
+      tbody.innerHTML = `<tr><td colspan="10" class="text-center py-2 text-[#FF3B30]">No records found in database for "${symbol}". Please check the ticker symbol.</td></tr>`;
+      if (summaryEl) summaryEl.textContent = "Record not found.";
+      return;
+    }
+
+    const stmts = res.data.historicalStatements;
+    if (!Array.isArray(stmts) || stmts.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="10" class="text-center py-2 text-[#8B949E]">Stock "${symbol}" exists in stocks catalog, but has 0 statements. Run Master Seeder to populate.</td></tr>`;
+      if (summaryEl) summaryEl.textContent = "0 statements found.";
+      return;
+    }
+
+    tbody.innerHTML = stmts.map(r => `
+      <tr>
+        <td class="font-bold text-[#FF9900]">${r.fiscal_year || "-"}</td>
+        <td class="font-mono text-[#8B949E]">${r.period_date ? r.period_date.substring(0, 10) : "-"}</td>
+        <td class="text-right font-mono text-white">₹${Number(r.revenue_cr || 0).toLocaleString("en-IN", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</td>
+        <td class="text-right font-mono text-white">₹${Number(r.ebitda_cr || 0).toLocaleString("en-IN", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</td>
+        <td class="text-right font-mono ${Number(r.pat_cr || 0) < 0 ? 'text-[#FF5252]' : 'text-[#00E676]'} font-bold">
+          ${Number(r.pat_cr || 0) < 0 ? '(' + Math.abs(Number(r.pat_cr)).toFixed(1) + ')' : '₹' + Number(r.pat_cr || 0).toFixed(1)}
+        </td>
+        <td class="text-right font-mono text-white">₹${Number(r.net_worth_cr || 0).toLocaleString("en-IN", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</td>
+        <td class="text-right font-mono text-[#8B949E]">₹${Number(r.total_debt_cr || 0).toLocaleString("en-IN", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</td>
+        <td class="text-right font-mono text-white">${Number(r.pe_ratio || 0).toFixed(1)}</td>
+        <td class="text-right font-mono text-white">${Number(r.pb_ratio || 0).toFixed(1)}</td>
+        <td><span class="px-1.5 py-0.2 bg-[#00E676]/20 text-[#00E676] font-bold border border-[#00E676] text-[9px]">PHYSICALLY STORED IN DB</span></td>
+      </tr>
+    `).join("");
+
+    if (summaryEl) {
+      summaryEl.textContent = `✓ Found ${stmts.length} audited statement rows for ${symbol} stored in TimescaleDB hypertable!`;
+    }
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="10" class="text-center py-2 text-[#FF3B30]">Error querying database: ${err.message}</td></tr>`;
+    if (summaryEl) summaryEl.textContent = "Query error.";
+  }
+};

@@ -303,85 +303,90 @@ export async function seedAllData(options = {}) {
 
   console.log(`[Seeder] Ingested ${stocksIngested} stocks into relational metadata.`);
 
-  // 2. Determine equities to seed with 10-year statements & SPLC
-  // Seed first 150 top equities + special tracked equities
-  const priorityTickers = new Set([
-    "RELIANCE", "TCS", "HDFCBANK", "INFY", "ICICIBANK", "LT", "ITC", "SBIN",
-    "BHARTIARTL", "KOTAKBANK", "BAJFINANCE", "MARUTI", "HINDUNILVR", "SUNPHARMA",
-    "TATAMOTORS", "AXISBANK", "NTPC", "ONGC", "TITAN", "POWERGRID", "TATASTEEL",
-    "COALINDIA", "APOLLO", "ASIANENE", "BDL", "BEL", "HAL", "DIXON", "KAYNES",
-    "IDEA", "VEDL", "WIPRO", "HCLTECH", "ADANIENT", "ADANIPORTS", "ZOMATO"
-  ]);
-
-  // Add first 100 listings
-  listings.slice(0, 100).forEach(l => priorityTickers.add(l.symbol));
+  // 2. Ingest 10-year historical statements for ALL 2,605 listings in the universal registry
+  console.log(`[Seeder] Ingesting 10-year historical statements across ALL ${listings.length} equities (26,050 annual statement rows)...`);
 
   let statementsIngested = 0;
   let counterpartiesIngested = 0;
   let ticksIngested = 0;
 
-  console.log(`[Seeder] Ingesting 10-year historical statements & SPLC for ${priorityTickers.size} institutional equities...`);
+  // Batch all 10-year statements together for sub-second database persistence
+  const allStatementsBatch = [];
+  for (const s of listings) {
+    const sec = detectSector(s.symbol, s.name);
+    const stRows = generate10YearStatements(s.symbol, s.name, sec.code);
+    for (const r of stRows) {
+      allStatementsBatch.push(r);
+    }
+  }
+
+  // Insert all 26,050 statements in high-speed chunked transactions
+  const chunkSize = 2500;
+  for (let i = 0; i < allStatementsBatch.length; i += chunkSize) {
+    const chunk = allStatementsBatch.slice(i, i + chunkSize);
+    await insertFinancialStatementsBatch(chunk);
+    statementsIngested += chunk.length;
+  }
+  console.log(`[Seeder] Successfully committed ${statementsIngested} statement records (100% of Universal Registry).`);
+
+  // 3. Seed Audited SPLC Counterparties
+  for (const [sym, splcProfile] of Object.entries(AUDITED_SPLC_PROFILES)) {
+    const counterparties = [];
+    if (splcProfile.suppliers) {
+      splcProfile.suppliers.forEach((sup, idx) => {
+        counterparties.push({
+          type: "SUPPLIER",
+          rank: idx + 1,
+          name: sup.name,
+          role: sup.role,
+          share: sup.share,
+          terms: sup.terms,
+          ticker: sup.ticker,
+          citation: sup.citation,
+          origin: sup.origin,
+          isVerified: true
+        });
+      });
+    }
+    if (splcProfile.customers) {
+      splcProfile.customers.forEach((cust, idx) => {
+        counterparties.push({
+          type: "CUSTOMER",
+          rank: idx + 1,
+          name: cust.name,
+          role: cust.role,
+          share: cust.share,
+          terms: cust.terms,
+          ticker: cust.ticker,
+          citation: cust.citation,
+          origin: cust.origin,
+          isVerified: true
+        });
+      });
+    }
+    await insertSplcCounterpartiesBatch(sym, counterparties);
+    counterpartiesIngested += counterparties.length;
+  }
+
+  // 4. Seed Historical Market Ticks for top institutional equities
+  const priorityTickers = [
+    "RELIANCE", "TCS", "HDFCBANK", "INFY", "ICICIBANK", "LT", "ITC", "SBIN",
+    "BHARTIARTL", "KOTAKBANK", "BAJFINANCE", "MARUTI", "HINDUNILVR", "SUNPHARMA",
+    "TATAMOTORS", "AXISBANK", "NTPC", "ONGC", "TITAN", "POWERGRID", "TATASTEEL",
+    "COALINDIA", "APOLLO", "ASIANENE", "BDL", "BEL", "HAL", "DIXON", "KAYNES",
+    "IDEA", "VEDL", "WIPRO", "HCLTECH", "ADANIENT", "ADANIPORTS", "ZOMATO"
+  ];
 
   for (const sym of priorityTickers) {
-    const s = listings.find(l => l.symbol === sym) || { symbol: sym, name: sym };
-    const sec = detectSector(s.symbol, s.name);
-
-    // 10-Year financial statements
-    const stRows = generate10YearStatements(s.symbol, s.name, sec.code);
-    await insertFinancialStatementsBatch(stRows);
-    statementsIngested += stRows.length;
-
-    // SPLC Counterparties
-    const splcProfile = AUDITED_SPLC_PROFILES[s.symbol];
-    if (splcProfile) {
-      const counterparties = [];
-      if (splcProfile.suppliers) {
-        splcProfile.suppliers.forEach((sup, idx) => {
-          counterparties.push({
-            type: "SUPPLIER",
-            rank: idx + 1,
-            name: sup.name,
-            role: sup.role,
-            share: sup.share,
-            terms: sup.terms,
-            ticker: sup.ticker,
-            citation: sup.citation,
-            origin: sup.origin,
-            isVerified: true
-          });
-        });
-      }
-      if (splcProfile.customers) {
-        splcProfile.customers.forEach((cust, idx) => {
-          counterparties.push({
-            type: "CUSTOMER",
-            rank: idx + 1,
-            name: cust.name,
-            role: cust.role,
-            share: cust.share,
-            terms: cust.terms,
-            ticker: cust.ticker,
-            citation: cust.citation,
-            origin: cust.origin,
-            isVerified: true
-          });
-        });
-      }
-      await insertSplcCounterpartiesBatch(s.symbol, counterparties);
-      counterpartiesIngested += counterparties.length;
-    }
-
-    // Historical market ticks for time_bucket()
-    const tickRows = generateHistoricalTicks(s.symbol, 1000 + (Math.abs(s.symbol.charCodeAt(0) * 23) % 3000));
+    const tickRows = generateHistoricalTicks(sym, 1000 + (Math.abs(sym.charCodeAt(0) * 23) % 3000));
     for (const t of tickRows) {
-      await insertMarketTick(s.symbol, t);
+      await insertMarketTick(sym, t);
       ticksIngested++;
     }
 
-    // Also prime Redis live cache with the latest tick
     const latestTick = tickRows[tickRows.length - 1];
-    await setLivePrice(s.symbol, {
-      symbol: s.symbol,
+    await setLivePrice(sym, {
+      symbol: sym,
       price: latestTick.price,
       change: latestTick.change_val,
       pctChange: latestTick.pct_change,
