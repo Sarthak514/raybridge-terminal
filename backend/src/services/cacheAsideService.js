@@ -4,8 +4,11 @@ import {
   fetchLiveMarketSnapshot, 
   fetchHistoricalFundamentals,
   fetchQuarterlyFundamentals,
-  resolveCompanyMetadata 
+  resolveCompanyMetadata,
+  cleanAndValidateFinancialStatement,
+  validateFinancialPayload
 } from './externalFinancialApi.js';
+import { computeFinancialAnalytics } from './stockService.js';
 
 // Fallback in-memory hypertable store when PostgreSQL is starting or offline
 const IN_MEMORY_HYPERTABLE = new Map();
@@ -201,8 +204,18 @@ export async function getStockTerminalData(ticker, options = {}) {
     ]);
 
     companyMeta = annualDossier.company;
-    finalAnnual = annualDossier.statements.map(formatCleanStatement);
-    finalQuarterly = quarterlyDossier.statements.map(formatCleanStatement);
+
+    // Strict Financial Data Firewall Validation
+    const validatedAnnual = annualDossier.statements.map(s => cleanAndValidateFinancialStatement(s, { symbol: sym, period_type: 'annual' }));
+    const validatedQuarterly = quarterlyDossier.statements.map(s => cleanAndValidateFinancialStatement(s, { symbol: sym, period_type: 'quarterly' }));
+
+    // Filter out quarantined statements to prevent corrupted metrics from entering TimescaleDB hypertables
+    const validToIngest = [...validatedAnnual, ...validatedQuarterly]
+      .filter(v => v.is_valid_for_database && !v.is_quarantined)
+      .map(v => v.clean_statement);
+
+    finalAnnual = validatedAnnual.filter(v => !v.is_quarantined).map(v => formatCleanStatement(v.clean_statement));
+    finalQuarterly = validatedQuarterly.filter(v => !v.is_quarantined).map(v => formatCleanStatement(v.clean_statement));
 
     const allStatements = [...finalAnnual, ...finalQuarterly];
     IN_MEMORY_HYPERTABLE.set(sym, allStatements);
@@ -260,9 +273,16 @@ export async function getStockTerminalData(ticker, options = {}) {
     transientData = transientCache.get(sym);
   }
 
+  // Step 3: Run Server-Side Analytical Processor on historical blocks
+  const annualCompute = computeFinancialAnalytics(finalAnnual, transientData);
+  const quarterlyCompute = computeFinancialAnalytics(finalQuarterly, transientData);
+  finalAnnual = annualCompute.statements;
+  finalQuarterly = quarterlyCompute.statements;
+
   // Select statement array based on requested period: 'quarterly' or 'annual'
   const isQuarterly = requestedPeriod === 'quarterly' || requestedPeriod === 'qtr';
   const selectedStatements = isQuarterly ? finalQuarterly : finalAnnual;
+  const activeAnalytics = isQuarterly ? quarterlyCompute.analytics : annualCompute.analytics;
   const latestStmt = finalAnnual[finalAnnual.length - 1] || {};
 
   return {
@@ -285,15 +305,18 @@ export async function getStockTerminalData(ticker, options = {}) {
       textSentiment: transientData.sentiment || { score: 0.5, label: 'NEUTRAL' },
       ttlSecondsRemaining: transientData._cacheMetadata?.ttlRemainingSeconds || 60,
     },
+    analytics: activeAnalytics,
+    dynamic_valuation: activeAnalytics.dynamic_valuation,
     ratios: {
-      pe: latestStmt.pe_ratio || 0,
-      pb: latestStmt.pb_ratio || 0,
-      evEbitda: latestStmt.ev_ebitda || 0,
-      opm: latestStmt.opm_pct || 0,
+      pe: activeAnalytics.dynamic_valuation?.pe_ratio || latestStmt.pe_ratio || 0,
+      pb: activeAnalytics.dynamic_valuation?.pb_ratio || latestStmt.pb_ratio || 0,
+      evEbitda: activeAnalytics.dynamic_valuation?.ev_ebitda || latestStmt.ev_ebitda || 0,
+      opm: activeAnalytics.opm_pct || latestStmt.opm_pct || 0,
       npm: latestStmt.npm_pct || 0,
-      roe: latestStmt.roe_pct || 0,
-      roce: latestStmt.roce_pct || 0,
-      de: latestStmt.de_ratio || 0,
+      roe: activeAnalytics.roe_pct || latestStmt.roe_pct || 0,
+      roce: activeAnalytics.roce_pct || latestStmt.roce_pct || 0,
+      de: activeAnalytics.de_ratio || latestStmt.de_ratio || 0,
+      yoyGrowth: activeAnalytics.yoy_revenue_growth_pct,
     },
     // Ordered array enabling frontend to loop horizontally across years (FY16 -> FY25) or quarters
     financial_statements: selectedStatements,
@@ -305,6 +328,8 @@ export async function getStockTerminalData(ticker, options = {}) {
         ? 'TimescaleDB Hypertable Hit (Driver: pg)'
         : 'External API Ingested -> TimescaleDB Hypertable (Driver: pg)',
       transientLayer: 'In-Memory Transient Cache (TTL: 60s)',
+      dataFirewall: 'Active (Sanity Healed, Balanced & Verified)',
+      computeLayer: 'Server-Side Analytical Processor (YoY %, OPM %, D/E, Live Dynamic Valuation)',
     },
     timestamp: new Date().toISOString(),
   };

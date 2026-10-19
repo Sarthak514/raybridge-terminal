@@ -69,6 +69,193 @@ export function searchStocks({ query = "", page = 1, limit = 25 }) {
   };
 }
 
+/**
+ * Server-Side Analytical Processor
+ * Calculates derived financial metrics:
+ * 1. YoY Revenue Growth %
+ * 2. Operating Profit Margins (OPM %)
+ * 3. Debt-to-Equity (D/E)
+ * 4. Dynamic valuation metrics (P/E and EV/EBITDA) using live price tokens from the transient cache
+ */
+export function computeFinancialAnalytics(statements, transientSnapshot = null, options = {}) {
+  if (!Array.isArray(statements) || statements.length === 0) {
+    return {
+      statements: [],
+      analytics: {
+        yoy_revenue_growth_pct: null,
+        opm_pct: null,
+        de_ratio: null,
+        dynamic_valuation: null,
+      }
+    };
+  }
+
+  // Ensure chronological order (FY16 -> FY25 or Q1FY24 -> Q4FY25)
+  const sorted = [...statements].sort((a, b) => {
+    const da = a.period_date ? new Date(a.period_date).getTime() : 0;
+    const db = b.period_date ? new Date(b.period_date).getTime() : 0;
+    return da - db;
+  });
+
+  const isQuarterly = sorted.some(s => s.period_type === 'quarterly' || (s.fiscal_year && s.fiscal_year.startsWith('Q')));
+
+  // Live price token from transient cache or live quote
+  const livePriceToken = Number(
+    transientSnapshot?.quote?.price ?? 
+    transientSnapshot?.livePrice ?? 
+    transientSnapshot?.price ?? 
+    options.price ??
+    100.0
+  );
+
+  const enrichedStatements = sorted.map((st, idx) => {
+    const rev = Number(st.income_statement?.total_revenue ?? st.total_revenue ?? st.revenue_cr ?? 0);
+    const cogs = Number(st.income_statement?.cost_of_goods_sold ?? st.cost_of_goods_sold ?? 0);
+    const gp = Number(st.income_statement?.gross_profit ?? st.gross_profit ?? (rev - cogs));
+    const ebitda = Number(st.income_statement?.ebitda ?? st.ebitda ?? st.ebitda_cr ?? 0);
+    const ebit = Number(st.ebit ?? (ebitda * 0.85));
+    const netIncome = Number(st.income_statement?.net_income ?? st.net_income ?? st.pat_cr ?? 0);
+
+    const equity = Number(st.balance_sheet?.total_equity ?? st.total_equity ?? st.net_worth_cr ?? 1);
+    const stDebt = Number(st.balance_sheet?.short_term_debt ?? st.short_term_debt ?? 0);
+    const ltDebt = Number(st.balance_sheet?.long_term_debt ?? st.long_term_debt ?? 0);
+    const totalDebt = Number((stDebt + ltDebt).toFixed(2));
+    const assets = Number(st.balance_sheet?.total_assets ?? st.total_assets ?? (equity + totalDebt));
+    const cash = Number(st.balance_sheet?.cash_and_equivalents ?? st.cash_and_equivalents ?? 0);
+
+    // 1. YoY Revenue Growth %
+    let yoyRevenueGrowthPct = null;
+    let qoqRevenueGrowthPct = null;
+
+    if (isQuarterly) {
+      if (idx >= 4) {
+        const prevYearQtrRev = Number(sorted[idx - 4].income_statement?.total_revenue ?? sorted[idx - 4].total_revenue ?? 0);
+        if (prevYearQtrRev > 0) {
+          yoyRevenueGrowthPct = Number((((rev - prevYearQtrRev) / prevYearQtrRev) * 100).toFixed(2));
+        }
+      }
+      if (idx >= 1) {
+        const prevQtrRev = Number(sorted[idx - 1].income_statement?.total_revenue ?? sorted[idx - 1].total_revenue ?? 0);
+        if (prevQtrRev > 0) {
+          qoqRevenueGrowthPct = Number((((rev - prevQtrRev) / prevQtrRev) * 100).toFixed(2));
+        }
+      }
+    } else {
+      if (idx >= 1) {
+        const prevRev = Number(sorted[idx - 1].income_statement?.total_revenue ?? sorted[idx - 1].total_revenue ?? 0);
+        if (prevRev > 0) {
+          yoyRevenueGrowthPct = Number((((rev - prevRev) / prevRev) * 100).toFixed(2));
+        }
+      }
+    }
+
+    // 2. Operating Profit Margins (OPM %)
+    const opmPct = rev > 0 ? Number(((ebitda / rev) * 100).toFixed(2)) : 0;
+    const npmPct = rev > 0 ? Number(((netIncome / rev) * 100).toFixed(2)) : 0;
+
+    // 3. Debt-to-Equity (D/E)
+    const deRatio = equity > 0 ? Number((totalDebt / equity).toFixed(2)) : (equity < 0 ? -99.9 : 0);
+
+    // Capital Efficiency
+    const roePct = equity > 0 ? Number(((netIncome / equity) * 100).toFixed(2)) : 0;
+    const capEmployed = equity + totalDebt;
+    const rocePct = capEmployed > 0 ? Number(((ebit / capEmployed) * 100).toFixed(2)) : 0;
+
+    const derived = {
+      yoy_revenue_growth_pct: yoyRevenueGrowthPct,
+      qoq_revenue_growth_pct: qoqRevenueGrowthPct,
+      opm_pct: opmPct,
+      npm_pct: npmPct,
+      de_ratio: deRatio,
+      roe_pct: roePct,
+      roce_pct: rocePct,
+    };
+
+    return {
+      ...st,
+      yoy_revenue_growth_pct: yoyRevenueGrowthPct,
+      qoq_revenue_growth_pct: qoqRevenueGrowthPct,
+      opm_pct: opmPct,
+      npm_pct: npmPct,
+      de_ratio: deRatio,
+      roe_pct: roePct,
+      roce_pct: rocePct,
+      derived,
+    };
+  });
+
+  const latestBlock = enrichedStatements[enrichedStatements.length - 1] || {};
+  const latestRev = Number(latestBlock.income_statement?.total_revenue ?? latestBlock.total_revenue ?? 1000);
+  const latestEbitda = Number(latestBlock.income_statement?.ebitda ?? latestBlock.ebitda ?? 100);
+  const latestNetIncome = Number(latestBlock.income_statement?.net_income ?? latestBlock.net_income ?? 50);
+  const latestEquity = Number(latestBlock.balance_sheet?.total_equity ?? latestBlock.total_equity ?? 500);
+  const latestStDebt = Number(latestBlock.balance_sheet?.short_term_debt ?? latestBlock.short_term_debt ?? 20);
+  const latestLtDebt = Number(latestBlock.balance_sheet?.long_term_debt ?? latestBlock.long_term_debt ?? 80);
+  const latestDebt = Number((latestStDebt + latestLtDebt).toFixed(2));
+  const latestCash = Number(latestBlock.balance_sheet?.cash_and_equivalents ?? latestBlock.cash_and_equivalents ?? 50);
+
+  let sharesOutstandingCr = Number(options.sharesOutstanding || 0);
+  if (!sharesOutstandingCr) {
+    if (transientSnapshot?.sharesOutstanding) {
+      sharesOutstandingCr = Number(transientSnapshot.sharesOutstanding);
+    } else if (transientSnapshot?.quote?.marketCap && livePriceToken > 0) {
+      sharesOutstandingCr = Number(((transientSnapshot.quote.marketCap / 1e7) / livePriceToken).toFixed(4));
+    } else {
+      sharesOutstandingCr = Number((latestEquity / 10).toFixed(4));
+    }
+  }
+
+  // 4. Dynamic Valuation Metrics using live price token from transient cache
+  const dynamicMcapCr = Number((sharesOutstandingCr * livePriceToken).toFixed(2));
+  const dynamicEnterpriseValueCr = Number((dynamicMcapCr + latestDebt - latestCash).toFixed(2));
+
+  const dynamicPeRatio = latestNetIncome > 0
+    ? Number((dynamicMcapCr / latestNetIncome).toFixed(2))
+    : (latestNetIncome < 0 ? -1.0 : 0);
+
+  const dynamicEvEbitda = latestEbitda > 0
+    ? Number((dynamicEnterpriseValueCr / latestEbitda).toFixed(2))
+    : 0;
+
+  const dynamicPbRatio = latestEquity > 0
+    ? Number((dynamicMcapCr / latestEquity).toFixed(2))
+    : 0;
+
+  const dynamicValuation = {
+    live_price_token: livePriceToken,
+    shares_outstanding_cr: sharesOutstandingCr,
+    market_cap_cr: dynamicMcapCr,
+    enterprise_value_cr: dynamicEnterpriseValueCr,
+    pe_ratio: dynamicPeRatio,
+    ev_ebitda: dynamicEvEbitda,
+    pb_ratio: dynamicPbRatio,
+    computed_at: new Date().toISOString(),
+  };
+
+  if (enrichedStatements.length > 0 && dynamicValuation.pe_ratio > 0) {
+    const lastStmt = enrichedStatements[enrichedStatements.length - 1];
+    lastStmt.pe_ratio = dynamicValuation.pe_ratio;
+    lastStmt.pb_ratio = dynamicValuation.pb_ratio;
+    lastStmt.ev_ebitda = dynamicValuation.ev_ebitda;
+  }
+
+  const topAnalytics = {
+    latest_fiscal_period: latestBlock.fiscal_year,
+    yoy_revenue_growth_pct: latestBlock.derived?.yoy_revenue_growth_pct ?? null,
+    opm_pct: latestBlock.opm_pct,
+    de_ratio: latestBlock.de_ratio,
+    roe_pct: latestBlock.roe_pct,
+    roce_pct: latestBlock.roce_pct,
+    dynamic_valuation: dynamicValuation,
+  };
+
+  return {
+    statements: enrichedStatements,
+    analytics: topAnalytics,
+    dynamicValuation,
+  };
+}
+
 export async function getStockBySymbol(symbol) {
   const sym = (symbol || "RELIANCE").trim().toUpperCase();
   const listing = NSE_LISTINGS.find((s) => s.symbol === sym) || {
@@ -230,7 +417,14 @@ export async function getStockBySymbol(symbol) {
       };
     });
 
-    const ratioRows = dbStatements.map(s => ({
+    // Run Server-Side Analytical Processor on DB historical statements
+    const analyticsCompute = computeFinancialAnalytics(
+      dbStatements, 
+      { livePrice: price, quote }, 
+      { sharesOutstanding, price }
+    );
+
+    const ratioRows = analyticsCompute.statements.map(s => ({
       year: s.fiscal_year,
       roe: Number(s.roe_pct ?? 0),
       roce: Number(s.roce_pct ?? 0),
@@ -239,6 +433,7 @@ export async function getStockBySymbol(symbol) {
       de: Number(s.de_ratio ?? 0),
       opm: Number(s.opm_pct ?? 0),
       npm: Number(s.npm_pct ?? 0),
+      yoyRevenueGrowth: s.derived?.yoy_revenue_growth_pct ?? null,
     }));
 
     auditedStatements = {
@@ -247,7 +442,10 @@ export async function getStockBySymbol(symbol) {
       cf: cfRows,
       ratios: ratioRows,
       quarters: audited?.quarters || [],
-      shareholding: audited?.shareholding || null
+      shareholding: audited?.shareholding || null,
+      analytics: analyticsCompute.analytics,
+      dynamicValuation: analyticsCompute.dynamicValuation,
+      statements: analyticsCompute.statements,
     };
   } else if (audited) {
     auditedStatements = {
@@ -332,6 +530,8 @@ export async function getStockBySymbol(symbol) {
       latestConcallPdf: audited?.concalls?.[0]?.pdfUrl || null,
     },
     auditedStatements,
+    analytics: auditedStatements?.analytics || null,
+    dynamicValuation: auditedStatements?.dynamicValuation || null,
     splc,
     isLive: true,
     isAudited: Boolean(audited?.hasAuditedData || (dbStatements && dbStatements.length > 0)),

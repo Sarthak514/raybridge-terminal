@@ -945,7 +945,7 @@ function renderFinancialsTab() {
   const tbody = document.getElementById("tbody-financial-statement");
 
   if (sub === "QTR") {
-    document.getElementById("fin-statement-title").textContent = `${s.name.toUpperCase()} — 8-QUARTERLY GRANULAR RESULTS (Q1 FY25 – Q4 FY26) [${getUnitName()}]`;
+    document.getElementById("fin-statement-title").textContent = `${s.name.toUpperCase()} — 8-QUARTERLY GRANULAR RESULTS (${d.qtrs[0]?.name || "Q1 FY24"} – ${d.qtrs[d.qtrs.length-1]?.name || "Q4 FY25"}) [${getUnitName()}]`;
     thead.innerHTML = `<tr><th>Line Item</th>${d.qtrs.map(q => `<th class="text-right">${q.name}</th>`).join("")}<th class="text-right">QoQ %</th><th class="text-right">YoY Q4 %</th></tr>`;
     const qSpec = [
       { label: "Net Sales / Income from Operations", k: "sales", bold: true },
@@ -992,7 +992,7 @@ function renderFinancialsTab() {
     let baseKey = "totalRev";
 
     if (sub === "PL") {
-      document.getElementById("fin-statement-title").textContent = `${s.name.toUpperCase()} — 10-YEAR PROFIT & LOSS ACCOUNT (32 GRANULAR ITEMS, FY17 – FY26) [${APP_STATE.consolMode}]`;
+      document.getElementById("fin-statement-title").textContent = `${s.name.toUpperCase()} — 10-YEAR PROFIT & LOSS ACCOUNT (32 GRANULAR ITEMS, ${d.pl[0]?.year || "FY16"} – ${d.pl[d.pl.length-1]?.year || "FY25"}) [${APP_STATE.consolMode}]`;
       srcArr = d.pl; baseKey = "totalRev";
       rowsSpec = [
         { sec: "I. REVENUE FROM OPERATIONS (IND-AS SCHEDULE III)" },
@@ -1034,7 +1034,7 @@ function renderFinancialsTab() {
         { label: "Book Value Per Share BVPS (₹)", k: "bvps", raw: true }
       ];
     } else if (sub === "BS") {
-      document.getElementById("fin-statement-title").textContent = `${s.name.toUpperCase()} — 10-YEAR AUDITED BALANCE SHEET (34 GRANULAR ITEMS, FY17 – FY26) [${APP_STATE.consolMode}]`;
+      document.getElementById("fin-statement-title").textContent = `${s.name.toUpperCase()} — 10-YEAR AUDITED BALANCE SHEET (34 GRANULAR ITEMS, ${d.bs[0]?.year || "FY16"} – ${d.bs[d.bs.length-1]?.year || "FY25"}) [${APP_STATE.consolMode}]`;
       srcArr = d.bs; baseKey = "totalLiab";
       rowsSpec = [
         { sec: "I. EQUITY & LIABILITIES (SOURCES OF FUNDS)" },
@@ -1079,7 +1079,7 @@ function renderFinancialsTab() {
         { label: "Total Capital Employed (CE)", k: "capEmployed", bold: true }
       ];
     } else if (sub === "CF") {
-      document.getElementById("fin-statement-title").textContent = `${s.name.toUpperCase()} — 10-YEAR CASH FLOW STATEMENT (INDIRECT METHOD, FY17 – FY26)`;
+      document.getElementById("fin-statement-title").textContent = `${s.name.toUpperCase()} — 10-YEAR CASH FLOW STATEMENT (INDIRECT METHOD, ${d.cf[0]?.year || "FY16"} – ${d.cf[d.cf.length-1]?.year || "FY25"})`;
       srcArr = d.cf; baseKey = "cfo";
       rowsSpec = [
         { sec: "A. CASH FLOW FROM OPERATING ACTIVITIES" },
@@ -1109,7 +1109,7 @@ function renderFinancialsTab() {
         { label: "CFO / EBITDA Cash Conversion Ratio (%)", k: "cfoEbitdaPct", raw: true }
       ];
     } else if (sub === "WC") {
-      document.getElementById("fin-statement-title").textContent = `${s.name.toUpperCase()} — WORKING CAPITAL & DEBT MATURITY SCHEDULE (FY17 – FY26)`;
+      document.getElementById("fin-statement-title").textContent = `${s.name.toUpperCase()} — WORKING CAPITAL & DEBT MATURITY SCHEDULE (${d.wc[0]?.year || "FY16"} – ${d.wc[d.wc.length-1]?.year || "FY25"})`;
       srcArr = d.wc; baseKey = "currAssets";
       rowsSpec = [
         { sec: "I. WORKING CAPITAL INTENSITY & CASH CYCLE" },
@@ -1318,7 +1318,7 @@ function renderRatiosTab() {
 
   const r9 = d.ratios[9];
   const r8 = d.ratios[8];
-  document.getElementById("dupont-roe-badge").textContent = `FY26 ROE: ${r9.roePct.toFixed(1)}%`;
+  document.getElementById("dupont-roe-badge").textContent = `${r9.year || "FY25"} ROE: ${r9.roePct.toFixed(1)}%`;
 
   document.getElementById("dupont-cards-box").innerHTML = `
     <div class="grid grid-cols-5 gap-1 text-center">

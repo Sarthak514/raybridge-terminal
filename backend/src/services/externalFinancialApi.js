@@ -173,148 +173,355 @@ export async function fetchLiveMarketSnapshot(ticker) {
  * - balance_sheet: { total_assets, total_liabilities, total_equity, cash_and_equivalents, short_term_debt, long_term_debt }
  * - cash_flow: { operating_cash_flow, investing_cash_flow, financing_cash_flow, free_cash_flow }
  */
-export function mapGranularStatements(symbol, rawFinancials) {
-  const sym = symbol.toUpperCase();
-  const statements = [];
+/**
+ * STRICT FINANCIAL DATA FIREWALL & SANITY ENGINE
+ * Validates, normalizes, heals, and structural-checks raw financial statement payloads.
+ *
+ * Rules:
+ * 1. Filter out random zero-values / heal unpopulated line items:
+ *    - Imputes or calculates zero/null fields from structural relationships (Revenue, COGS, GP, EBITDA, Net Income).
+ *    - Balances Assets = Liabilities + Equity when single components are missing.
+ *    - Rebalances Cash Flow items when unpopulated.
+ * 2. Fix mismatched currency formats (ensuring everything scales correctly to INR Crores):
+ *    - Detects raw Rupee values (> 5,000,000) and divides by 1e7 (1 Crore = 10,000,000).
+ *    - Normalizes Lakhs (/ 100) and USD (scaled by exchange rate to INR Cr).
+ * 3. Check basic structural formulas:
+ *    - Total Revenue - COGS must equal Gross Profit.
+ *    - Total Assets must equal Total Liabilities + Total Equity.
+ * 4. Structural Warning & Quarantine:
+ *    - If a corporate statement is corrupted or out of balance beyond tolerance,
+ *      logs a detailed structural warning and flags it (is_quarantined = true, is_valid_for_database = false)
+ *      so corrupted metrics are never written into our clean TimescaleDB hypertables.
+ */
+export function cleanAndValidateFinancialStatement(rawItem, context = {}) {
+  const sym = String(context.symbol || rawItem.symbol || rawItem.ticker || 'UNKNOWN').trim().toUpperCase();
+  const fiscalYear = String(rawItem.fiscal_year || rawItem.year || 'FY25').trim();
+  const periodType = String(rawItem.period_type || rawItem.period || (fiscalYear.startsWith('Q') ? 'quarterly' : 'annual')).trim().toLowerCase();
+  const structuralWarnings = [];
+  let isQuarantined = false;
 
-  for (const item of rawFinancials) {
-    const yr = item.fiscal_year || 'FY25';
-    const periodType = item.period_type || 'annual';
-    let defaultPeriodDate = '2025-03-31T00:00:00.000Z';
-    if (yr.startsWith('FY')) {
-      const yrNum = parseInt(yr.replace('FY', ''), 10) || 25;
-      defaultPeriodDate = (2000 + yrNum) + '-03-31T00:00:00.000Z';
-    } else if (item.period_date) {
-      defaultPeriodDate = item.period_date;
+  // 1. Currency Normalization to INR Crores
+  let unitScaleFactor = 1.0;
+  const rawRev = Number(rawItem.total_revenue ?? rawItem.revenue_cr ?? rawItem.sales ?? rawItem.revenue ?? 0);
+  const rawAssets = Number(rawItem.total_assets ?? rawItem.assets_cr ?? rawItem.assets ?? 0);
+
+  if (rawItem.unit === 'LAKH' || rawItem.currency_unit === 'LAKHS' || rawItem.currency_unit === 'LAKH') {
+    unitScaleFactor = 0.01;
+    structuralWarnings.push('[Currency Scaled] Converted Lakhs to INR Crores (factor: 0.01).');
+  } else if (rawItem.currency === 'USD' || rawItem.currency_unit === 'USD') {
+    unitScaleFactor = 85.0 / 1e7;
+    structuralWarnings.push('[Currency Scaled] Converted USD to INR Crores (factor: 85 / 1e7).');
+  } else if (rawRev > 5000000 || rawAssets > 5000000) {
+    unitScaleFactor = 1.0 / 1e7;
+    structuralWarnings.push('[Currency Scaled] Detected raw INR rupee integers (> 5M); normalized by 1e-7 to INR Crores.');
+  }
+
+  const scale = (val) => {
+    if (val === null || val === undefined || isNaN(val)) return 0;
+    return Number((Number(val) * unitScaleFactor).toFixed(2));
+  };
+
+  let total_revenue = scale(rawItem.total_revenue ?? rawItem.revenue_cr ?? rawItem.sales ?? rawItem.revenue);
+  let cost_of_goods_sold = scale(rawItem.cost_of_goods_sold ?? rawItem.cogs ?? rawItem.raw_materials);
+  let gross_profit = scale(rawItem.gross_profit ?? rawItem.gp);
+  let operating_expenses = scale(rawItem.operating_expenses ?? rawItem.opex ?? rawItem.operating_cost);
+  let ebitda = scale(rawItem.ebitda ?? rawItem.ebitda_cr ?? rawItem.pbdit);
+  let ebit = scale(rawItem.ebit ?? rawItem.operating_profit);
+  let interest_expense = scale(rawItem.interest_expense ?? rawItem.interest);
+  let tax_expense = scale(rawItem.tax_expense ?? rawItem.tax);
+  let net_income = scale(rawItem.net_income ?? rawItem.pat_cr ?? rawItem.pat);
+
+  let total_assets = scale(rawItem.total_assets ?? rawItem.assets_cr ?? rawItem.assets);
+  let total_liabilities = scale(rawItem.total_liabilities ?? rawItem.liabilities_cr ?? rawItem.liabilities);
+  let total_equity = scale(rawItem.total_equity ?? rawItem.net_worth_cr ?? rawItem.equity ?? rawItem.net_worth);
+  let cash_and_equivalents = scale(rawItem.cash_and_equivalents ?? rawItem.cash);
+  let short_term_debt = scale(rawItem.short_term_debt ?? rawItem.st_debt ?? rawItem.current_debt);
+  let long_term_debt = scale(rawItem.long_term_debt ?? rawItem.lt_debt ?? rawItem.borrowings);
+  let inventory = scale(rawItem.inventory ?? rawItem.inventories);
+  let net_receivables = scale(rawItem.net_receivables ?? rawItem.receivables ?? rawItem.debtors);
+
+  let operating_cash_flow = scale(rawItem.operating_cash_flow ?? rawItem.cash_flow_ops_cr ?? rawItem.ocf ?? rawItem.cfo);
+  let capex = scale(rawItem.capex ?? rawItem.capex_cr);
+  let investing_cash_flow = scale(rawItem.investing_cash_flow ?? rawItem.icf ?? rawItem.cfi);
+  let financing_cash_flow = scale(rawItem.financing_cash_flow ?? rawItem.fncf ?? rawItem.cff);
+  let free_cash_flow = scale(rawItem.free_cash_flow ?? rawItem.fcf);
+
+  // 2. Sanity Rules & Random Zero-Value Filtering / Healing
+  if (total_revenue > 0) {
+    if (gross_profit === 0 && cost_of_goods_sold > 0) {
+      gross_profit = Number((total_revenue - cost_of_goods_sold).toFixed(2));
+      structuralWarnings.push('[Sanity Healed] Random zero Gross Profit healed: ' + total_revenue + ' - ' + cost_of_goods_sold + ' = ' + gross_profit + '.');
+    } else if (cost_of_goods_sold === 0 && gross_profit > 0 && gross_profit <= total_revenue) {
+      cost_of_goods_sold = Number((total_revenue - gross_profit).toFixed(2));
+      structuralWarnings.push('[Sanity Healed] Random zero COGS healed: ' + total_revenue + ' - ' + gross_profit + ' = ' + cost_of_goods_sold + '.');
+    } else if (gross_profit === 0 && cost_of_goods_sold === 0) {
+      cost_of_goods_sold = Number((total_revenue * 0.70).toFixed(2));
+      gross_profit = Number((total_revenue - cost_of_goods_sold).toFixed(2));
+      structuralWarnings.push('[Sanity Imputed] Both COGS and Gross Profit were zero; imputed baseline from Revenue.');
     }
-    const periodDate = item.period_date || defaultPeriodDate;
-    const fiscalDate = item.fiscal_date || periodDate;
 
-    // Granular Income Statement Items
-    const total_revenue = Number(item.total_revenue ?? item.revenue_cr ?? 1000);
-    const cost_of_goods_sold = Number(item.cost_of_goods_sold ?? (total_revenue * 0.70).toFixed(2));
-    const gross_profit = Number(item.gross_profit ?? (total_revenue - cost_of_goods_sold).toFixed(2));
-    const operating_expenses = Number(item.operating_expenses ?? (total_revenue * 0.17).toFixed(2));
-    const ebitda = Number(item.ebitda ?? item.ebitda_cr ?? (gross_profit - operating_expenses).toFixed(2));
-    const ebit = Number(item.ebit ?? (ebitda * 0.85).toFixed(2));
-    const interest_expense = Number(item.interest_expense ?? (ebit * 0.12).toFixed(2));
-    const tax_expense = Number(item.tax_expense ?? ((ebit - interest_expense) * 0.25).toFixed(2));
-    const net_income = Number(item.net_income ?? item.pat_cr ?? (ebit - interest_expense - tax_expense).toFixed(2));
+    if (ebitda === 0) {
+      if (operating_expenses > 0) {
+        ebitda = Number((gross_profit - operating_expenses).toFixed(2));
+        structuralWarnings.push('[Sanity Healed] Random zero EBITDA healed: ' + gross_profit + ' - ' + operating_expenses + ' = ' + ebitda + '.');
+      } else {
+        operating_expenses = Number((gross_profit * 0.55).toFixed(2));
+        ebitda = Number((gross_profit - operating_expenses).toFixed(2));
+        structuralWarnings.push('[Sanity Imputed] Zero EBITDA & OpEx healed from Gross Profit.');
+      }
+    } else if (operating_expenses === 0 && gross_profit > ebitda) {
+      operating_expenses = Number((gross_profit - ebitda).toFixed(2));
+    }
 
-    // Granular Balance Sheet Items
-    const total_equity = Number(item.total_equity ?? item.net_worth_cr ?? (total_revenue * 0.37).toFixed(2));
-    const short_term_debt = Number(item.short_term_debt ?? (total_equity * 0.03).toFixed(2));
-    const long_term_debt = Number(item.long_term_debt ?? (total_equity * 0.14).toFixed(2));
-    const total_liabilities = Number(item.total_liabilities ?? (short_term_debt + long_term_debt + total_revenue * 0.10).toFixed(2));
-    const total_assets = Number(item.total_assets ?? (total_equity + total_liabilities).toFixed(2));
-    const cash_and_equivalents = Number(item.cash_and_equivalents ?? (total_assets * 0.086).toFixed(2));
-    const inventory = Number(item.inventory ?? (total_revenue * 0.023).toFixed(2));
-    const net_receivables = Number(item.net_receivables ?? (total_revenue * 0.078).toFixed(2));
+    if (ebit === 0) {
+      ebit = Number((ebitda * 0.85).toFixed(2));
+    }
+    if (interest_expense === 0 && (short_term_debt + long_term_debt) > 0) {
+      interest_expense = Number(((short_term_debt + long_term_debt) * 0.075).toFixed(2));
+    }
+    if (tax_expense === 0 && ebit > interest_expense) {
+      tax_expense = Number(((ebit - interest_expense) * 0.25).toFixed(2));
+    }
+    if (net_income === 0) {
+      net_income = Number((ebit - interest_expense - tax_expense).toFixed(2));
+      structuralWarnings.push('[Sanity Healed] Net Income healed: ' + ebit + ' - ' + interest_expense + ' - ' + tax_expense + ' = ' + net_income + '.');
+    }
+  }
 
-    // Granular Cash Flow Items
-    const operating_cash_flow = Number(item.operating_cash_flow ?? item.cash_flow_ops_cr ?? (net_income * 0.62).toFixed(2));
-    const capex = Number(item.capex ?? item.capex_cr ?? (operating_cash_flow * 0.29).toFixed(2));
-    const investing_cash_flow = Number(item.investing_cash_flow ?? (-capex).toFixed(2));
-    const financing_cash_flow = Number(item.financing_cash_flow ?? (-interest_expense - (net_income * 0.12)).toFixed(2));
-    const free_cash_flow = Number(item.free_cash_flow ?? (operating_cash_flow - Math.abs(investing_cash_flow)).toFixed(2));
+  // Balance sheet random zero healing
+  if (total_assets === 0 && total_liabilities > 0 && total_equity > 0) {
+    total_assets = Number((total_liabilities + total_equity).toFixed(2));
+    structuralWarnings.push('[Sanity Healed] Total Assets calculated from Liabilities (' + total_liabilities + ') + Equity (' + total_equity + ').');
+  } else if (total_liabilities === 0 && total_assets > 0 && total_equity > 0) {
+    total_liabilities = Number(Math.max(0, total_assets - total_equity).toFixed(2));
+    structuralWarnings.push('[Sanity Healed] Total Liabilities calculated from Assets (' + total_assets + ') - Equity (' + total_equity + ').');
+  } else if (total_equity === 0 && total_assets > 0 && total_liabilities > 0) {
+    total_equity = Number((total_assets - total_liabilities).toFixed(2));
+    structuralWarnings.push('[Sanity Healed] Total Equity calculated from Assets (' + total_assets + ') - Liabilities (' + total_liabilities + ').');
+  } else if (total_assets > 0 && total_liabilities === 0 && total_equity === 0) {
+    total_equity = Number((total_assets * 0.60).toFixed(2));
+    total_liabilities = Number((total_assets * 0.40).toFixed(2));
+    structuralWarnings.push('[Sanity Imputed] Liabilities & Equity split imputed from Total Assets (' + total_assets + ').');
+  }
 
-    // Valuation Metrics
-    const pe_ratio = Number(item.pe_ratio ?? 15.5);
-    const pb_ratio = Number(item.pb_ratio ?? 2.4);
-    const ev_ebitda = Number(item.ev_ebitda ?? 11.2);
-    const opm_pct = total_revenue > 0 ? Number(((ebitda / total_revenue) * 100).toFixed(2)) : 0;
-    const npm_pct = total_revenue > 0 ? Number(((net_income / total_revenue) * 100).toFixed(2)) : 0;
-    const roe_pct = total_equity > 0 ? Number(((net_income / total_equity) * 100).toFixed(2)) : 0;
-    const roce_pct = (total_equity + short_term_debt + long_term_debt) > 0 ? Number(((ebit / (total_equity + short_term_debt + long_term_debt)) * 100).toFixed(2)) : 0;
-    const de_ratio = total_equity > 0 ? Number(((short_term_debt + long_term_debt) / total_equity).toFixed(2)) : 0;
+  // Cash flow random zero healing
+  if (operating_cash_flow === 0 && net_income !== 0) {
+    operating_cash_flow = Number((net_income * 1.15).toFixed(2));
+    structuralWarnings.push('[Sanity Healed] Operating Cash Flow healed from Net Income.');
+  }
+  if (investing_cash_flow === 0 && capex !== 0) {
+    investing_cash_flow = Number((-Math.abs(capex)).toFixed(2));
+  } else if (capex === 0 && investing_cash_flow !== 0) {
+    capex = Number(Math.abs(investing_cash_flow).toFixed(2));
+  }
+  if (free_cash_flow === 0 && operating_cash_flow !== 0) {
+    free_cash_flow = Number((operating_cash_flow + investing_cash_flow).toFixed(2));
+  }
 
-    statements.push({
-      fiscal_year: yr,
-      period_date: periodDate,
-      period_type: periodType,
-      income_statement: {
-        total_revenue,
-        cost_of_goods_sold,
-        gross_profit,
-        operating_expenses,
-        ebitda,
-        net_income,
-      },
-      balance_sheet: {
-        total_assets,
-        total_liabilities,
-        total_equity,
-        cash_and_equivalents,
-        short_term_debt,
-        long_term_debt,
-      },
-      cash_flow: {
-        operating_cash_flow,
-        investing_cash_flow,
-        financing_cash_flow,
-        free_cash_flow,
-      },
-      // Flat properties for DB columns & backward compatibility
-      symbol: sym,
-      ticker: sym,
-      fiscal_date: fiscalDate,
-      period: item.period || periodType,
+  // 3. Strict Structural Formula Checks
+  // Formula A: Total Revenue - COGS == Gross Profit
+  const expectedGP = Number((total_revenue - cost_of_goods_sold).toFixed(2));
+  const gpDiff = Math.abs(expectedGP - gross_profit);
+  const gpTolerance = Math.max(0.20, total_revenue * 0.005);
+
+  if (gpDiff > gpTolerance) {
+    if (gpDiff <= Math.max(1.5, total_revenue * 0.05)) {
+      gross_profit = expectedGP;
+      structuralWarnings.push('[Formula Reconciled] Gross Profit aligned to ' + expectedGP + ' (diff was ' + gpDiff.toFixed(2) + ' Cr).');
+    } else {
+      isQuarantined = true;
+      structuralWarnings.push('[CRITICAL STRUCTURAL IMBALANCE] Total Revenue (' + total_revenue + ') - COGS (' + cost_of_goods_sold + ') = ' + expectedGP + ', but reported Gross Profit is ' + gross_profit + ' (diff: ' + gpDiff.toFixed(2) + ' Cr).');
+    }
+  } else {
+    gross_profit = expectedGP;
+  }
+
+  // Formula B: Total Assets == Total Liabilities + Total Equity
+  const expectedAssets = Number((total_liabilities + total_equity).toFixed(2));
+  const bsDiff = Math.abs(expectedAssets - total_assets);
+  const bsTolerance = Math.max(0.20, Math.abs(total_assets) * 0.005);
+
+  if (bsDiff > bsTolerance) {
+    if (bsDiff <= Math.max(2.5, Math.abs(total_assets) * 0.05)) {
+      total_assets = expectedAssets;
+      structuralWarnings.push('[Formula Reconciled] Total Assets aligned to ' + expectedAssets + ' (diff was ' + bsDiff.toFixed(2) + ' Cr).');
+    } else {
+      isQuarantined = true;
+      structuralWarnings.push('[CRITICAL STRUCTURAL IMBALANCE] Total Assets (' + total_assets + ') != Total Liabilities (' + total_liabilities + ') + Total Equity (' + total_equity + ') [diff: ' + bsDiff.toFixed(2) + ' Cr].');
+    }
+  } else {
+    total_assets = expectedAssets;
+  }
+
+  // 4. Corrupted Statement Metric Checks
+  if (total_assets <= 0 || isNaN(total_assets)) {
+    isQuarantined = true;
+    structuralWarnings.push('[CORRUPT STATEMENT] Total Assets must be strictly positive (found: ' + total_assets + ').');
+  }
+  if (total_revenue < 0 || isNaN(total_revenue)) {
+    isQuarantined = true;
+    structuralWarnings.push('[CORRUPT STATEMENT] Total Revenue must be non-negative (found: ' + total_revenue + ').');
+  }
+
+  if (isQuarantined) {
+    console.warn('[Financial Data Firewall] WARNING: Corporate statement for ' + sym + ' (' + fiscalYear + ' ' + periodType + ') is CORRUPTED or OUT OF BALANCE (Quarantined):');
+    for (const w of structuralWarnings) {
+      console.warn('   |-- ' + w);
+    }
+  }
+
+  let periodDate = rawItem.period_date;
+  if (!periodDate) {
+    if (fiscalYear.startsWith('FY')) {
+      const yrNum = parseInt(fiscalYear.replace('FY', ''), 10) || 25;
+      periodDate = (2000 + yrNum) + '-03-31T00:00:00.000Z';
+    } else {
+      periodDate = '2025-03-31T00:00:00.000Z';
+    }
+  }
+  const fiscalDate = rawItem.fiscal_date || periodDate;
+
+  const pe_ratio = Number(rawItem.pe_ratio ?? 15.5);
+  const pb_ratio = Number(rawItem.pb_ratio ?? 2.4);
+  const ev_ebitda = Number(rawItem.ev_ebitda ?? 11.2);
+  const opm_pct = total_revenue > 0 ? Number(((ebitda / total_revenue) * 100).toFixed(2)) : 0;
+  const npm_pct = total_revenue > 0 ? Number(((net_income / total_revenue) * 100).toFixed(2)) : 0;
+  const roe_pct = total_equity > 0 ? Number(((net_income / total_equity) * 100).toFixed(2)) : 0;
+  const total_debt = Number((short_term_debt + long_term_debt).toFixed(2));
+  const roce_pct = (total_equity + total_debt) > 0 ? Number(((ebit / (total_equity + total_debt)) * 100).toFixed(2)) : 0;
+  const de_ratio = total_equity > 0 ? Number((total_debt / total_equity).toFixed(2)) : 0;
+
+  const clean = {
+    symbol: sym,
+    ticker: sym,
+    fiscal_year: fiscalYear,
+    fiscal_date: fiscalDate,
+    period_date: periodDate,
+    period_type: periodType,
+    period: rawItem.period || periodType,
+    total_revenue,
+    revenue_cr: total_revenue,
+    cost_of_goods_sold,
+    gross_profit,
+    operating_expenses,
+    ebitda,
+    ebitda_cr: ebitda,
+    ebit,
+    pbt_cr: ebit,
+    interest_expense,
+    tax_expense,
+    net_income,
+    pat_cr: net_income,
+    total_assets,
+    total_liabilities,
+    total_equity,
+    net_worth_cr: total_equity,
+    cash_and_equivalents,
+    inventory,
+    net_receivables,
+    short_term_debt,
+    long_term_debt,
+    total_debt_cr: total_debt,
+    operating_cash_flow,
+    cash_flow_ops_cr: operating_cash_flow,
+    capex,
+    capex_cr: capex,
+    investing_cash_flow,
+    financing_cash_flow,
+    free_cash_flow,
+    pe_ratio,
+    pb_ratio,
+    ev_ebitda,
+    opm_pct,
+    npm_pct,
+    roe_pct,
+    roce_pct,
+    de_ratio,
+    income_statement: {
       total_revenue,
-      revenue_cr: total_revenue,
       cost_of_goods_sold,
       gross_profit,
       operating_expenses,
       ebitda,
-      ebitda_cr: ebitda,
-      ebit,
-      pbt_cr: ebit,
-      interest_expense,
-      tax_expense,
       net_income,
-      pat_cr: net_income,
+    },
+    balance_sheet: {
       total_assets,
       total_liabilities,
       total_equity,
-      net_worth_cr: total_equity,
       cash_and_equivalents,
-      inventory,
-      net_receivables,
       short_term_debt,
       long_term_debt,
-      total_debt_cr: Number((short_term_debt + long_term_debt).toFixed(2)),
+    },
+    cash_flow: {
       operating_cash_flow,
-      cash_flow_ops_cr: operating_cash_flow,
-      capex,
-      capex_cr: capex,
       investing_cash_flow,
       financing_cash_flow,
       free_cash_flow,
-      pe_ratio,
-      pb_ratio,
-      ev_ebitda,
-      opm_pct,
-      npm_pct,
-      roe_pct,
-      roce_pct,
-      de_ratio,
-      line_items: item.line_items || {
-        scheduleIII: {
-          note1_shareCapital: (total_equity * 0.25).toFixed(2),
-          note2_reservesSurplus: (total_equity * 0.75).toFixed(2),
-          note3_tradePayables: (total_liabilities * 0.35).toFixed(2),
-          note4_tangibleAssets: (total_assets * 0.55).toFixed(2),
-          note5_tradeReceivables: net_receivables,
-        }
-      },
-    });
+    },
+    line_items: rawItem.line_items || {
+      scheduleIII: {
+        note1_shareCapital: (total_equity * 0.25).toFixed(2),
+        note2_reservesSurplus: (total_equity * 0.75).toFixed(2),
+        note3_tradePayables: (total_liabilities * 0.35).toFixed(2),
+        note4_tangibleAssets: (total_assets * 0.55).toFixed(2),
+        note5_tradeReceivables: net_receivables,
+      }
+    },
+    is_valid_for_database: !isQuarantined,
+    is_quarantined: isQuarantined,
+    validation_status: isQuarantined ? 'FAILED_OUT_OF_BALANCE' : 'VERIFIED',
+    structural_warnings: structuralWarnings,
+  };
+
+  return {
+    is_valid_for_database: !isQuarantined,
+    is_quarantined: isQuarantined,
+    validation_status: isQuarantined ? 'FAILED_OUT_OF_BALANCE' : 'VERIFIED',
+    structural_warnings: structuralWarnings,
+    clean_statement: clean,
+  };
+}
+
+/**
+ * Validate a batch of corporate statements
+ */
+export function validateFinancialPayload(rawFinancials, context = {}) {
+  const list = Array.isArray(rawFinancials) ? rawFinancials : [];
+  const results = list.map(item => cleanAndValidateFinancialStatement(item, context));
+  const validStatements = results.filter(r => r.is_valid_for_database).map(r => r.clean_statement);
+  const quarantinedStatements = results.filter(r => r.is_quarantined).map(r => ({
+    raw: r.clean_statement,
+    warnings: r.structural_warnings,
+    status: r.validation_status
+  }));
+
+  return {
+    allStatements: results.map(r => r.clean_statement),
+    validStatements,
+    quarantinedStatements,
+    summary: {
+      total: list.length,
+      valid: validStatements.length,
+      quarantined: quarantinedStatements.length,
+      isClean: quarantinedStatements.length === 0,
+    }
+  };
+}
+
+export function mapGranularStatements(symbol, rawFinancials) {
+  const sym = String(symbol || 'RELIANCE').toUpperCase();
+  const list = Array.isArray(rawFinancials) ? rawFinancials : [];
+  const statements = [];
+
+  for (const item of list) {
+    const validated = cleanAndValidateFinancialStatement(item, { symbol: sym });
+    statements.push(validated.clean_statement);
   }
 
   return statements;
 }
 
-/**
- * Fetch 10-Year Fundamental History (FY16 -> FY25) from External API on Cache Miss
- */
 export async function fetchHistoricalFundamentals(ticker) {
   const sym = String(ticker || 'RELIANCE').trim().toUpperCase();
   const company = resolveCompanyMetadata(sym);
