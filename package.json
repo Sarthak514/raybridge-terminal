@@ -19,7 +19,8 @@
     "test:e2e": "node --test \"tests/**/*.test.mjs\"",
     "test:all": "npm run verify && npm run test:api && npm run test:e2e",
     "db:init": "node -e \"import('./backend/src/db/timescale.js').then(m=>m.initTimescaleSchema()).then(console.log).catch(console.error)\"",
-    "db:status": "node -e \"Promise.all([import('./backend/src/db/timescale.js').then(m=>m.checkTimescaleHealth()),import('./backend/src/db/redis.js').then(m=>m.checkRedisHealth())]).then(([ts,rd])=>console.log(JSON.stringify({timescale:ts,redis:rd},null,2)))\""
+    "db:status": "node -e \"Promise.all([import('./backend/src/db/timescale.js').then(m=>m.checkTimescaleHealth()),import('./backend/src/db/redis.js').then(m=>m.checkRedisHealth())]).then(([ts,rd])=>console.log(JSON.stringify({timescale:ts,redis:rd},null,2)))\"",
+    "db:seed": "node -e \"import('./backend/src/db/seeder.js').then(m=>m.seedAllData()).then(console.log).catch(console.error)\""
   },
   "devDependencies": {
     "chart.js": "4.4.1",

@@ -23,3 +23,6 @@ Thumbs.db
 *.swp
 *.log
 npm-debug.log*
+
+# database files
+backend/data/*.db*

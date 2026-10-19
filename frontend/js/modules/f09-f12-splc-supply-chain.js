@@ -1675,6 +1675,10 @@ const BLP_MNEMONICS = {
 function executeBloombergCommand(rawCmd) {
   const cleaned = rawCmd.replace(/<GO>/gi, "").replace(/\bIN\b/gi, "").replace(/\bEQUITY\b/gi, "").trim().toUpperCase();
   if (!cleaned) return;
+  if (cleaned === "DB" || cleaned === "DATABASE" || cleaned === "TIMESCALEDB" || cleaned === "TSDB") {
+    if (typeof openDatabaseInspectorModal === "function") openDatabaseInspectorModal();
+    return;
+  }
   if (cleaned === "HELP" || cleaned === "?") {
     showToast(
       "RayBridge <GO> Command Mnemonics",

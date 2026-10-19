@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { checkTimescaleHealth, initTimescaleSchema, getTimeBucketRollups } from "../db/timescale.js";
+import { seedAllData } from "../db/seeder.js";
 import { checkRedisHealth, getLivePrice, setLivePrice } from "../db/redis.js";
 import { 
   ingestLiveTick, 

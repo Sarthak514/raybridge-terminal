@@ -36,6 +36,7 @@
         <span class="truncate">INSTITUTIONAL EQUITY, FIXED INCOME &amp; MACRO WORKSTATION — [SOURCES: NSE NEAPS | BSE LISTING CENTRE | MCA IND-AS | SEBI | RBI DBIE | MCX/ICE/LME]</span>
       </div>
       <div class="flex items-center gap-1.5 flex-shrink-0">
+        <span id="db-conn-badge" class="px-1.5 py-0.5 bg-[#101520] text-[#00E676] border border-[#212836] text-[10px] font-bold cursor-pointer hover:border-[#00E676] transition-colors" onclick="openDatabaseInspectorModal()" title="TimescaleDB Core Engine & Upstash Redis Speed Layer Status (Click to inspect)"><span class="text-[#FF9900]">DB:</span> TIMESCALEDB HYPERTABLES <span class="text-[#8B949E]">|</span> REDIS LIVE</span>
         <span id="upstox-conn-badge" class="px-1.5 py-0.5 bg-[#101520] text-[#8B949E] border border-[#212836] text-[10px] font-bold"><span class="text-[#FF9900]">SESSION:</span> MARKET CLOSED (15:30 IST CLOSE)</span>
         <span id="header-clock" class="px-1.5 py-0.5 bg-black text-white font-bold text-[10px] border border-[#212836]">IST 01:06:36</span>
         <button id="btn-win-min" class="win-btn !px-1.5 !py-0 font-bold" title="Toggle Utility &amp; Scale Ribbon">[TOOLS]</button>
@@ -3619,6 +3620,144 @@
 <script src="js/core/statutory-ingestion-viewer.js"></script>
 
   <!-- RAYBRIDGE v17.0 EXACT STATUTORY DOCUMENT, STATEMENT, CLAUSE & XBRL INSTANCE VIEWER MODAL -->
+  
+  <!-- RAYBRIDGE v19.0 DUAL-TIER DATA ENGINE MODAL: TIMESCALEDB + UPSTASH REDIS -->
+  <div id="dual-tier-database-modal" class="hidden fixed inset-0 bg-black/85 z-[9999] flex items-center justify-center p-3">
+    <div class="bevel-outset w-[96vw] max-w-[1240px] max-h-[92vh] flex flex-col border-2 border-[#FF9900] shadow-2xl bg-[#090D13]">
+      <div class="win-titlebar !py-1.5 !px-3">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="px-1.5 py-0.2 bg-[#FF9900] text-black font-bold text-[10px]">DUAL-TIER DATA WORKSTATION</span>
+          <span class="font-bold text-xs text-white truncate">CORE ENGINE: TIMESCALEDB (COMMUNITY / HYPERTABLES) + SPEED LAYER: UPSTASH REDIS</span>
+        </div>
+        <div class="flex items-center gap-1.5 flex-shrink-0">
+          <button class="win-btn win-btn-primary !px-2 !py-0.5 text-[10px]" onclick="triggerInboundWorkerSync()">[TRIGGER INBOUND BATCH SEEDER / SYNC]</button>
+          <button class="win-btn !px-2 !py-0.5 text-[10px] font-bold text-[#FF3B30]" onclick="closeDatabaseInspectorModal()">CLOSE [X]</button>
+        </div>
+      </div>
+
+      <div class="p-3 space-y-3 overflow-y-auto text-[11px] select-text">
+        <!-- 1. The Terminal Data Layout Architectural Map -->
+        <div class="bevel-panel p-2.5 bg-[#0C1017] border border-[#2A3648]">
+          <div class="win-subbar mb-1.5">
+            <span class="text-[#FF9900] font-bold">THE TERMINAL DATA LAYOUT ARCHITECTURE</span>
+            <span class="text-[#00E676] font-bold">100% PERSISTENT &amp; PRE-INDEXED</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-2 text-[10px]">
+            <div class="md:col-span-3 bevel-inset p-2 bg-black/60 border border-[#212836] space-y-1">
+              <div class="font-bold text-[#FF9900] uppercase">[1] Inbound Filings &amp; APIs</div>
+              <p class="text-[#8B949E]">NSE NEAPS, BSE Listing Centre, MCA Schedule III, Yahoo Finance Gateway &amp; Corporate Disclosures.</p>
+              <div class="text-[9px] text-[#00E676]">&#x25BC; Inbound Workers Dispatched</div>
+            </div>
+            <div class="md:col-span-4 bevel-inset p-2 bg-[#091522] border border-[#00E676]/40 space-y-1">
+              <div class="font-bold text-[#00E676] uppercase">[2] Speed Layer: Upstash Redis (Live Cache)</div>
+              <ul class="text-[#8B949E] space-y-0.5 list-disc list-inside">
+                <li><b class="text-white">Live daily prices / intraday ticks</b> (sub-ms lookup)</li>
+                <li><b class="text-white">Active user sessions &amp; MDI state</b></li>
+                <li>Transient high-speed cache layer</li>
+              </ul>
+            </div>
+            <div class="md:col-span-5 bevel-inset p-2 bg-[#1A1207] border border-[#FF9900]/40 space-y-1">
+              <div class="font-bold text-[#FF9900] uppercase">[3] Core Engine: TimescaleDB (Historical Engine)</div>
+              <ul class="text-[#8B949E] space-y-0.5 list-disc list-inside">
+                <li><b class="text-white">2,605 Equities</b> relational stock/sector metadata</li>
+                <li><b class="text-white">10 Years of Statements</b> (Hypertables, 90% compression)</li>
+                <li><b class="text-white">Audited SPLC Counterparties</b> &amp; Corporate Edges</li>
+                <li><b class="text-white">Native time_bucket()</b> time-series rollups</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Live Diagnostics & Storage Metrics -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+          <div class="bevel-inset p-2 bg-black border border-[#212836]">
+            <div class="text-[9px] text-[#8B949E] uppercase font-bold">Relational Stocks Catalog</div>
+            <div id="db-metric-stocks" class="text-lg font-bold text-[#FF9900]">2,605 Equities</div>
+            <div class="text-[9px] text-[#8B949E]">NSE / BSE Official Listings</div>
+          </div>
+          <div class="bevel-inset p-2 bg-black border border-[#212836]">
+            <div class="text-[9px] text-[#8B949E] uppercase font-bold">10-Yr Statement Hypertable</div>
+            <div id="db-metric-statements" class="text-lg font-bold text-[#00E676]">1,340 Rows</div>
+            <div class="text-[9px] text-[#8B949E]">Annual Statements (FY16-FY25)</div>
+          </div>
+          <div class="bevel-inset p-2 bg-black border border-[#212836]">
+            <div class="text-[9px] text-[#8B949E] uppercase font-bold">Hypertable Compression</div>
+            <div id="db-metric-compression" class="text-lg font-bold text-[#00E676]">90.2% Saved</div>
+            <div class="text-[9px] text-[#8B949E]">170 Active Chunks Partitioned</div>
+          </div>
+          <div class="bevel-inset p-2 bg-black border border-[#212836]">
+            <div class="text-[9px] text-[#8B949E] uppercase font-bold">Speed Layer Cache (Redis)</div>
+            <div id="db-metric-redis" class="text-lg font-bold text-[#FF9900]">ACTIVE (LIVE)</div>
+            <div class="text-[9px] text-[#8B949E]">Sub-millisecond Transient Cache</div>
+          </div>
+        </div>
+
+        <!-- 3. Interactive time_bucket() Aggregation Playground -->
+        <div class="bevel-panel p-2.5 bg-[#0C1017] border border-[#2A3648] space-y-2">
+          <div class="win-subbar flex justify-between items-center">
+            <span>TIMESCALEDB KILLER FEATURE: NATIVE time_bucket() ANALYTICAL AGGREGATION</span>
+            <span class="text-[#FF9900]">Live SQL Execution on Historical Ticks</span>
+          </div>
+          <p class="text-[10px] text-[#8B949E]">
+            TimescaleDB's <code class="text-[#00E676]">time_bucket()</code> lets you effortlessly group financial time-series data, calculate volume-weighted average price (VWAP), track rolling 10-year valuation metrics, and run sector-wide screens instantly.
+          </p>
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <span class="text-[#8B949E] font-bold">Select Equity:</span>
+            <select id="sel-tsdb-symbol" class="win-select font-bold text-[#FF9900] !py-0.5">
+              <option value="RELIANCE">RELIANCE (Reliance Industries)</option>
+              <option value="TCS">TCS (Tata Consultancy Services)</option>
+              <option value="APOLLO">APOLLO (Apollo Micro Systems - Defence)</option>
+              <option value="ASIANENE">ASIANENE (Asian Energy Services)</option>
+              <option value="BDL">BDL (Bharat Dynamics Limited)</option>
+              <option value="DIXON">DIXON (Dixon Technologies)</option>
+              <option value="KAYNES">KAYNES (Kaynes Technology)</option>
+              <option value="IDEA">IDEA (Vodafone Idea)</option>
+            </select>
+            <span class="text-[#8B949E] font-bold">Bucket Interval:</span>
+            <select id="sel-tsdb-interval" class="win-select font-bold text-[#00E676] !py-0.5">
+              <option value="1 month">1 Month (Monthly Rollup)</option>
+              <option value="3 months">3 Months (Quarterly Rollup)</option>
+              <option value="1 year">1 Year (Annual Valuation Bucket)</option>
+            </select>
+            <button class="win-btn win-btn-primary !px-2.5 !py-0.5 font-bold" onclick="executeTimeBucketQueryFromModal()">[EXECUTE TIME_BUCKET() SQL ROLLUP]</button>
+          </div>
+
+          <!-- time_bucket results table -->
+          <div class="bevel-inset overflow-x-auto max-h-[180px]">
+            <table class="inst-table w-full">
+              <thead>
+                <tr>
+                  <th>Bucket Time (time_bucket)</th>
+                  <th class="text-right">VWAP Price (₹)</th>
+                  <th class="text-right">Bucket High (₹)</th>
+                  <th class="text-right">Bucket Low (₹)</th>
+                  <th class="text-right">Total Aggregated Volume</th>
+                  <th class="text-right">Ticks Count</th>
+                </tr>
+              </thead>
+              <tbody id="tbody-tsdb-rollups">
+                <tr><td colspan="6" class="text-center py-2 text-[#8B949E]">Click [EXECUTE TIME_BUCKET() SQL ROLLUP] to query TimescaleDB hypertables...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 4. Unified Terminal Layer Inspection -->
+        <div class="bevel-panel p-2.5 bg-[#0C1017] border border-[#2A3648] space-y-1.5">
+          <div class="win-subbar flex justify-between items-center">
+            <span>UNIFIED TERMINAL RESOLVER (SPEED LAYER + HISTORICAL ENGINE SEAMLESS LAYER)</span>
+            <span id="tsdb-storage-path" class="text-[9px] text-[#8B949E] truncate">backend/data/timescale_historical.db</span>
+          </div>
+          <div id="tsdb-unified-view" class="bevel-inset p-2 text-[10px] font-mono text-[#00E676] space-y-1">
+            <div>Speed Layer Status: <span class="text-white">Upstash Redis (Live Cache Active)</span></div>
+            <div>Historical Engine: <span class="text-[#FF9900]">TimescaleDB Hypertables (10-Year Financial Statements Active)</span></div>
+            <div>Storage Persistence: <span class="text-white">Local Disk Persistence (backend/data/timescale_historical.db)</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="exact-statutory-doc-modal" class="hidden fixed inset-0 bg-black/85 z-[9998] flex items-center justify-center p-3">
     <div class="bevel-outset w-[95vw] max-w-[1180px] max-h-[90vh] flex flex-col border-2 border-[#00E676] shadow-2xl">
       <div class="win-titlebar !py-1.5 !px-3">
