@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  # ===========================================================================
+  # 1. TimescaleDB (Core Historical Engine / Community Edition)
+  # Hypertables, deep relational SQL joins, 90% compression, time_bucket()
+  # ===========================================================================
+  timescaledb:
+    image: timescale/timescaledb:latest-pg16
+    container_name: raybridge-timescaledb
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${TIMESCALE_USER:-postgres}
+      POSTGRES_PASSWORD: ${TIMESCALE_PASSWORD:-postgres}
+      POSTGRES_DB: ${TIMESCALE_DB:-raybridge_terminal}
+    ports:
+      - "${TIMESCALE_PORT:-5432}:5432"
+    volumes:
+      - timescaledb_data:/var/lib/postgresql/data
+      - ./backend/src/db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${TIMESCALE_USER:-postgres} -d ${TIMESCALE_DB:-raybridge_terminal}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ===========================================================================
+  # 2. Local Redis (Optional Speed Layer Fallback if not using Upstash Cloud)
+  # In-memory sub-millisecond snapshot cache for live prices & active sessions
+  # ===========================================================================
+  redis:
+    image: redis:7-alpine
+    container_name: raybridge-redis
+    restart: unless-stopped
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  timescaledb_data:
+    driver: local
+  redis_data:
+    driver: local

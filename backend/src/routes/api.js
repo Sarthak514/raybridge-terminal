@@ -3,17 +3,31 @@ import marketRoutes from "./marketRoutes.js";
 import stockRoutes from "./stockRoutes.js";
 import filingRoutes from "./filingRoutes.js";
 import upstoxRoutes from "./upstoxRoutes.js";
+import databaseRoutes from "./databaseRoutes.js";
 import { handleGatewayQuote } from "../controllers/stockController.js";
+import { checkTimescaleHealth } from "../db/timescale.js";
+import { checkRedisHealth } from "../db/redis.js";
 
 const router = Router();
 
-// Health check endpoint
-router.get("/health", (req, res) => {
+// Health check endpoint with TimescaleDB & Upstash Redis status
+router.get("/health", async (req, res) => {
+  const timescale = await checkTimescaleHealth();
+  const redis = await checkRedisHealth();
+
   res.json({
     status: "ok",
     service: "RayBridge Institutional Terminal Live API Gateway",
     version: "19.0.0",
     providers: ["NSE/BSE (Yahoo Finance Live)", "Upstox API v2"],
+    databaseArchitecture: {
+      historicalEngine: "TimescaleDB (Hypertables, time_bucket(), Relational SQL)",
+      speedLayer: "Upstash Redis (In-Memory Transient Cache)",
+      timescaleStatus: timescale.status,
+      redisStatus: redis.status,
+    },
+    timescale,
+    redis,
     uptimeSeconds: Math.floor(process.uptime()),
     timestamp: new Date().toISOString(),
   });
@@ -27,5 +41,6 @@ router.use("/market", marketRoutes);
 router.use("/stocks", stockRoutes);
 router.use("/filings", filingRoutes);
 router.use("/upstox", upstoxRoutes);
+router.use("/db", databaseRoutes);
 
 export default router;

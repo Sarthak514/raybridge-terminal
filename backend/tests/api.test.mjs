@@ -21,11 +21,41 @@ async function apiGet(endpoint) {
   return { status: res.status, data };
 }
 
-test("GET /api/health returns status ok with live providers", async () => {
+test("GET /api/health returns status ok with live providers and db architecture", async () => {
   const { status, data } = await apiGet("/api/health");
   assert.equal(status, 200);
   assert.equal(data.status, "ok");
   assert.ok(data.providers.length >= 2);
+  assert.ok(data.databaseArchitecture, "Should report database architecture");
+  assert.ok(data.timescale, "Should report TimescaleDB health");
+  assert.ok(data.redis, "Should report Redis health");
+});
+
+test("GET /api/db/status returns dual-tier storage diagnostics", async () => {
+  const { status, data } = await apiGet("/api/db/status");
+  assert.equal(status, 200);
+  assert.equal(data.success, true);
+  assert.ok(data.architecture.historicalEngine.includes("TimescaleDB"));
+  assert.ok(data.architecture.speedLayer.includes("Upstash Redis"));
+  assert.ok(data.timescaleDb);
+  assert.ok(data.redisCache);
+});
+
+test("GET /api/db/stocks/RELIANCE/live pulls real-time tick from speed layer", async () => {
+  const { status, data } = await apiGet("/api/db/stocks/RELIANCE/live");
+  assert.equal(status, 200);
+  assert.equal(data.success, true);
+  assert.equal(data.symbol, "RELIANCE");
+  assert.ok(data.data.price > 0, "Price should be positive");
+});
+
+test("GET /api/db/stocks/RELIANCE/snapshot returns unified live tick and historical layout", async () => {
+  const { status, data } = await apiGet("/api/db/stocks/RELIANCE/snapshot");
+  assert.equal(status, 200);
+  assert.equal(data.success, true);
+  assert.equal(data.data.symbol, "RELIANCE");
+  assert.ok(data.data.layerStatus, "Should report layer status");
+  assert.ok(data.data.liveTick, "Should have live tick");
 });
 
 test("GET /api/market/commodities returns real-time commodity data", async () => {
@@ -45,7 +75,7 @@ test("GET /api/stocks returns official listings search", async () => {
   assert.equal(data.data.stocks[0].isin, "INE467B01029");
 });
 
-test("GET /api/stocks/:symbol fetches real market quote", async () => {
+test("GET /api/stocks/:symbol fetches real market quote with speed layer caching", async () => {
   const { status, data } = await apiGet("/api/stocks/RELIANCE");
   assert.equal(status, 200);
   assert.equal(data.success, true);
