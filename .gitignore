@@ -20,6 +20,7 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+!.vscode/mcp.json
 *.swp
 *.log
 npm-debug.log*
