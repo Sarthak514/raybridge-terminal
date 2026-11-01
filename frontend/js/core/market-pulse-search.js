@@ -519,6 +519,30 @@ function initWorkstation() {
   APP_STATE.universe = buildUniverseRegistry(RAW_EQUITY_L_DATA);
   document.getElementById("menu-universe-stat").textContent = `UNIVERSE: ${APP_STATE.universe.length.toLocaleString("en-IN")} NSE EQUITIES`;
 
+  // Asynchronously populate authentic quotes & market caps from Neon DB for all 2,605 stocks
+  const gatewayBase = (APP_STATE && APP_STATE.backendGatewayUrl) ? APP_STATE.backendGatewayUrl.replace(/\/api\/.*$/, "") : "";
+  fetch(`${gatewayBase}/api/stocks`)
+    .then(r => r.ok ? r.json() : null)
+    .then(res => {
+      if (res && Array.isArray(res.stocks) && res.stocks.length > 0) {
+        const stockMap = {};
+        res.stocks.forEach(st => { stockMap[st.symbol.toUpperCase()] = st; });
+        APP_STATE.universe.forEach(u => {
+          const live = stockMap[u.symbol.toUpperCase()];
+          if (live && live.price != null) {
+            u.price = Number(live.price);
+            u.prevClose = Number(live.prev_close || live.price);
+            u.chgAbs = Number(live.change || 0);
+            u.chgPct = Number(live.pct_change || 0);
+            u.mcap = Number(live.mcap_cr || 500);
+          }
+        });
+        if (typeof renderMarketMovers === "function") renderMarketMovers();
+        if (typeof applySidebarFilters === "function") applySidebarFilters();
+      }
+    })
+    .catch(() => {});
+
   const secSelect1 = document.getElementById("sel-filter-sector");
   const secSelect2 = document.getElementById("scr-sector-filter");
   NIC_SECTORS.forEach(s => {

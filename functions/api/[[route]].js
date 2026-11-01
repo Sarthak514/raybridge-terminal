@@ -203,8 +203,10 @@ export async function onRequest(context) {
       if (q.trim()) {
         queryStr += ` WHERE c.symbol ILIKE $1 OR c.ticker ILIKE $1 OR c.company_name ILIKE $1 `;
         params.push(`%${q.trim()}%`);
+        queryStr += ` ORDER BY mcap_cr DESC LIMIT 100;`;
+      } else {
+        queryStr += ` ORDER BY mcap_cr DESC LIMIT 3000;`;
       }
-      queryStr += ` ORDER BY mcap_cr DESC LIMIT 100;`;
       const res = await pool.query(queryStr, params);
       return json({ success: true, count: res.rows.length, query: q, stocks: res.rows });
     }
