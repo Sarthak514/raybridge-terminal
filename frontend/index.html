@@ -3,229 +3,401 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RayBridge Institutional Terminal v19.0 — 100% Statutory Filings (MCA Schedule III / SEBI Reg. 33 &amp; 30 / Concalls), Chrome-Tab BLP Pro Terminal [F20–F28], Zero-Fake SPLC &amp; 4-Chart Macro Matrix</title>
+  <title>RayBridge Institutional Terminal v19.0 — 100% Statutory Filings (MCA Schedule III / SEBI Reg. 33 &amp; 30 / Concalls), Chrome-Tab BLP Pro Terminal [F20–F28], Audited SPLC Supply Chain Network &amp; 4-Chart Macro Matrix</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ["Arial", "Helvetica", "sans-serif"],
+            mono: ["Arial", "Helvetica", "sans-serif"]
+          },
+          borderRadius: {
+            none: "0px",
+            sm: "0px",
+            DEFAULT: "0px",
+            md: "0px",
+            lg: "0px",
+            xl: "0px",
+            full: "0px"
+          },
+          colors: {
+            primary: "#FF9900",
+            secondary: "#FFEE00",
+            tertiary: "#00E1FB",
+            surface: "#131313"
+          }
+        }
+      }
+    };
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+    // Strict Arial typography for all Chart.js visualizations
+    if (window.Chart) {
+      Chart.defaults.font.family = 'Arial, Helvetica, sans-serif';
+      Chart.defaults.color = '#8B949E';
+      Chart.defaults.borderColor = '#1E2838';
+    }
+  </script>
   <link rel="stylesheet" href="css/theme.css" />
   <link rel="stylesheet" href="css/terminal.css" />
+  <style id="bloomberg-terminal-master">
+    /* ==========================================================================
+       AUTHENTIC BLOOMBERG PROFESSIONAL TERMINAL MASTER DESIGN OVERRIDES
+       Strict Typography: ONLY Arial (Zero Courier, Monospace, Inter, Webfonts)
+       Color System: Pitch Black (#000000), Amber (#FF9900), Yellow (#FFEE00),
+                     Neon Green (#00FF66), Neon Red (#FF3333), Cyan (#00E1FB)
+       ========================================================================== */
+
+    *, *::before, *::after,
+    html, body, input, button, select, textarea,
+    table, th, td, div, span, p, h1, h2, h3, h4, h5, h6,
+    .font-mono, [class*="font-mono"] {
+      font-family: Arial, Helvetica, sans-serif !important;
+    }
+
+    table, td, th, .num, [id*="hdr-"], [id*="idx-"] {
+      font-variant-numeric: tabular-nums !important;
+    }
+
+    html, body {
+      background-color: #000000 !important;
+      color: #FFFFFF !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      overflow: hidden !important;
+    }
+
+    /* STRICT SUPPRESSION OF CLUTTER / REDUNDANT AI TOOLBARS */
+    #ondemand-stock-facts-banner,
+    .ondemand-fetch-banner,
+    #ux-easy-nav-strip,
+    #mdi-tab-bar,
+    #subfunc-toolbar-strip,
+    #mkt-hero-verbose-banner,
+    #mkt-top-control-strip {
+      display: none !important;
+    }
+
+    #top-chrome {
+      background: #000000 !important;
+      border-bottom: 2px solid #FF9900 !important;
+      max-width: 100vw !important;
+      overflow: hidden !important;
+    }
+
+    #upstox-conn-badge,
+    #db-conn-badge {
+      display: none !important;
+    }
+
+    #sidebar-stock-table {
+      table-layout: fixed !important;
+      width: 100% !important;
+    }
+
+    #sidebar-stock-table th,
+    #sidebar-stock-table td {
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+
+    .bevel-outset, .bevel-panel {
+      background-color: #000000 !important;
+      border: 1px solid #262626 !important;
+      box-shadow: none !important;
+      border-radius: 0px !important;
+    }
+
+    .bevel-inset {
+      background-color: #0a0a0a !important;
+      border: 1px solid #262626 !important;
+      box-shadow: none !important;
+      border-radius: 0px !important;
+    }
+
+    /* Titlebars and Headers */
+    .win-titlebar, .win-subbar, .cap-sidebar-header, .cap-card-header {
+      background: #141414 !important;
+      color: #FFEE00 !important;
+      border: 1px solid #262626 !important;
+      border-bottom: 2px solid #FF9900 !important;
+      border-radius: 0px !important;
+      font-size: 11px !important;
+      font-weight: bold !important;
+      padding: 3px 6px !important;
+    }
+
+    /* Tables */
+    .inst-table {
+      background-color: #000000 !important;
+      border: 1px solid #262626 !important;
+      border-collapse: collapse !important;
+    }
+
+    .inst-table th {
+      background-color: #141414 !important;
+      color: #FFEE00 !important;
+      border: 1px solid #262626 !important;
+      font-weight: 700 !important;
+      text-transform: uppercase !important;
+      font-size: 10.5px !important;
+      padding: 4px 6px !important;
+    }
+
+    .inst-table td {
+      background-color: #000000 !important;
+      color: #FFFFFF !important;
+      border: 1px solid #1c1c1c !important;
+      padding: 3px 6px !important;
+      font-size: 11px !important;
+    }
+
+    .inst-table tbody tr:nth-child(even) td {
+      background-color: #080808 !important;
+    }
+
+    .inst-table tbody tr:hover td {
+      background-color: #1c1b1b !important;
+      color: #FF9900 !important;
+    }
+
+    .inst-table tbody tr.selected-row td {
+      background-color: #20201f !important;
+      color: #FFEE00 !important;
+      font-weight: bold !important;
+    }
+
+    /* Bloomberg Function Keys Ribbon */
+    .blp-macro-fkey {
+      background: #141414 !important;
+      color: #FFFFFF !important;
+      border: 1px solid #262626 !important;
+      padding: 2px 7px !important;
+      font-size: 10px !important;
+      font-weight: bold !important;
+      cursor: pointer !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 4px !important;
+      white-space: nowrap !important;
+      border-radius: 0px !important;
+      transition: background 0.1s, border-color 0.1s !important;
+    }
+
+    .blp-macro-fkey:hover {
+      background: #222222 !important;
+      border-color: #FF9900 !important;
+    }
+
+    .blp-macro-fkey.active-fkey {
+      background: #FF9900 !important;
+      color: #000000 !important;
+      border-color: #FF9900 !important;
+    }
+
+    .blp-macro-fkey.active-fkey span {
+      color: #000000 !important;
+      font-weight: 800 !important;
+    }
+
+    /* Buttons */
+    .win-btn {
+      background: #141414 !important;
+      color: #FFFFFF !important;
+      border: 1px solid #262626 !important;
+      border-radius: 0px !important;
+      font-size: 10px !important;
+      font-weight: bold !important;
+      padding: 2px 6px !important;
+      cursor: pointer !important;
+    }
+
+    .win-btn:hover {
+      background: #20201f !important;
+      border-color: #FF9900 !important;
+      color: #FF9900 !important;
+    }
+
+    .win-btn-primary {
+      background: #1a1a1a !important;
+      color: #FF9900 !important;
+      border-color: #FF9900 !important;
+    }
+
+    .win-btn-primary:hover {
+      background: #FF9900 !important;
+      color: #000000 !important;
+    }
+
+    .win-input, .win-select {
+      background-color: #000000 !important;
+      color: #FFFFFF !important;
+      border: 1px solid #262626 !important;
+      border-radius: 0px !important;
+      padding: 2px 5px !important;
+    }
+
+    .win-input:focus, .win-select:focus {
+      border-color: #FF9900 !important;
+      outline: none !important;
+    }
+
+    .num-pos { color: #00FF66 !important; font-weight: bold !important; }
+    .num-neg { color: #FF3333 !important; font-weight: bold !important; }
+  </style>
 </head>
 <body class="flex flex-col h-screen w-screen overflow-hidden">
 
-  <!-- TOP APPLICATION CHROME (SMARTLY UNCLUTTERED v11.0) -->
-  <div id="top-chrome" class="flex-shrink-0 bevel-outset">
-    <!-- 0. CHROME-STYLE PRE-DEFINED TOP BROWSER TAB BAR (SEPARATING CORE EQUITY [F1-F19] & BLOOMBERG PRO TERMINAL [F20-F28]) -->
-    <div id="chrome-browser-tabs" class="chrome-tabbar">
-      <div class="chrome-tab active" id="chrome-tab-equity" data-bworkspace="EQUITY" title="Core Equity Research, Audited Ind-AS Financial Statements, SPLC Supply Chain, Forensics &amp; Macro Shock Workstation">
-        <span class="inline-block w-2 h-2 rounded-full bg-[#FF9900]"></span>
-        <span>1: EQUITY &amp; STATUTORY</span>
-        <span class="chrome-tab-badge">F1–F19</span>
-      </div>
-      <div class="chrome-tab blp-pro-tab" id="chrome-tab-blp" data-bworkspace="BLP" title="Dedicated Pre-Defined Bloomberg Professional Terminal Tab for F20–F28: Multi-Asset L2, Fixed Income YAS, Candlesticks, OTC Exotics, IPO/ECM, FX Forwards (FXIP), IRS Swaps (SWPM), Central Bank WIRP &amp; Credit Curves (CCRV)">
-        <span class="inline-block w-2 h-2 rounded-full bg-[#8B949E]"></span>
-        <span>2: PRO FICC &amp; DERIVATIVES</span>
-        <span class="chrome-tab-badge">F20–F28</span>
-      </div>
-      <div class="ml-auto flex items-center gap-2 pb-1 text-[10px]">
-        <span class="px-2 py-0.5 bg-[#0A0E17] border border-[#212836] text-[#8B949E] font-bold"><span class="text-[#FF9900]">FEED:</span> OFFICIAL STATUTORY &amp; EXCHANGE ARCHIVES (MCA · SEBI · RBI · CCIL)</span>
-      </div>
-    </div>
-    <!-- 1. Institutional Title & Market Session Status Bar -->
-    <div class="win-titlebar">
-      <div class="flex items-center gap-2 truncate">
-        <span class="px-1.5 py-0.2 bg-[#FF9900] text-black font-bold text-[10px]">RAYBRIDGE v19.0</span>
-        <span class="truncate">INSTITUTIONAL EQUITY, FIXED INCOME &amp; MACRO WORKSTATION — [SOURCES: NSE NEAPS | BSE LISTING CENTRE | MCA IND-AS | SEBI | RBI DBIE | MCX/ICE/LME]</span>
-      </div>
-      <div class="flex items-center gap-1.5 flex-shrink-0">
-        <span id="db-conn-badge" class="px-1.5 py-0.5 bg-[#101520] text-[#00E676] border border-[#212836] text-[10px] font-bold select-none"><span class="text-[#FF9900]">CORE:</span> TIMESCALEDB <span class="text-[#8B949E]">|</span> LIVE FEED</span>
-        <span id="upstox-conn-badge" class="px-1.5 py-0.5 bg-[#101520] text-[#8B949E] border border-[#212836] text-[10px] font-bold"><span class="text-[#FF9900]">SESSION:</span> MARKET CLOSED (15:30 IST CLOSE)</span>
-        <span id="header-clock" class="px-1.5 py-0.5 bg-black text-white font-bold text-[10px] border border-[#212836]">IST 01:06:36</span>
-        <button id="btn-win-min" class="win-btn !px-1.5 !py-0 font-bold" title="Toggle Utility &amp; Scale Ribbon">[TOOLS]</button>
-        <button id="btn-toggle-left-tree" class="win-btn active !px-1.5 !py-0 font-bold" onclick="toggleLeftSidebar()" title="Collapse / Relapse Left Functions Tree Sidebar">[LEFT TREE]</button>
-        <button id="btn-Open-Deep-Chart-Top" class="win-btn win-btn-primary !px-1.5 !py-0 font-bold" onclick="openDeepDiveChartStudio()" title="Open Comprehensive Deep-Dive Charting Studio">[DEEP CHARTS]</button>
-        <button id="btn-maximize-canvas" class="win-btn !px-1.5 !py-0 font-bold text-[#00E676]" onclick="toggleBothSidebars()" title="Collapse Both Sidebars for 100% Full-Width Analysis Canvas">[MAXIMIZE CANVAS]</button>
-        <button id="btn-win-max" class="win-btn active !px-1.5 !py-0 font-bold" onclick="toggleRightSidebar()" title="Collapse / Relapse Right Universe Registry Sidebar">[RIGHT REGISTRY]</button>
-      </div>
-    </div>
+  <!-- TOP APPLICATION CHROME: AUTHENTIC BLOOMBERG PROFESSIONAL TERMINAL COMMAND DECK -->
+  <div id="top-chrome" class="flex-shrink-0 bg-black border-b-2 border-[#FF9900] select-none">
+    
+    <!-- TIER 1: BLOOMBERG COMMAND BAR (28px fixed height, strictly non-wrapping) -->
+    <div class="h-7 px-2 bg-black flex items-center justify-between gap-2 border-b border-[#262626] text-[11px]">
+      
+      <!-- Left: Terminal Branding + Workspace Tabs -->
+      <div class="flex items-center gap-1.5 flex-1 min-w-0">
+        <span class="px-2 py-0.5 bg-[#FF9900] text-black font-extrabold text-[10px] tracking-wider uppercase flex-shrink-0">BLOOMBERG</span>
+        
+        <!-- Workspace Tabs -->
+        <div id="chrome-browser-tabs" class="flex items-center gap-1 flex-shrink-0">
+          <button id="chrome-tab-equity" data-bworkspace="EQUITY" class="chrome-tab active px-2 py-0.5 bg-[#141414] text-[#FF9900] border border-[#FF9900] font-bold text-[10px] cursor-pointer" title="Core Equity Research [F1-F19]">
+            1/ EQUITY <span class="chrome-tab-badge text-[#FFEE00] font-bold">[F1–F19]</span>
+          </button>
+          <button id="chrome-tab-blp" data-bworkspace="BLP" class="chrome-tab blp-pro-tab px-2 py-0.5 bg-[#141414] text-[#8B949E] border border-[#262626] hover:text-white font-bold text-[10px] cursor-pointer" title="Pro FICC &amp; Derivatives [F20-F28]">
+            2/ PRO FICC <span class="chrome-tab-badge text-[#00E1FB] font-bold">[F20–F28]</span>
+          </button>
+        </div>
 
-    <!-- 2. Uncluttered Command <GO> Bar + Direct Market Pulse & Universal Stock Search -->
-    <div class="flex flex-wrap items-center gap-1.5 px-1.5 py-1 bg-black border-b border-[#2A3648]">
-      <button id="btn-home-market" class="win-btn win-btn-primary !px-2 !py-0.5 text-[10px]" title="Open Nifty 50 &amp; BSE Sensex Market Overview">[HOME] NIFTY / SENSEX PULSE</button>
-      <span class="px-1.5 py-0.5 bg-[#FF9900] text-black font-bold text-[10px]">COMMAND &lt;GO&gt;</span>
-      <div class="relative flex-1 min-w-[260px] flex items-center">
-        <span class="pl-1.5 pr-1 bg-[#090D13] text-[#FF9900] font-bold border border-r-0 border-[#FF9900] py-0.5">&gt;</span>
-        <input
-          type="text"
-          id="inp-blp-cmd"
-          autocomplete="off"
-          class="w-full bg-[#090D13] text-[#00E676] font-bold px-1.5 py-0.5 border border-l-0 border-[#FF9900] outline-none text-[11px]"
-          placeholder="Type Company Name, Ticker or Mnemonic <GO>: e.g. RELIANCE FA, TCS BACKTEST, HDFCBANK SPLC, INFY COMP, MARUTI MACRO..."
-        />
-        <div id="blp-cmd-suggest" class="hidden absolute top-full left-0 right-0 bg-[#0E131B] border-2 border-[#FF9900] z-50 max-h-60 overflow-y-auto shadow-2xl"></div>
-      </div>
-      <button id="btn-blp-go" class="blp-go-btn" title="Execute Terminal Command (Enter)">&lt;GO&gt;</button>
-      <button id="btn-blp-help" class="blp-fkey" title="Show Terminal Mnemonic Reference">HELP &lt;GO&gt;</button>
+        <!-- Bloomberg Command Input (The Command Line) -->
+        <div class="relative flex-1 max-w-md flex items-center bg-[#090D13] border border-[#FF9900] px-2 py-0.5">
+          <span class="text-[#FF9900] font-bold text-xs mr-1.5 flex-shrink-0">CMD&gt;</span>
+          <input
+            type="text"
+            id="inp-blp-cmd"
+            autocomplete="off"
+            class="w-full bg-transparent text-[#00FF66] font-bold outline-none text-xs uppercase placeholder-[#555555]"
+            placeholder="Type Ticker, Name or Mnemonic &lt;GO&gt; (e.g. APOLLOHOSP DES, RELIANCE FA, TCS SPLC)..."
+          />
+          <span class="text-[#FFEE00] font-bold animate-pulse text-xs ml-0.5">█</span>
+          <div id="blp-cmd-suggest" class="hidden absolute top-full left-0 right-0 bg-[#0E131B] border-2 border-[#FF9900] z-50 max-h-60 overflow-y-auto shadow-2xl"></div>
+        </div>
 
-      <!-- Compact Inline Scale & Session Controls (Replaces Cluttered Extra Ribbon by Default) -->
-      <div class="flex items-center gap-1 ml-auto text-[10px]">
+        <!-- Action Buttons -->
+        <button id="btn-blp-go" class="blp-go-btn px-2.5 py-0.5 bg-[#00FF66] text-black font-extrabold text-xs border border-[#00FF66] cursor-pointer hover:bg-[#33FF85] flex-shrink-0" title="Execute Terminal Command">&lt;GO&gt;</button>
+        <button id="btn-blp-help" class="blp-fkey px-2 py-0.5 bg-[#FF9900] text-black font-extrabold text-[10px] border border-[#FF9900] cursor-pointer hover:bg-[#FFEE00] flex-shrink-0" title="Mnemonic Reference">HELP &lt;GO&gt;</button>
+        <button id="btn-home-market" class="win-btn !px-2 !py-0.5 text-[10px] text-[#00E1FB] font-bold flex-shrink-0" title="Market Overview">[PULSE]</button>
+      </div>
+
+      <!-- Right: Settings & Window Controls -->
+      <div class="flex items-center gap-1.5 text-[10px] flex-shrink-0">
         <label class="font-bold text-[#8B949E]">Basis:</label>
-        <select id="sel-consol-mode" class="win-select font-bold !py-0">
-          <option value="CONSOL">Consolidated (Ind-AS)</option>
+        <select id="sel-consol-mode" class="win-select font-bold !py-0 text-[10px] bg-black text-[#00FF66] border border-[#262626]">
+          <option value="CONSOL">Consol (Ind-AS)</option>
           <option value="STANDALONE">Standalone</option>
         </select>
+        
         <label class="font-bold text-[#8B949E]">Unit:</label>
-        <select id="sel-unit-scale" class="win-select font-bold !py-0" title="Select Financial Reporting Unit Scale">
-          <option value="CR" selected>₹ Crore (Standard Statutory)</option>
-          <option value="LAKH">₹ Lakhs (1 Cr = 100 Lakh)</option>
-          <option value="THOUSAND">₹ Thousands (1 Cr = 10,000 Th.)</option>
-          <option value="RAW">₹ Actuals (Raw Rupees ₹)</option>
+        <select id="sel-unit-scale" class="win-select font-bold !py-0 text-[10px] bg-black text-[#00FF66] border border-[#262626]">
+          <option value="CR" selected>₹ Cr</option>
+          <option value="LAKH">₹ Lakh</option>
+          <option value="THOUSAND">₹ Th.</option>
+          <option value="RAW">₹ Raw</option>
         </select>
-        <button id="btn-cmdty-stream-toggle" class="win-btn active !py-0" title="24x7 Global Commodity &amp; FX Tick-by-Tick Stream (Auto-updates Macro &amp; Company Calculations without lag)">
-          <span id="cmdty-tick-dot" class="inline-block w-2 h-2 rounded-full bg-[#00E676]"></span>
-          <span id="cmdty-tick-label">24x7 Cmdty: LIVE</span>
+
+        <button id="btn-multi-api-sync" class="win-btn win-btn-primary !py-0 text-[10px]" title="Fetch Latest Real Market Quotes">
+          <span id="api-sync-label">[SYNC]</span>
         </button>
-        <button id="btn-multi-api-sync" class="win-btn win-btn-primary !py-0" title="Fetch &amp; Verify Latest Real Market Quotes &amp; Statutory Filings via Multi-API Gateway (NSE / BSE / Yahoo / Moneycontrol)">
-          <span id="api-sync-label">[API SYNC: REAL DATA]</span>
-        </button>
-        <button id="btn-tb-tick-toggle" class="win-btn !py-0" title="NSE Cash Session is closed outside 09:15–15:30 IST Mon–Fri. Click to toggle Equity Replay.">
-          <span id="tick-indicator" class="inline-block w-2 h-2 rounded-full bg-amber-400"></span>
-          <span id="tick-toggle-label">NSE Cash: Closed</span>
-        </button>
-        <select id="sel-ui-theme" class="win-select font-bold !py-0" title="Switch Terminal Theme">
-          <option value="bloomberg">Dark Amber</option>
-          <option value="capitaline">Capitaline Blue</option>
-          <option value="prowess">Classic Grey</option>
-          <option value="dark">Slate Night</option>
-        </select>
+
+        <span id="header-clock" class="px-1.5 py-0.5 bg-black text-white font-bold text-[10px] border border-[#262626]">IST 20:06:51</span>
+
+        <button id="btn-toggle-left-tree" class="win-btn !px-1.5 !py-0 font-bold text-[10px]" onclick="toggleLeftSidebar()" title="Toggle Functions Tree Sidebar">[TREE]</button>
+        <button id="btn-Open-Deep-Chart-Top" class="win-btn win-btn-primary !px-1.5 !py-0 font-bold text-[10px]" onclick="openDeepDiveChartStudio()" title="Open Chart Studio">[CHARTS]</button>
+        <button id="btn-win-max" class="win-btn !px-1.5 !py-0 font-bold text-[10px]" onclick="toggleRightSidebar()" title="Toggle Universe Registry">[REGISTRY]</button>
+
+        <!-- Hidden elements preserved for event listener compatibility -->
+        <button id="btn-win-min" class="hidden"></button>
+        <button id="btn-maximize-canvas" class="hidden" onclick="toggleBothSidebars()"></button>
       </div>
     </div>
 
-    <!-- 3. Classic Menu Bar & Official Benchmark Strip Combined for Clean Density -->
-    <div id="menubar" class="flex items-center border-b border-[var(--win-border-light)] px-1 py-0.5 text-[11px] bg-[var(--win-surface)] flex-wrap gap-1">
-      <div class="menu-item" data-menu="file">
-        <span><u>F</u>ile</span>
-        <div class="menu-dropdown">
-          <div class="menu-option" data-action="import-csv"><span>Import Custom NSE EQUITY_L.csv...</span><span class="text-[10px] opacity-75">Ctrl+O</span></div>
-          <div class="menu-option" data-action="export-dossier-csv"><span>Export Active Stock 10Y Financials (CSV)</span><span class="text-[10px] opacity-75">Ctrl+S</span></div>
-          <div class="menu-option" data-action="export-screener-csv"><span>Export Screener Universe Results (CSV)</span><span class="text-[10px] opacity-75">Ctrl+E</span></div>
-          <div class="border-t border-gray-600 my-0.5"></div>
-          <div class="menu-option" data-action="print-report"><span>Print Institutional Tearsheet</span><span class="text-[10px] opacity-75">Ctrl+P</span></div>
-        </div>
+    <!-- TIER 2: BLOOMBERG FUNCTION KEYS RIBBON (24px dedicated row, discrete non-wrapping macro keys) -->
+    <div class="h-6 px-2 bg-[#0e0e0e] flex items-center gap-1 overflow-x-auto border-b border-[#262626] text-[10px] whitespace-nowrap scrollbar-none">
+      <button class="blp-macro-fkey active-fkey" onclick="switchMdiTab('dossier')" title="[F1] DOSSIER &lt;GO&gt; Overview Tearsheet"><span class="text-[#FFEE00] font-bold">&lt;F1&gt;</span> <span class="text-white">DOSSIER</span></button>
+      <button class="blp-macro-fkey" onclick="switchMdiTab('financials')" title="[F2] FA &lt;GO&gt; Profit &amp; Loss Statement"><span class="text-[#FFEE00] font-bold">&lt;F2&gt;</span> <span class="text-white">P&amp;L</span></button>
+      <button class="blp-macro-fkey" onclick="switchMdiTab('balancesheet')" title="[F3] BS &lt;GO&gt; Balance Sheet Ind-AS"><span class="text-[#FFEE00] font-bold">&lt;F3&gt;</span> <span class="text-white">BS</span></button>
+      <button class="blp-macro-fkey" onclick="switchMdiTab('cashflow')" title="[F4] CF &lt;GO&gt; Cash Flow Statement"><span class="text-[#FFEE00] font-bold">&lt;F4&gt;</span> <span class="text-white">CF</span></button>
+      <button class="blp-macro-fkey" onclick="switchMdiTab('ratios')" title="[F5] RATIOS &lt;GO&gt; 10Y Financial Ratios"><span class="text-[#FFEE00] font-bold">&lt;F5&gt;</span> <span class="text-white">RATIOS</span></button>
+      <button class="blp-macro-fkey" onclick="switchMdiTab('peers')" title="[F6] PEERS &lt;GO&gt; Peer Valuation Matrix"><span class="text-[#FFEE00] font-bold">&lt;F6&gt;</span> <span class="text-white">PEERS</span></button>
+      <button class="blp-macro-fkey" onclick="switchMdiTab('splc')" title="[F7] SPLC &lt;GO&gt; Supply Chain Network"><span class="text-[#FFEE00] font-bold">&lt;F7&gt;</span> <span class="text-[#00FF66] font-bold">SPLC</span></button>
+      <button class="blp-macro-fkey" onclick="switchMdiTab('transcript')" title="[F8] ERN &lt;GO&gt; Concall Intelligence"><span class="text-[#FFEE00] font-bold">&lt;F8&gt;</span> <span class="text-white">CONCALL</span></button>
+      <button class="blp-macro-fkey" onclick="switchMdiTab('segment')" title="[F9] SEG &lt;GO&gt; Ind-AS 108 Segments"><span class="text-[#FFEE00] font-bold">&lt;F9&gt;</span> <span class="text-white">SEGMENTS</span></button>
+      <button class="blp-macro-fkey" onclick="switchMdiTab('redflag')" title="[F10] REDFLAG &lt;GO&gt; Forensics &amp; RPT Scanner"><span class="text-[#FFEE00] font-bold">&lt;F10&gt;</span> <span class="text-white">FORENSICS</span></button>
+      <button class="blp-macro-fkey" onclick="switchChromeWorkspace('BLP')" title="[F11] PRO FICC &lt;GO&gt; Fixed Income &amp; Derivatives"><span class="text-[#FFEE00] font-bold">&lt;F11&gt;</span> <span class="text-[#00E1FB] font-bold">PRO FICC</span></button>
+      <button class="blp-macro-fkey" onclick="openHelpMnemonicModal()" title="[F12] HELP &lt;GO&gt; Reference Guide"><span class="text-[#FF3333] font-bold">&lt;F12&gt;</span> <span class="text-[#FF3333] font-bold">HELP</span></button>
+    </div>
+
+    <!-- TIER 3: BLOOMBERG LIVE TICKER TAPE (20px dedicated full-width telemetry row) -->
+    <div class="h-5 px-2 bg-black flex items-center justify-between gap-3 overflow-x-auto border-b border-[#262626] text-[10px] whitespace-nowrap scrollbar-none" id="index-ticker-bar">
+      <div class="flex items-center gap-3">
+        <span><b class="text-[#00E1FB]">NIFTY 50:</b> <span id="idx-nifty" class="font-bold text-white">--</span></span>
+        <span><b class="text-[#00E1FB]">SENSEX:</b> <span id="idx-sensex" class="font-bold text-white">--</span></span>
+        <span><b class="text-[#00E1FB]">BANK NIFTY:</b> <span id="idx-bank" class="font-bold text-white">--</span></span>
+        <span><b class="text-[#FFEE00]">INDIA VIX:</b> <span id="idx-vix" class="font-bold text-[#FF9900]">--</span></span>
+        <span><b class="text-[#8B949E]">IND 10Y:</b> <span id="idx-gsec" class="text-white">7.36%</span></span>
+        <span><b class="text-[#8B949E]">BRENT:</b> <span id="idx-brent" class="font-bold text-[#00FF66]">--</span></span>
+        <span><b class="text-[#8B949E]">GOLD:</b> <span id="idx-gold" class="font-bold text-white">--</span></span>
+      </div>
+      <div class="flex items-center gap-2 ml-auto">
+        <span class="text-[#00FF66] font-bold text-[9px]">[NSE/BSE OFFICIAL FEED]</span>
+        <span id="menu-universe-stat" class="text-[#FF9900] font-bold">2,605 EQUITIES</span>
       </div>
 
-      <div class="menu-item" data-menu="company">
-        <span><u>C</u>ompany</span>
-        <div class="menu-dropdown">
-          <div class="menu-option" data-action="focus-search"><span>Search Company by Name / Symbol / ISIN...</span><span class="text-[10px] opacity-75">F3</span></div>
-          <div class="menu-option" data-action="pin-watchlist"><span>Toggle Pin to Institutional Watchlist</span><span class="text-[10px] opacity-75">Ctrl+W</span></div>
-          <div class="menu-option" data-action="add-peer-basket"><span>Add/Remove Active Stock in Peer Basket</span><span class="text-[10px] opacity-75">Ctrl+B</span></div>
-          <div class="border-t border-gray-600 my-0.5"></div>
-          <div class="menu-option" data-action="random-stock"><span>Load Random NSE Listed Company</span><span class="text-[10px] opacity-75">Alt+R</span></div>
-        </div>
-      </div>
-
-      <div class="menu-item" data-menu="modules">
-        <span><u>M</u>odules (All 24)</span>
-        <div class="menu-dropdown">
-          <div class="menu-option" data-tab-jump="market"><span>[HOME] NIFTY 50 &amp; SENSEX Market Pulse</span></div>
-          <div class="border-t border-gray-600 my-0.5"></div>
-          <div class="menu-option" data-tab-jump="dossier"><span>[F1] DES &lt;GO&gt; Dossier, Segments &amp; Depth</span></div>
-          <div class="menu-option" data-tab-jump="financials"><span>[F2] FA &lt;GO&gt; 10Y Audited Ind-AS Financials (7 Schedules)</span></div>
-          <div class="menu-option" data-tab-jump="ratios"><span>[F3] CRPR &lt;GO&gt; 36 Ratios, DuPont, Altman Z, Beneish M</span></div>
-          <div class="menu-option" data-tab-jump="shareholding"><span>[F4] OWN &lt;GO&gt; SEBI Reg. 31 Shareholding, SAST &amp; CACS</span></div>
-          <div class="menu-option" data-tab-jump="peers"><span>[F5] EQRV &lt;GO&gt; NIC Sector Peer Comps &amp; Z-Scores</span></div>
-          <div class="menu-option" data-tab-jump="screener"><span>[F6] EQS &lt;GO&gt; 2,605-Stock Multi-Factor Screener</span></div>
-          <div class="menu-option" data-tab-jump="dcf"><span>[F7] DCF &lt;GO&gt; 2-Stage FCFF DCF &amp; CAPM Builder</span></div>
-          <div class="menu-option" data-tab-jump="upstox"><span>[F8] CORP &lt;GO&gt; Subsidiaries, Debt &amp; Calibration</span></div>
-          <div class="menu-option" data-tab-jump="splc"><span>[F9] SPLC &lt;GO&gt; 10x10 Supply Chain Network</span></div>
-          <div class="border-t border-gray-600 my-0.5"></div>
-          <div class="menu-option" data-tab-jump="anr"><span>[F10] ANR &lt;GO&gt; Broker Consensus &amp; 8Q Earnings ERN</span></div>
-          <div class="menu-option" data-tab-jump="omon"><span>[F11] OMON &lt;GO&gt; NSE Options Chain &amp; BSM Greeks</span></div>
-          <div class="menu-option" data-tab-jump="port"><span>[F12] PORT &lt;GO&gt; Portfolio VaR, Stress &amp; Correlation</span></div>
-          <div class="menu-option" data-tab-jump="ectr"><span>[F13] ECTR &lt;GO&gt; NSE/BSE Filings, Concall &amp; Guidance Bridge</span></div>
-          <div class="menu-option" data-tab-jump="backtest"><span>[F14] BACKTEST &lt;GO&gt; 8-Strategy Quantitative Backtester</span></div>
-          <div class="menu-option" data-tab-jump="redflag"><span>[F15] REDFLAG &lt;GO&gt; Forensic Accounting &amp; RPT Scanner</span></div>
-          <div class="menu-option" data-tab-jump="comp"><span>[F16] COMP &lt;GO&gt; 4-Stock Side-by-Side Tearsheet</span></div>
-          <div class="menu-option" data-tab-jump="rdcf"><span>[F17] RDCF &lt;GO&gt; Reverse DCF Expectations Solver</span></div>
-          <div class="menu-option" data-tab-jump="macro"><span>[F18] MACRO &lt;GO&gt; Commodity &amp; Macro Shock Attribution</span></div>
-          <div class="menu-option" data-tab-jump="memo"><span>[F19] MEMO &lt;GO&gt; 2-Page Institutional IC Dossier</span></div>
-          <div class="border-t border-gray-600 my-0.5"></div>
-          <div class="menu-option" data-tab-jump="gmm"><span>[F20] GMM &lt;GO&gt; Multi-Asset Streams &amp; Macro Movers</span></div>
-          <div class="menu-option" data-tab-jump="fi"><span>[F21] FI/YAS &lt;GO&gt; Sovereign/Corp Bond DB &amp; YAS Yield</span></div>
-          <div class="menu-option" data-tab-jump="gprsi"><span>[F22] GP/RSI &lt;GO&gt; Candlesticks, Bollinger &amp; RSI/MACD</span></div>
-          <div class="menu-option" data-tab-jump="ovml"><span>[F23] OVML &lt;GO&gt; OTC &amp; Exotic Options Pricing Engine</span></div>
-          <div class="menu-option" data-tab-jump="ipo"><span>[F24] IPO &lt;GO&gt; SEBI DRHP/RHP Pipeline &amp; New Listings</span></div>
-          <div class="menu-option" data-tab-jump="fxip"><span>[F25] FXIP &lt;GO&gt; FX Forwards, Covered Interest Parity &amp; NDF Curve</span></div>
-          <div class="menu-option" data-tab-jump="swpm"><span>[F26] SWPM &lt;GO&gt; INR OIS / MIBOR Interest Rate Swap &amp; DV01 Pricer</span></div>
-          <div class="menu-option" data-tab-jump="wirp"><span>[F27] WIRP &lt;GO&gt; RBI MPC &amp; US FOMC Implied Rate Probability</span></div>
-          <div class="menu-option" data-tab-jump="ccrv"><span>[F28] CCRV &lt;GO&gt; Sovereign, SDL, PSU &amp; Corporate Credit Spread Curves</span></div>
-        </div>
-      </div>
-
-      <div class="menu-item" data-menu="upstox">
-        <span><u>D</u>ata &amp; Sources</span>
-        <div class="menu-dropdown">
-          <div class="menu-option" data-action="sync-upstox-now"><span>Verify Official NSE/BSE Closing Feed</span></div>
-          <div class="menu-option" data-action="toggle-live-ticks"><span>Toggle After-Hours Replay Simulation</span></div>
-          <div class="menu-option" data-action="open-upstox-modal"><span>Open Live Fundamental Calibration ([F8])</span></div>
-        </div>
-      </div>
-
-      <!-- Live Verified Macro & Benchmark Strip (16-Oct-2026 Official Close) -->
-      <div class="flex items-center gap-3 overflow-x-auto whitespace-nowrap text-[10px] ml-2 pl-2 border-l border-gray-600" id="index-ticker-bar">
-        <span><b class="text-[#FF9900]">NIFTY 50:</b> <span id="idx-nifty" class="font-bold">23,146.15</span> <span class="text-[#00E676]">(+0.65%)</span></span>
-        <span><b class="text-[#FF9900]">SENSEX:</b> <span id="idx-sensex" class="font-bold">74,729.27</span> <span class="text-[#00E676]">(+0.59%)</span></span>
-        <span><b class="text-[#FF9900]">NIFTY BANK:</b> <span id="idx-bank" class="font-bold">55,844.00</span> <span class="text-[#00E676]">(+0.06%)</span></span>
-        <span><b class="text-[#FF9900]">INDIA VIX:</b> <span id="idx-vix" class="font-bold">14.06</span> <span class="text-[#00E676]">(+0.21%)</span></span>
-        <span><b class="text-[#8B949E]">IND 10Y G-SEC:</b> <span id="idx-gsec">7.36%</span></span>
-        <span><b class="text-[#8B949E]">RBI REPO:</b> <span id="idx-repo">5.50%</span></span>
-        <span><b class="text-[#00E676]">[24x7 CMDTY LIVE]</b></span>
-        <span><b class="text-[#8B949E]">USD/INR:</b> <span id="idx-usdinr" class="font-bold">₹95.2330</span></span>
-        <span><b class="text-[#8B949E]">BRENT:</b> <span id="idx-brent" class="font-bold text-[#00E676]">$109.86</span></span>
-        <span><b class="text-[#8B949E]">WTI:</b> <span id="idx-wti" class="font-bold">$101.84</span></span>
-        <span><b class="text-[#8B949E]">GOLD 24K:</b> <span id="idx-gold" class="font-bold text-white">₹1,48,950</span></span>
-        <span><b class="text-[#8B949E]">LME COPPER:</b> <span id="idx-copper" class="font-bold">$14,595</span></span>
-        <span><b class="text-[#8B949E]">LME ALUM:</b> <span id="idx-alum" class="font-bold">$3,014</span></span>
-        <span><b class="text-[#FF9900]">HRC STEEL:</b> <span id="idx-steel" class="font-bold">$578</span></span>
-      </div>
-
-      <div class="ml-auto flex items-center gap-2 pr-1 text-[10px] font-bold">
-        <span class="text-[#00E676]" id="provenance-badge">SOURCE: NSE NEAPS / BSE / MCA SCHEDULE III</span>
-        <span id="menu-universe-stat" class="text-[#FF9900]">2,605 EQUITIES</span>
+      <!-- Preserved hidden legacy containers -->
+      <div id="menubar" class="hidden">
+        <span id="db-conn-badge" class="hidden">TIMESCALEDB: OK</span>
+        <span id="upstox-conn-badge" class="hidden">SESSION: CLOSED</span>
+        <button id="btn-cmdty-stream-toggle" class="hidden"><span id="cmdty-tick-dot"></span><span id="cmdty-tick-label"></span></button>
+        <button id="btn-tb-tick-toggle" class="hidden"><span id="tick-indicator"></span><span id="tick-toggle-label"></span></button>
+        <select id="sel-ui-theme" class="hidden"><option value="bloomberg" selected>Dark Amber</option></select>
+        <div class="menu-item" data-menu="file"></div>
+        <div class="menu-item" data-menu="company"></div>
+        <div class="menu-item" data-menu="modules"></div>
+        <div class="menu-item" data-menu="upstox"></div>
+        <span id="provenance-badge"></span>
       </div>
     </div>
 
-    <!-- 4. Collapsible Utility & Export Ribbon (Hidden by default to keep top uncluttered; toggle via [TOOLS]) -->
-    <div id="toolbar-ribbon" class="hidden flex items-center gap-1.5 px-1.5 py-1 border-b border-[var(--win-border-light)] flex-wrap bg-[var(--win-bg)]">
-      <button id="btn-tb-import" class="win-btn" title="Import Custom NSE EQUITY_L.csv"><span>[CSV] Load CSV</span></button>
+    <!-- TIER 4: COLLAPSIBLE TOOLS & EXPORT RIBBON (Hidden by default) -->
+    <div id="toolbar-ribbon" class="hidden">
+      <button id="btn-tb-import"></button>
       <input type="file" id="csv-file-input" accept=".csv" class="hidden" />
-      <button id="btn-tb-export" class="win-btn" title="Export Current View to CSV"><span>[EXP] Export CSV</span></button>
-      <button id="btn-tb-copy" class="win-btn" title="Copy Financial Table to Clipboard"><span>[CPY] Copy Grid</span></button>
-      <button id="btn-tb-print" class="win-btn" title="Print Institutional Tearsheet"><span>[PRT] Print</span></button>
-      <div class="h-4 border-l border-gray-600 mx-0.5"></div>
-      <button id="btn-tb-watchlist" class="win-btn" title="Pin/Unpin Current Stock to Watchlist"><span id="watchlist-star">*</span> <span>Watchlist (<span id="watchlist-count">8</span>)</span></button>
-      <button id="btn-tb-basket" class="win-btn" title="Add/Remove Current Stock in Peer Comparison Basket"><span>[BSK] Peer Basket (<span id="basket-count">5</span>)</span></button>
-      <button id="btn-tb-upstox-cfg" class="win-btn win-btn-primary" title="Jump to [F9] SPLC Supply Chain Network"><span>[SPLC] 10x10 Supply Chain</span></button>
-      <select id="sel-tick-speed" class="win-select font-bold text-[#00E676]" title="Simulation Tick Speed">
-        <option value="500" selected>Sim Speed: 500ms</option>
-        <option value="1000">Sim Speed: 1.0s</option>
-        <option value="2000">Sim Speed: 2.0s</option>
-      </select>
-      <span id="daily-sync-pill" class="px-1.5 py-0.5 bg-[#090D13] border border-[#00E676] text-[#00E676] font-bold text-[10px]">OFFICIAL CLOSE: 16-OCT-2026 15:30 IST</span>
-      <span class="ml-auto text-[10px]">NSE BREADTH: <b class="text-[#00E676]" id="breadth-adv">1,542 Adv</b> | <b class="text-[#FF3B30]" id="breadth-dec">968 Dec</b> | <b class="text-gray-400" id="breadth-unch">95 Unch</b></span>
-      <span class="hidden" id="idx-500">21,480.25</span>
+      <button id="btn-tb-export"></button>
+      <button id="btn-tb-copy"></button>
+      <button id="btn-tb-print"></button>
+      <button id="btn-tb-watchlist"><span id="watchlist-star">*</span><span id="watchlist-count">8</span></button>
+      <button id="btn-tb-basket"><span id="basket-count">5</span></button>
+      <button id="btn-tb-upstox-cfg"></button>
+      <select id="sel-tick-speed"><option value="500">500</option></select>
+      <span id="daily-sync-pill"></span>
+      <span id="breadth-adv"></span><span id="breadth-dec"></span><span id="breadth-unch"></span>
+      <span id="idx-500"></span>
     </div>
   </div>
 
-  <!-- MAIN WORKSPACE -->
   <div class="flex flex-1 min-h-0 overflow-hidden">
 
     <!-- LEFT COLLAPSIBLE & RELAPSABLE SIDEBAR: CAPITALINE-STYLE SEARCH & HIERARCHICAL FUNCTION / SUB-FUNCTION TREE -->
-    <div id="edge-restore-left" class="hidden flex-shrink-0 w-6 bevel-outset flex flex-col items-center justify-between py-2 cursor-pointer hover:bg-[#1C2738] border-r border-[#FF9900]" onclick="toggleLeftSidebar(true)" title="Expand Left Functions &amp; Sub-Functions Tree Sidebar">
+    <div id="edge-restore-left" class="flex-shrink-0 w-6 bevel-outset flex flex-col items-center justify-between py-2 cursor-pointer hover:bg-[#1C2738] border-r border-[#FF9900]" onclick="toggleLeftSidebar(true)" title="Expand Left Functions &amp; Sub-Functions Tree Sidebar">
       <span class="text-[#FF9900] font-bold text-[10px]">&raquo;</span>
       <span class="text-[9px] font-bold text-[#FF9900] tracking-widest" style="writing-mode: vertical-rl; transform: rotate(180deg);">FUNCTIONS TREE NAV</span>
       <span class="text-[#00E676] font-bold text-[10px]">&raquo;</span>
     </div>
-    <aside id="left-func-sidebar" class="w-60 md:w-64 flex-shrink-0 flex flex-col bevel-outset p-1 select-none border-r-2 border-[#2A3648]">
+    <aside id="left-func-sidebar" class="hidden w-64 flex-shrink-0 flex flex-col bg-[#0c1017] p-1 select-none border-r border-[#262626]">
       <!-- Capitaline Blue Header Bar -->
       <div class="cap-sidebar-header mb-1">
         <div class="flex items-center gap-1.5 truncate">
@@ -244,10 +416,10 @@
         <div class="relative">
           <div class="text-[9px] font-bold text-[#FF9900] mb-0.5 flex justify-between">
             <span>1. ENTER COMPANY NAME / TICKER:</span>
-            <span id="left-active-sym-pill" class="text-[#FF9900]">RELIANCE</span>
+            <span id="left-active-sym-pill" class="text-[#FF9900]"></span>
           </div>
           <div class="relative flex items-center gap-1 w-full">
-            <input type="text" id="inp-left-company-search" autocomplete="off" class="win-input flex-1 min-w-0 font-bold text-[#00E676]" placeholder="Type Ticker or Name (e.g. HCL, TCS)..." />
+            <input type="text" id="inp-left-company-search" autocomplete="off" class="win-input flex-1 min-w-0 font-bold text-[#00E676]" placeholder="Search 2,605 companies (e.g. APOLLO, SUNPHARMA)..." />
             <button id="btn-left-company-go" class="win-btn win-btn-primary !px-2 !py-0.5 text-[9px] flex-shrink-0">GO</button>
           </div>
         </div>
@@ -285,57 +457,44 @@
     <main id="main-workspace" class="flex-1 flex flex-col min-w-0 overflow-hidden p-1 gap-1">
 
       <!-- ACTIVE STOCK MASTER BANNER (Uncluttered 2-Line Institutional Security Strip with Wide Search + Full Name) -->
-      <section id="active-stock-banner" class="bevel-outset p-1.5 flex-shrink-0 hidden">
-        <div class="flex flex-wrap items-center justify-between gap-2 pb-1">
-          <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
-            <div class="relative flex items-center gap-1 bg-black px-1.5 py-0.5 border border-[#FF9900]" title="In-Software Equity Search — Search all 2,605 NSE stocks by Symbol, Full Company Name, or ISIN">
-              <span class="text-[9px] font-bold text-[#FF9900]">SEARCH EQUITY:</span>
-              <input type="text" id="inp-univ-stock" list="dl-all-nse-stocks" autocomplete="off" value="RELIANCE" class="win-input !w-44 font-bold text-white !py-0" placeholder="Ticker or Company Name..." />
-              <button id="btn-univ-stock-go" class="win-btn win-btn-primary !px-2 !py-0 text-[10px]">LOAD</button>
-              <div id="univ-stock-suggest" class="hidden absolute top-full left-0 w-96 bg-[#0E131B] border-2 border-[#FF9900] z-50 max-h-64 overflow-y-auto shadow-2xl"></div>
-            </div>
+      <section id="active-stock-banner" class="flex-shrink-0 bg-[#0e0e0e] border-b border-[#262626] px-2 py-1 text-[11px] hidden">
+        <div class="flex items-center justify-between gap-3 flex-nowrap">
+          <div class="flex items-center gap-2 min-w-0 flex-shrink-0">
             <datalist id="dl-all-nse-stocks"></datalist>
-            <span id="hdr-symbol" class="text-base font-bold text-[#FF9900] tracking-tight">RELIANCE</span>
+            <span id="hdr-blp-des-badge" class="px-1.5 py-0.2 bg-[#FF9900] text-black font-extrabold text-[10px] tracking-wider uppercase flex-shrink-0">DES &lt;GO&gt;</span>
+            <span id="hdr-symbol" class="text-sm font-bold text-[#FF9900] tracking-tight">APOLLOHOSP</span>
             <span class="text-[10px] font-bold text-[#8B949E]">IN Equity</span>
-            <span id="hdr-series-badge" class="px-1.5 py-0.5 bg-[#161B26] border border-[#212836] text-white font-bold text-[10px]">EQ</span>
-            <h1 id="hdr-company-name" class="text-sm font-bold text-white truncate max-w-[340px]">Reliance Industries Limited</h1>
-            <span id="hdr-sector-badge" class="px-1.5 py-0.5 bevel-inset text-[10px] font-bold text-[#FF9900]">NIC 192: Oil, Gas &amp; Petrochem</span>
-            <span id="hdr-group-badge" class="px-1.5 py-0.5 bevel-panel text-[10px]">Reliance / Jio Group</span>
-            <span id="hdr-calib-badge" class="px-1.5 py-0.5 bg-[#0E1420] text-[#8B949E] border border-[#212836] text-[9px] font-bold"><span class="text-[#FF9900]">AUDIT:</span> NSE NEAPS / MCA IND-AS</span>
+            <span id="hdr-series-badge" class="px-1 py-0.2 bg-black border border-[#333333] text-white font-bold text-[9px]">EQ</span>
+            <h1 id="hdr-company-name" class="text-xs font-bold text-white truncate max-w-[280px]">Apollo Hospitals Enterprise Limited</h1>
+            <span id="hdr-sector-badge" class="text-[10px] text-[#8B949E]">(NIC 861: Healthcare &amp; Hospitals)</span>
           </div>
 
-          <div class="flex items-center gap-3 flex-shrink-0">
-            <div class="text-right">
-              <div class="flex items-baseline gap-1.5 justify-end">
-                <span class="text-[10px] opacity-75">NSE Official Close:</span>
-                <span id="hdr-ltp" class="text-base font-bold">₹1,211.20</span>
-                <span id="hdr-chg" class="text-xs font-bold num-neg">-3.80 (-0.31%)</span>
-              </div>
-              <div class="text-[10px] opacity-85">
-                <span>ISIN: <b id="hdr-isin" class="text-[#FF9900]">INE002A01018</b></span>
-                <span class="mx-1">|</span>
-                <span>Key: <b id="hdr-upstox-key" class="text-white">NSE_EQ|INE002A01018</b></span>
-              </div>
-            </div>
+          <div class="flex items-center gap-2 text-[10px] ml-auto flex-shrink-0">
+            <span class="text-[10px] text-[#8B949E]">NSE Close:</span>
+            <span id="hdr-ltp" class="text-xs font-bold text-white">₹7,730.00</span>
+            <span id="hdr-chg" class="text-[10px] font-bold text-[#00FF66]">+0.50 (+0.01%)</span>
+            <span class="text-[#333333]">|</span>
+            <span>MCap: <b id="hdr-mcap" class="text-white">₹1,11,154 Cr</b></span>
+            <span class="text-[#333333]">|</span>
+            <span>P/E: <b id="hdr-pe" class="text-[#00FF66]">53.2x</b></span>
+            <span class="text-[#333333]">|</span>
+            <span>P/BV: <b id="hdr-pbv" class="text-white">9.8x</b></span>
+            <span class="text-[#333333]">|</span>
+            <span>ROE: <b id="hdr-roe-roce" class="text-[#00FF66]">17.4%</b></span>
+            <span class="text-[#333333]">|</span>
+            <span>ISIN: <b id="hdr-isin" class="text-[#FF9900]">INE437A01024</b></span>
           </div>
         </div>
 
-        <!-- Compact 9-Metric Institutional Valuation Bar -->
-        <div id="stock-val-strip" class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-9 gap-1 text-[10px] pt-1 border-t border-[var(--win-border-light)]">
-          <div class="bevel-inset px-1.5 py-0.5"><span class="opacity-70">Listed:</span> <b id="hdr-list-date">29-NOV-1995</b></div>
-          <div class="bevel-inset px-1.5 py-0.5"><span class="opacity-70">FV / Paid:</span> <b id="hdr-fv-puv">₹10 / ₹10</b></div>
-          <div class="bevel-inset px-1.5 py-0.5"><span class="opacity-70">Lot:</span> <b id="hdr-mkt-lot">1 Share</b></div>
-          <div class="bevel-inset px-1.5 py-0.5"><span class="opacity-70">Mkt Cap:</span> <b id="hdr-mcap">₹16,36,958 Cr</b></div>
-          <div class="bevel-inset px-1.5 py-0.5"><span class="opacity-70">Ent. Val:</span> <b id="hdr-ev">₹18,12,420 Cr</b></div>
-          <div class="bevel-inset px-1.5 py-0.5"><span class="opacity-70">P/E (TTM):</span> <b id="hdr-pe">21.9x</b></div>
-          <div class="bevel-inset px-1.5 py-0.5"><span class="opacity-70">P/BV:</span> <b id="hdr-pbv">2.04x</b></div>
-          <div class="bevel-inset px-1.5 py-0.5"><span class="opacity-70">ROE / ROCE:</span> <b id="hdr-roe-roce">14.8% / 16.2%</b></div>
-          <div class="bevel-inset px-1.5 py-0.5"><span class="opacity-70">Scores:</span> <b id="hdr-f-z">F: 8/9 | Z: 3.42</b></div>
+        <!-- Preserved hidden containers for script compatibility -->
+        <div id="stock-val-strip" class="hidden">
+          <b id="hdr-list-date"></b><b id="hdr-fv-puv"></b><b id="hdr-mkt-lot"></b><b id="hdr-ev"></b><b id="hdr-f-z"></b>
+          <span id="hdr-group-badge"></span><span id="hdr-calib-badge"></span><b id="hdr-upstox-key"></b>
         </div>
       </section>
 
       <!-- CAPITALINE-STYLE ACTIVE FUNCTION & SUB-FUNCTION BAR + DEEP-DIVE CHART LAUNCHER -->
-      <div class="flex items-center justify-between px-2 py-0.5 bg-[var(--win-header-bg)] border border-[var(--win-border-light)] text-[11px] flex-shrink-0 flex-nowrap gap-1.5 overflow-hidden">
+      <div id="subfunc-toolbar-strip" class="hidden flex items-center justify-between px-2 py-0.5 bg-[var(--win-header-bg)] border border-[var(--win-border-light)] text-[11px] flex-shrink-0 flex-nowrap gap-1.5 overflow-hidden">
         <div class="flex items-center gap-1.5 flex-nowrap min-w-0">
           <button class="win-btn !px-1.5 !py-0 text-[10px] font-bold flex-shrink-0" onclick="toggleLeftSidebar()" title="Toggle Left Functions Tree">[F-TREE]</button>
           <button id="btn-subfunc-back" class="hidden win-btn win-btn-primary !px-2 !py-0 text-[10px] font-bold flex-shrink-0" onclick="navigateBackDashboard()" title="Return to previous dashboard">◀ Back</button>
@@ -396,20 +555,10 @@
         <div id="tab-market" class="tab-pane space-y-2">
           <!-- Compact Capitaline Top Sub-Navigation & Inline Search (Unnecessary Text Blocks Removed) -->
           <div id="mkt-hero-verbose-banner" class="hidden"></div>
-          <div class="flex flex-wrap items-center justify-between gap-2 px-2 py-1 bevel-panel">
-            <div class="flex items-center gap-3">
-              <button class="font-bold text-[#FF9900] border-b-2 border-[#FF9900] pb-0.5 text-xs" onclick="selectSubFunction('market','PULSE')">Market Performance</button>
-              <button class="font-bold text-[#8B949E] hover:text-white pb-0.5 text-xs" onclick="switchMdiTab('screener')">Stock Screener (2,605)</button>
-              <button class="font-bold text-[#8B949E] hover:text-white pb-0.5 text-xs" onclick="openDeepDiveChartStudio()">Deep-Dive Charting</button>
-              <span class="text-[10px] text-[#00E676] font-bold hidden sm:inline" id="mkt-session-pill">As on 16/10/2026 (Official Close)</span>
-            </div>
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <div class="relative flex items-center bg-black border border-[#FF9900]">
-                <input type="text" id="inp-market-hero-search" autocomplete="off" class="bg-black text-white font-bold px-2 py-0.5 outline-none text-[11px] w-52" placeholder="Enter Company Name or Ticker..." />
-                <button id="btn-market-hero-go" class="blp-go-btn !px-2 !py-0.5 text-[10px]">OPEN &lt;GO&gt;</button>
-                <div id="market-hero-suggest" class="hidden absolute top-full left-0 right-0 bg-[#0E131B] border-2 border-[#00E676] z-50 max-h-64 overflow-y-auto shadow-2xl"></div>
-              </div>
-              <div class="flex items-center gap-0.5">
+          <div class="flex items-center justify-between gap-2 px-2 py-0.5 bevel-panel text-xs" id="mkt-top-control-strip">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-[10px] font-bold text-[#FF9900]">QUICK WATCH:</span>
+              <div class="flex items-center gap-1">
                 <button class="win-btn !px-1.5 !py-0 font-bold text-[#FF9900] mkt-quick-sym" data-qsym="RELIANCE">RELIANCE</button>
                 <button class="win-btn !px-1.5 !py-0 font-bold text-[#FF9900] mkt-quick-sym" data-qsym="TCS">TCS</button>
                 <button class="win-btn !px-1.5 !py-0 font-bold text-[#00E676] mkt-quick-sym" data-qsym="HDFCBANK">HDFCBANK</button>
@@ -417,6 +566,10 @@
                 <button class="win-btn !px-1.5 !py-0 font-bold mkt-quick-sym" data-qsym="LT">LT</button>
                 <button class="win-btn !px-1.5 !py-0 font-bold mkt-quick-sym" data-qsym="SBIN">SBIN</button>
               </div>
+            </div>
+            <div class="flex items-center gap-2 text-[10px]">
+              <span class="text-[#00E676] font-bold" id="mkt-session-pill">NSE/BSE Official Session</span>
+              <button class="win-btn !px-2 !py-0 text-[#FF9900] font-bold" onclick="openDeepDiveChartStudio()">[Deep-Dive Charting]</button>
             </div>
           </div>
 
@@ -456,9 +609,9 @@
                   <span>P: <b id="cap-mkt-prev" class="text-gray-400">74,292.62</b></span>
                 </div>
                 <div class="flex items-center gap-2">
-                  <span id="cap-mkt-level" class="text-base font-black text-[#FF9900]">74,729.27</span>
-                  <span id="cap-mkt-chg" class="text-xs font-bold num-pos">+436.65 (+0.59%)</span>
-                  <span id="cap-mkt-arrow" class="text-base font-bold num-pos leading-none">&uarr;</span>
+                  <span id="cap-mkt-level" class="text-base font-black text-[#FF9900]">73,709.69</span>
+                  <span id="cap-mkt-chg" class="text-xs font-bold num-neg">-143.21 (-0.19%)</span>
+                  <span id="cap-mkt-arrow" class="text-base font-bold num-neg leading-none">&darr;</span>
                 </div>
               </div>
               <!-- Bloomberg Terminal Legacy Canvas Chart (Compact Height: Single View Fit) -->
@@ -475,7 +628,7 @@
                   <button class="win-btn !px-2 !py-0 mkt-mover-btn active font-bold" data-mtype="GAINERS">Gainers</button>
                   <button class="win-btn !px-2 !py-0 mkt-mover-btn font-bold" data-mtype="LOSERS">Losers</button>
                   <button class="win-btn !px-2 !py-0 mkt-mover-btn font-bold" data-mtype="ACTIVE">Most Active</button>
-                  <select id="sel-cap-stat-exch" class="win-select !py-0 font-bold ml-1 text-[10px]" onchange="renderMarketPulseTab()">
+                  <select id="sel-cap-stat-exch" class="win-select !py-0 font-bold ml-1 text-[10px]" onchange="if(typeof renderMarketMovers==='function')renderMarketMovers();else renderMarketPulseTab();">
                     <option value="BSE" selected>BSE</option>
                     <option value="NSE">NSE</option>
                   </select>
@@ -508,7 +661,7 @@
             <div class="cap-card-header flex-wrap gap-2 !py-0.5">
               <div class="flex items-center gap-2">
                 <span class="text-xs font-bold tracking-wide">Daily Market Session Command Center</span>
-                <span class="text-[10px] opacity-85 font-normal">Official Session 16/10/2026</span>
+                <span class="text-[10px] opacity-85 font-normal">Official Session 21/10/2026</span>
               </div>
               <div class="flex items-center gap-1 text-[10px] flex-wrap">
                 <button class="win-btn !px-2 !py-0 active font-bold" id="btn-subview-indices" onclick="switchMarketSubView('indices')">Indices Performance</button>
@@ -760,22 +913,22 @@
                   </table>
                 </div>
               </div>
-
-              <!-- 10-Year Institutional Executive Summary Table -->
-              <div class="bevel-panel p-1">
-                <div class="win-subbar mb-1">
-                  <span>FA &lt;GO&gt; — 10-YEAR EXECUTIVE FINANCIAL SNAPSHOT (FY2017 – FY2026)</span>
-                  <span id="exec-unit-label">Unit: Rs. Crore</span>
-                </div>
-                <div class="bevel-inset overflow-x-auto">
-                  <table class="inst-table" id="tbl-exec-summary">
-                    <thead id="thead-exec-summary"></thead>
-                    <tbody id="tbody-exec-summary"></tbody>
-                  </table>
-                </div>
-              </div>
             </div>
           </div>
+          <!-- Full-Width Panoramic 10-Year Executive Financial Snapshot (Pic 4 Fix: Zero Overlap) -->
+          <div class="bevel-panel p-1.5 mt-2" id="dossier-row-exec-summary">
+            <div class="win-subbar mb-1">
+              <span>FA &lt;GO&gt; — 10-YEAR EXECUTIVE FINANCIAL SNAPSHOT (FY2017 – FY2026)</span>
+              <span id="exec-unit-label" class="text-right">Statutory Unit: Rs. Crore</span>
+            </div>
+            <div id="container-exec-summary" class="bevel-inset relative overflow-x-auto w-full" style="isolation: isolate; contain: paint;">
+              <table class="inst-table w-full" id="tbl-exec-summary">
+                <thead id="thead-exec-summary"></thead>
+                <tbody id="tbody-exec-summary"></tbody>
+              </table>
+            </div>
+          </div>
+
         </div>
 
         <!-- TAB 2: [F2] FA <GO> 10-YEAR GRANULAR FINANCIAL STATEMENTS (6 SCHEDULES) -->
@@ -1723,6 +1876,50 @@
 
                 <!-- Right Stack: Customers -->
                 <div class="lg:col-span-4 space-y-1.5" id="splc-chart-customers-stack"></div>
+              </div>
+            </div>
+
+            <!-- SEPARATE COMPREHENSIVE DISCLOSURES TABLE UNDER SPLC CHART (VARIABLE COUNT, ZERO MOCKS) -->
+            <div id="splc-chart-disclosures-card" class="bg-[#0B0F17] border border-[#2A3648] rounded-md p-4 space-y-3 mt-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#1E293B] pb-2.5">
+                <div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="px-2 py-0.5 bg-[#FF9900] text-black font-bold text-[10px] uppercase tracking-wider rounded-sm">STATUTORY SPLC DISCLOSURES</span>
+                    <h3 class="text-xs font-bold text-white tracking-wide" id="splc-under-chart-table-title">ALL DISCLOSED STATUTORY COUNTERPARTIES (EXACT FILINGS &mdash; ZERO MOCK DATA)</h3>
+                  </div>
+                  <div class="text-[10.5px] text-gray-400 mt-1">
+                    Audited Corporate Supply Chain Network from MCA Schedule III, SEBI Reg. 33/30 &amp; Ind-AS 108 disclosures. Variable count &mdash; displays only verified entities without mock padding.
+                  </div>
+                </div>
+                <div class="flex items-center gap-2 flex-wrap text-[10px]">
+                  <span class="px-2.5 py-1 bg-[#142032] border border-[#2B4060] text-[#00E676] font-bold rounded" id="splc-under-chart-counts-badge">
+                    Disclosed Entities: 0 (0 Sellers &middot; 0 Buyers)
+                  </span>
+                  <span class="px-2.5 py-1 bg-[#1F1912] border border-[#523A1A] text-[#FF9900] font-bold rounded">
+                    Chart Materiality Threshold: &ge;10.0% Share
+                  </span>
+                </div>
+              </div>
+
+              <!-- Full Disclosures Table -->
+              <div class="overflow-x-auto max-h-[420px] scrollbar-thin">
+                <table class="w-full text-left border-collapse text-[11px] splc-master-table">
+                  <thead>
+                    <tr class="bg-[#121926] text-gray-300 border-b-2 border-[#2A3648] sticky top-0 z-10">
+                      <th class="py-2.5 px-3 font-bold text-[#FF9900] w-12 text-center">#</th>
+                      <th class="py-2.5 px-3 font-bold text-[#FF9900]">Counterparty Entity Name &amp; Ticker</th>
+                      <th class="py-2.5 px-3 font-bold text-gray-200">Relationship</th>
+                      <th class="py-2.5 px-3 font-bold text-center">Materiality</th>
+                      <th class="py-2.5 px-3 text-right font-bold text-[#FF9900]">Cost / Spend %</th>
+                      <th class="py-2.5 px-3 text-right font-bold text-[#00E676]">Revenue %</th>
+                      <th class="py-2.5 px-3 font-bold text-gray-200">Commercial Scope / Materials / Services</th>
+                      <th class="py-2.5 px-3 font-bold text-gray-300">Filing Citation &amp; Region</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tbody-splc-chart-under-table">
+                    <!-- Populated dynamically with all verified entities -->
+                  </tbody>
+                </table>
               </div>
             </div>
           </div>
@@ -3363,7 +3560,7 @@
       <span class="text-[9px] font-bold text-[#FF9900] tracking-widest" style="writing-mode: vertical-rl; transform: rotate(180deg);">REGISTRY &amp; FILTERS (2,605)</span>
       <span class="text-[#00E676] font-bold text-[10px]">&laquo;</span>
     </div>
-    <aside id="left-sidebar" class="w-64 xl:w-72 flex-shrink-0 flex flex-col bevel-outset p-1 select-none border-l-2 border-[#2A3648]">
+    <aside id="left-sidebar" style="width: 300px; min-width: 280px; max-width: 320px;" class="flex-shrink-0 flex flex-col bevel-outset p-1 select-none border-l-2 border-[#2A3648] box-border">
       <div class="win-subbar mb-1">
         <div class="flex items-center gap-1">
           <button id="btn-collapse-right-sb" class="win-btn !px-1 !py-0 text-[9px] font-bold text-[#FF9900]" onclick="toggleRightSidebar(false)" title="Collapse Right Sidebar to Maximize Analysis Screen">&raquo;</button>
@@ -3414,13 +3611,13 @@
 
       <!-- Virtualized / Paginated Stock List Container -->
       <div id="sidebar-list-container" class="flex-1 bevel-inset overflow-y-auto overflow-x-hidden">
-        <table class="inst-table" id="sidebar-stock-table">
+        <table class="inst-table w-full table-fixed text-[10px]" id="sidebar-stock-table">
           <thead>
             <tr>
-              <th>Symbol</th>
-              <th>Sr</th>
-              <th class="text-right">CMP</th>
-              <th class="text-right">Chg%</th>
+              <th style="width: 90px;" class="text-left px-1">Symbol</th>
+              <th style="width: 34px;" class="text-center px-0.5">SR</th>
+              <th style="width: 82px;" class="text-right px-1">CMP (₹)</th>
+              <th style="width: 70px;" class="text-right px-1">CHG%</th>
             </tr>
           </thead>
           <tbody id="sidebar-stock-tbody"></tbody>
@@ -3457,7 +3654,7 @@
   <footer id="status-bar" class="flex-shrink-0 bevel-outset px-1.5 py-0.5 flex items-center justify-between text-[10px] gap-2">
     <div class="flex items-center gap-2 truncate">
       <span class="bevel-inset px-1.5 py-0.2 font-bold text-[#00E676]" id="status-msg">READY — Loaded 2,605 NSE Equities from EQUITY_L.csv</span>
-      <span class="bevel-inset px-1.5 py-0.2 hidden sm:inline">Sources: NSE India | BSE India | MCA Schedule III Ind-AS | SEBI | RBI DBIE | CCIL | MCX | ICE/LME (16-Oct-2026)</span>
+      <span class="bevel-inset px-1.5 py-0.2 hidden sm:inline">Sources: NSE India | BSE India | MCA Schedule III Ind-AS | SEBI | RBI DBIE | CCIL | MCX | ICE/LME (Live Exchange Gateway)</span>
       <span class="bevel-inset px-1.5 py-0.2 hidden md:inline" id="status-active-inst">Active: NSE_EQ|INE002A01018</span>
     </div>
     <div class="flex items-center gap-2 flex-shrink-0">
@@ -3476,6 +3673,7 @@
   </div>
 
 <script src="js/data/equity-master.js"></script>
+<script src="js/core/universal-formula-resolver.js"></script>
 <script src="js/core/financial-engine.js"></script>
 <script src="js/modules/f01-f08-renderers.js"></script>
 <script src="js/modules/f09-f12-splc-supply-chain.js"></script>

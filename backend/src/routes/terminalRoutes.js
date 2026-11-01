@@ -1,3 +1,5 @@
+import { computeInstitutionalValuation, evaluateUniversalRegistryBatch } from '../services/institutionalValuationService.js';
+import { getCorporateLinksFromDb } from '../services/splcService.js';
 import { Router } from 'express';
 import { getStockTerminalData } from '../services/cacheAsideService.js';
 import { transientCache } from '../cache/transientCache.js';
@@ -62,6 +64,64 @@ router.get('/db/health', async (req, res) => {
     database: status,
     timestamp: new Date().toISOString(),
   });
+});
+
+
+/**
+ * GET /api/terminal/corporate-links?ticker=SYMBOL
+ * High-Precision Audited SPLC & Raw Material Networks Endpoint
+ * Strictly adheres to Company-Specific Verification Rule:
+ * - Real-world entities only (e.g. ZF Passive Safety US Inc for INDO-MIM)
+ * - Undisclosed revenue percentages preserved as NULL with 'Undisclosed in Statutory Filings'
+ */
+router.get('/corporate-links', async (req, res, next) => {
+  try {
+    const ticker = req.query.ticker || req.query.symbol || 'RELIANCE';
+    const data = await getCorporateLinksFromDb(ticker);
+    res.json({
+      success: true,
+      ...data,
+      timestamp: new Date().toISOString(),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+
+/**
+ * GET /api/terminal/institutional-valuation?ticker=SYMBOL
+ * Deterministic 3-Layer Institutional Valuation Engine:
+ * - Layer 1: Anti-GIGO Accounting Identity & Extraction Firewall
+ * - Layer 2: Financial Computation DAG (Strictly Typed FinancialUnit, WACC, DCF)
+ * - Layer 3: Institutional Edge-Case & Financial Reality Handler (Negative FCF, Multi-Currency, BFSI, Distressed Leverage)
+ * - Persists normalized output & lineage metadata to Neon Postgres (financial_dag_evaluations)
+ */
+
+/**
+ * ALL /api/terminal/institutional-valuation/batch
+ * Batch evaluate stocks across the universal 2,605 registry
+ */
+router.all('/institutional-valuation/batch', async (req, res, next) => {
+  try {
+    const rawSyms = req.body?.symbols || req.query?.symbols;
+    const symbols = Array.isArray(rawSyms) ? rawSyms : (typeof rawSyms === 'string' ? rawSyms.split(',').map(s => s.trim().toUpperCase()) : null);
+    const result = await evaluateUniversalRegistryBatch({ symbols });
+    res.json({ success: true, ...result });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/institutional-valuation', async (req, res, next) => {
+  try {
+    const ticker = req.query.ticker || req.query.symbol || 'RELIANCE';
+    const sector = req.query.sector;
+    const result = await computeInstitutionalValuation(ticker, { sector });
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
 });
 
 export default router;

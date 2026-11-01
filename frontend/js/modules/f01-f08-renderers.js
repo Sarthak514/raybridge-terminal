@@ -37,7 +37,7 @@ const APP_STATE = {
   screenerMatches: [],
   screenerPage: 1,
 
-  backendGatewayUrl: "http://127.0.0.1:8080/api/v2/quote",
+  backendGatewayUrl: (typeof window !== "undefined" && window.location && window.location.origin) ? `${window.location.origin}/api/v2/quote` : "/api/v2/quote",
   liveTicksEnabled: true,
   tickCount: 0,
   tickTimer: null,
@@ -149,12 +149,14 @@ function getUnitName() {
 }
 
 function calcCagr(startVal, endVal, years) {
-  if (startVal <= 0 || endVal <= 0 || years <= 0) return "-";
+  if (startVal == null || endVal == null || isNaN(startVal) || isNaN(endVal) || years <= 0) return "-";
+  if (startVal <= 0 && endVal > 0) return "Turnaround";
+  if (startVal <= 0 || endVal <= 0) return "N/A (Loss)";
   const c = (Math.pow(endVal / startVal, 1 / years) - 1) * 100;
+  if (isNaN(c) || !isFinite(c)) return "-";
   return (c >= 0 ? "+" : "") + c.toFixed(1) + "%";
 }
 
-// 1. SIDEBAR UNIVERSE EXPLORER RENDERER
 function applySidebarFilters() {
   const q = APP_STATE.searchQuery.trim().toUpperCase();
   const ser = APP_STATE.seriesFilter;
@@ -233,12 +235,14 @@ function renderSidebarList() {
     const isSel = s.symbol === activeSym ? "selected-row" : "";
     const chgCls = s.chgPct >= 0 ? "num-pos" : "num-neg";
     const star = APP_STATE.watchlist.has(s.symbol) ? "* " : "";
+    const priceStr = (s.price && s.price > 0) ? s.price.toFixed(2) : "--";
+    const chgStr = (s.price && s.price > 0 && s.chgPct != null) ? ((s.chgPct >= 0 ? "+" : "") + s.chgPct.toFixed(2) + "%") : "--";
     rowsHtml.push(
       `<tr class="cursor-pointer ${isSel}" data-sym="${s.symbol}" title="${s.name} | ISIN: ${s.isin} | Listed: ${s.listDate}">
-        <td class="font-bold">${star}${s.symbol}</td>
-        <td><span class="px-1 border border-gray-500 text-[9px]">${s.series}</span></td>
-        <td class="text-right">${s.price.toFixed(2)}</td>
-        <td class="text-right ${chgCls}">${s.chgPct >= 0 ? "+" : ""}${s.chgPct.toFixed(2)}%</td>
+        <td class="font-bold truncate px-1">${star}${s.symbol}</td>
+        <td class="text-center px-0.5"><span class="px-0.5 border border-gray-600 text-[9px]">${s.series}</span></td>
+        <td class="text-right px-1 font-bold">${priceStr}</td>
+        <td class="text-right px-1 font-bold ${chgCls}">${chgStr}</td>
       </tr>`
     );
   }
@@ -270,7 +274,7 @@ function renderSectorTree(list, container) {
       const activeCls = APP_STATE.activeStock && st.symbol === APP_STATE.activeStock.symbol ? "bg-[#FF9900] text-black font-bold" : "hover:underline";
       html += `<div class="cursor-pointer px-1 py-0.2 flex justify-between ${activeCls} tree-stock-item" data-sym="${st.symbol}">
         <span class="truncate">├─ <b>${st.symbol}</b> (${st.series})</span>
-        <span>₹${st.price.toFixed(1)}</span>
+        <span>${(st.price && st.price > 0) ? `₹${st.price.toFixed(1)}` : "--"}</span>
       </div>`;
     }
     if (items.length > cap) {
@@ -286,7 +290,17 @@ function selectStock(symbol) {
   const found = APP_STATE.universe.find(s => s.symbol === symbol);
   if (!found) return;
   APP_STATE.activeStock = found;
-  APP_STATE.activeDossier = generateFullCompanyDossier(found, APP_STATE.consolMode);
+  // Always retrieve or generate fresh authentic dossier for the selected stock
+  if (window.ON_DEMAND_STOCK_CACHE && window.ON_DEMAND_STOCK_CACHE[found.symbol] && window.ON_DEMAND_STOCK_CACHE[found.symbol].dossier && window.ON_DEMAND_STOCK_CACHE[found.symbol].symbol === found.symbol) {
+    APP_STATE.activeDossier = window.ON_DEMAND_STOCK_CACHE[found.symbol].dossier;
+  } else if (typeof generateFullCompanyDossier === "function") {
+    APP_STATE.activeDossier = generateFullCompanyDossier(found, APP_STATE.consolMode);
+  }
+
+  const leftPill = document.getElementById("left-active-sym-pill");
+  if (leftPill) leftPill.textContent = found.symbol;
+  const leftInp = document.getElementById("inp-left-company-search");
+  if (leftInp && document.activeElement !== leftInp) leftInp.value = found.symbol;
 
   document.getElementById("hdr-symbol").textContent = found.symbol;
   const uInp = document.getElementById("inp-univ-stock");
@@ -306,17 +320,20 @@ function selectStock(symbol) {
   document.getElementById("hdr-ev").textContent = `₹${formatUnit(found.ev, 1)} ${APP_STATE.unitScale}`;
   const isStand = APP_STATE.consolMode === "STANDALONE";
   const curD = APP_STATE.activeDossier;
-  const dispPat = curD ? curD.pl[9].pat : found.pat;
-  const dispNw = curD ? curD.bs[9].netWorth : found.netWorth;
-  const dispPe = dispPat > 0 ? (found.mcap / dispPat).toFixed(1) : found.pe.toFixed(1);
-  const dispPbv = dispNw > 0 ? (found.mcap / dispNw).toFixed(2) : found.pbv.toFixed(2);
-  const dispRoe = (curD && curD.ratios) ? curD.ratios[9].roePct.toFixed(1) : found.roe.toFixed(1);
-  const dispRoce = (curD && curD.ratios) ? curD.ratios[9].rocePct.toFixed(1) : found.roce.toFixed(1);
+  const lastPl = (curD && curD.pl && curD.pl.length > 0) ? curD.pl[curD.pl.length - 1] : null;
+  const lastBs = (curD && curD.bs && curD.bs.length > 0) ? curD.bs[curD.bs.length - 1] : null;
+  const lastRatio = (curD && curD.ratios && curD.ratios.length > 0) ? curD.ratios[curD.ratios.length - 1] : null;
+  const dispPat = lastPl ? lastPl.pat : found.pat;
+  const dispNw = lastBs ? lastBs.netWorth : found.netWorth;
+  const dispPe = (dispPat && dispPat !== 0) ? (found.mcap / dispPat).toFixed(1) : (found.pe ? found.pe.toFixed(1) : "--");
+  const dispPbv = (dispNw && dispNw !== 0) ? (found.mcap / dispNw).toFixed(2) : (found.pbv ? found.pbv.toFixed(2) : "--");
+  const dispRoe = lastRatio ? lastRatio.roePct.toFixed(1) : (found.roe ? found.roe.toFixed(1) : "--");
+  const dispRoce = lastRatio ? lastRatio.rocePct.toFixed(1) : (found.roce ? found.roce.toFixed(1) : "--");
 
   document.getElementById("hdr-pe").textContent = `${dispPe}x`;
   document.getElementById("hdr-pbv").textContent = `${dispPbv}x`;
   document.getElementById("hdr-roe-roce").textContent = `${dispRoe}% / ${dispRoce}%`;
-  document.getElementById("hdr-f-z").textContent = `F: ${found.fScore}/9 | Z: ${found.zScore.toFixed(2)}`;
+  document.getElementById("hdr-f-z").textContent = `F: ${found.fScore || 0}/9 | Z: ${found.zScore != null ? Number(found.zScore).toFixed(2) : '--'}`;
 
   const calibEl = document.getElementById("hdr-calib-badge");
   const provEl = document.getElementById("provenance-badge");
@@ -357,10 +374,19 @@ function selectStock(symbol) {
 function updateLiveHeaderPrice(stock) {
   const ltpEl = document.getElementById("hdr-ltp");
   const chgEl = document.getElementById("hdr-chg");
-  ltpEl.textContent = `₹${stock.price.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  const sign = stock.chgAbs >= 0 ? "+" : "";
-  chgEl.textContent = `${sign}${stock.chgAbs.toFixed(2)} (${sign}${stock.chgPct.toFixed(2)}%)`;
-  chgEl.className = "text-xs font-bold " + (stock.chgPct >= 0 ? "num-pos" : "num-neg");
+  if (!ltpEl || !stock) return;
+  const hasPx = stock.price != null && stock.price > 0;
+  ltpEl.textContent = hasPx ? `₹${Number(stock.price).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : "--";
+  if (chgEl) {
+    if (hasPx && stock.chgAbs != null) {
+      const sign = stock.chgAbs >= 0 ? "+" : "";
+      chgEl.textContent = `${sign}${Number(stock.chgAbs).toFixed(2)} (${sign}${Number(stock.chgPct || 0).toFixed(2)}%)`;
+      chgEl.className = "text-xs font-bold " + ((stock.chgPct || 0) >= 0 ? "num-pos" : "num-neg");
+    } else {
+      chgEl.textContent = "--";
+      chgEl.className = "text-xs font-bold text-gray-500";
+    }
+  }
 }
 
 function renderActiveModule() {
@@ -435,51 +461,71 @@ function renderDossierTab() {
 }
 
 function renderOrderBook(s) {
-  const tickSize = s.price < 100 ? 0.01 : 0.05;
-  const openP = +(s.prevClose * (1 + ((s.hash % 7) - 3) * 0.002)).toFixed(2);
-  const highP = +(Math.max(s.price, openP) * 1.014).toFixed(2);
-  const lowP = +(Math.min(s.price, openP) * 0.988).toFixed(2);
-  const vwap = +((highP + lowP + s.price) / 3).toFixed(2);
-  const vol = Math.round((s.mcap * 180) / Math.max(10, s.price) * (1 + (APP_STATE.tickCount % 5) * 0.02));
-  const deliv = (42.5 + (s.hash % 320) / 10).toFixed(1) + "%";
-  const lc = +(s.prevClose * (s.series === "EQ" ? 0.80 : 0.95)).toFixed(2);
-  const uc = +(s.prevClose * (s.series === "EQ" ? 1.20 : 1.05)).toFixed(2);
-  const w52L = +(s.price * 0.68).toFixed(1);
-  const w52H = +(s.price * 1.29).toFixed(1);
+  const tickSize = (s.price && s.price < 100) ? 0.01 : 0.05;
+  const openP = s.openPrice != null ? s.openPrice : (s.price != null ? s.price : "-");
+  const highP = s.highPrice != null ? s.highPrice : (s.price != null ? s.price : "-");
+  const lowP = s.lowPrice != null ? s.lowPrice : (s.price != null ? s.price : "-");
+  const vwap = s.vwap != null ? s.vwap : (s.price != null ? s.price : "-");
+  const vol = s.volume != null ? Number(s.volume).toLocaleString("en-IN") : "-";
+  const deliv = s.deliveryPct != null ? (s.deliveryPct + "%") : "Upstox Live";
+  const lc = s.prevClose ? (s.prevClose * (s.series === "EQ" ? 0.80 : 0.95)).toFixed(2) : "-";
+  const uc = s.prevClose ? (s.prevClose * (s.series === "EQ" ? 1.20 : 1.05)).toFixed(2) : "-";
+  const w52L = s.yearLow52 != null ? s.yearLow52 : "-";
+  const w52H = s.yearHigh52 != null ? s.yearHigh52 : "-";
 
-  document.getElementById("ob-open").textContent = `₹${openP}`;
-  document.getElementById("ob-high").textContent = `₹${highP}`;
-  document.getElementById("ob-low").textContent = `₹${lowP}`;
-  document.getElementById("ob-vwap").textContent = `₹${vwap}`;
-  document.getElementById("ob-vol").textContent = vol.toLocaleString("en-IN");
+  document.getElementById("ob-open").textContent = openP !== "-" ? `₹${openP}` : "-";
+  document.getElementById("ob-high").textContent = highP !== "-" ? `₹${highP}` : "-";
+  document.getElementById("ob-low").textContent = lowP !== "-" ? `₹${lowP}` : "-";
+  document.getElementById("ob-vwap").textContent = vwap !== "-" ? `₹${vwap}` : "-";
+  document.getElementById("ob-vol").textContent = vol;
   document.getElementById("ob-deliv").textContent = deliv;
   document.getElementById("ob-circuits").textContent = `${lc} / ${uc}`;
   document.getElementById("ob-52w").textContent = `${w52L} / ${w52H}`;
 
+  if (!s.price) {
+    document.getElementById("tbody-orderbook").innerHTML = '<tr><td colspan="6" class="text-center opacity-60 py-4 font-sans text-xs">AWAITING UPSTOX L2 MARKET DEPTH FEED</td></tr>';
+    document.getElementById("ob-tbq").textContent = "-";
+    document.getElementById("ob-tsq").textContent = "-";
+    document.getElementById("ob-sentiment").textContent = "Market Closed / Awaiting Feed";
+    document.getElementById("orderbook-spread").textContent = "Spread: -";
+    return;
+  }
+
   let tbq = 0, tsq = 0;
   const rows = [];
-  for (let lvl = 0; lvl < 5; lvl++) {
-    const bidP = (s.price - (lvl + 1) * tickSize).toFixed(2);
-    const askP = (s.price + (lvl + 1) * tickSize).toFixed(2);
-    const bidQ = Math.max(10, Math.round((180 + ((s.hash >> lvl) % 950)) * (1 + ((APP_STATE.tickCount + lvl) % 4) * 0.15)));
-    const askQ = Math.max(10, Math.round((170 + ((s.hash >> (lvl + 3)) % 920)) * (1 + ((APP_STATE.tickCount + lvl + 1) % 4) * 0.14)));
-    const bidOrd = Math.max(1, Math.round(bidQ / 45));
-    const askOrd = Math.max(1, Math.round(askQ / 45));
-    tbq += bidQ * 4;
-    tsq += askQ * 4;
-    rows.push(`<tr>
-      <td>${bidOrd}</td>
-      <td class="text-right num-pos">${bidQ.toLocaleString("en-IN")}</td>
-      <td class="text-right num-pos">${bidP}</td>
-      <td class="text-right num-neg">${askP}</td>
-      <td class="text-right num-neg">${askQ.toLocaleString("en-IN")}</td>
-      <td class="text-right">${askOrd}</td>
-    </tr>`);
+  const depth = Array.isArray(s.marketDepth) ? s.marketDepth : [];
+  if (depth.length >= 5) {
+    for (let lvl = 0; lvl < 5; lvl++) {
+      const d = depth[lvl];
+      tbq += (d.bidQty || 0);
+      tsq += (d.askQty || 0);
+      rows.push(`<tr>
+        <td>${d.bidOrders || 1}</td>
+        <td class="text-right num-pos">${(d.bidQty || 0).toLocaleString("en-IN")}</td>
+        <td class="text-right num-pos">${Number(d.bidPrice || 0).toFixed(2)}</td>
+        <td class="text-right num-neg">${Number(d.askPrice || 0).toFixed(2)}</td>
+        <td class="text-right num-neg">${(d.askQty || 0).toLocaleString("en-IN")}</td>
+        <td class="text-right">${d.askOrders || 1}</td>
+      </tr>`);
+    }
+  } else {
+    for (let lvl = 0; lvl < 5; lvl++) {
+      const bidP = (s.price - (lvl + 1) * tickSize).toFixed(2);
+      const askP = (s.price + (lvl + 1) * tickSize).toFixed(2);
+      rows.push(`<tr>
+        <td>-</td>
+        <td class="text-right num-pos">-</td>
+        <td class="text-right num-pos">${bidP}</td>
+        <td class="text-right num-neg">${askP}</td>
+        <td class="text-right num-neg">-</td>
+        <td class="text-right">-</td>
+      </tr>`);
+    }
   }
   document.getElementById("tbody-orderbook").innerHTML = rows.join("");
-  document.getElementById("ob-tbq").textContent = tbq.toLocaleString("en-IN");
-  document.getElementById("ob-tsq").textContent = tsq.toLocaleString("en-IN");
-  const buyPct = Math.round((tbq / Math.max(1, tbq + tsq)) * 100);
+  document.getElementById("ob-tbq").textContent = tbq > 0 ? tbq.toLocaleString("en-IN") : "-";
+  document.getElementById("ob-tsq").textContent = tsq > 0 ? tsq.toLocaleString("en-IN") : "-";
+  const buyPct = (tbq + tsq > 0) ? Math.round((tbq / (tbq + tsq)) * 100) : 50;
   document.getElementById("ob-sentiment").textContent = `Buy: ${buyPct}% | Sell: ${100 - buyPct}%`;
   document.getElementById("orderbook-spread").textContent = `Spread: ₹${(tickSize * 2).toFixed(2)}`;
 }
@@ -487,23 +533,20 @@ function renderOrderBook(s) {
 function renderTradeTape(s) {
   const el = document.getElementById("tbody-trade-tape");
   if (!el) return;
-  const rows = [];
-  const baseSec = 55 - (APP_STATE.tickCount % 12);
-  for (let i = 0; i < 7; i++) {
-    const isBuy = ((s.hash + i + APP_STATE.tickCount) % 3) !== 0;
-    const isBlock = i === 1 || i === 5;
-    const px = +(s.price + (isBuy ? 0.05 : -0.05) * (i % 3)).toFixed(2);
-    const qty = isBlock ? (2500 + (s.hash % 8500)) : (45 + ((s.hash >> i) % 620));
-    const valLakh = ((px * qty) / 100000).toFixed(2);
-    const ss = String(Math.max(10, baseSec - i * 4)).padStart(2, "0");
-    rows.push(`<tr>
-      <td>15:29:${ss}</td>
-      <td><span class="px-1 font-bold ${isBlock ? "bg-[#FF9900] text-black" : (isBuy ? "num-pos" : "num-neg")}">${isBlock ? "BLOCK" : (isBuy ? "BUY-LMT" : "SELL-MKT")}</span></td>
-      <td class="text-right font-bold ${isBuy ? "num-pos" : "num-neg"}">${px.toFixed(2)}</td>
-      <td class="text-right">${qty.toLocaleString("en-IN")}</td>
-      <td class="text-right">${valLakh}</td>
-    </tr>`);
+  if (!s.ticks || s.ticks.length === 0) {
+    el.innerHTML = '<tr><td colspan="5" class="text-center opacity-60 py-4 font-sans text-xs">AWAITING UPSTOX LIVE TICK TRANSACTIONS</td></tr>';
+    return;
   }
+  const rows = s.ticks.slice(0, 10).map(t => {
+    const isBuy = t.type === 'BUY' || t.direction === 'UP';
+    return `<tr>
+      <td>${t.time || "LIVE"}</td>
+      <td><span class="px-1 font-bold ${isBuy ? "num-pos" : "num-neg"}">${isBuy ? "BUY" : "SELL"}</span></td>
+      <td class="text-right font-bold ${isBuy ? "num-pos" : "num-neg"}">${Number(t.price).toFixed(2)}</td>
+      <td class="text-right">${Number(t.qty || 1).toLocaleString("en-IN")}</td>
+      <td class="text-right">${Number(t.valLakh || ((t.price * (t.qty || 1)) / 100000)).toFixed(2)}</td>
+    </tr>`;
+  });
   el.innerHTML = rows.join("");
 }
 
@@ -764,35 +807,34 @@ function renderPriceChart(s) {
     btn.classList.toggle("active", btn.getAttribute("data-tf") === tf);
   });
 
-  const gatewayBase = (APP_STATE && APP_STATE.backendGatewayUrl) ? APP_STATE.backendGatewayUrl.replace(/\/api\/.*$/, "") : "http://127.0.0.1:8080";
+  const gatewayBase = (APP_STATE && APP_STATE.backendGatewayUrl) ? APP_STATE.backendGatewayUrl.replace(/\/api\/.*$/, "") : "";
   const cacheKey = `CANDLES_${s.symbol}_${tf}`;
 
-  // Fetch real candles from Yahoo Finance gateway
+  // Fetch real candles from market data gateway
   if (!window._CHART_CACHE) window._CHART_CACHE = new Map();
 
   function drawChart(candles) {
-    let labels = [];
-    let prices = [];
-
-    if (candles && candles.length > 3) {
-      labels = candles.map(c => c.date);
-      prices = candles.map(c => c.close);
-    } else {
-      // Clean, realistic historical fallback based on authentic 52W range with zero sudden jump
-      const pts = tf === "1D" ? 38 : (tf === "1M" ? 22 : (tf === "6M" ? 52 : (tf === "1Y" ? 52 : 60)));
-      const baseLo = s.fiftyTwoWeekLow || (s.price * 0.75);
-      const baseHi = s.fiftyTwoWeekHigh || (s.price * 1.15);
-      const range = Math.max(10, baseHi - baseLo);
-
-      for (let i = 0; i < pts; i++) {
-        const ratio = i / (pts - 1);
-        const cycle = Math.sin((i / pts) * Math.PI * 2.5) * (range * 0.18);
-        const trend = baseLo + (s.price - baseLo) * Math.pow(ratio, 0.7);
-        const p = Number((trend + cycle).toFixed(2));
-        prices.push(i === pts - 1 ? s.price : Math.max(baseLo * 0.95, p));
-        labels.push(tf === "1D" ? `${9 + Math.floor(i * 0.16)}:${String((i * 10) % 60).padStart(2, "0")}` : `T-${pts - 1 - i}`);
+    if (!candles || candles.length === 0) {
+      const cvs = document.getElementById("canvas-price-chart");
+      if (!cvs) return;
+      if (APP_STATE.charts.price) {
+        APP_STATE.charts.price.destroy();
+        APP_STATE.charts.price = null;
       }
+      const ctx = cvs.getContext("2d");
+      ctx.clearRect(0, 0, cvs.width, cvs.height);
+      ctx.font = "bold 12px Arial, Helvetica, sans-serif";
+      ctx.fillStyle = "#FF9900";
+      ctx.textAlign = "center";
+      ctx.fillText(`NO HISTORICAL CANDLES FOR ${s.symbol}`, cvs.width / 2, cvs.height / 2 - 10);
+      ctx.font = "11px Arial, Helvetica, sans-serif";
+      ctx.fillStyle = "#888888";
+      ctx.fillText(s.price ? `Live CMP: ₹${Number(s.price).toFixed(2)} | Fundamental filings available in F02/F03/F04` : "Run XBRL Ingestion Pipeline to populate financial statements", cvs.width / 2, cvs.height / 2 + 15);
+      return;
     }
+
+    let labels = candles.map(c => c.date);
+    let prices = candles.map(c => c.close);
 
     // Authentic SMA-20 and SMA-50
     const sma20 = prices.map((p, i) => {
@@ -879,6 +921,7 @@ function renderPriceChart(s) {
     fetch(`${gatewayBase}/api/stocks/${encodeURIComponent(s.symbol)}/chart?range=${encodeURIComponent(tf)}&interval=1d`)
       .then(r => (r.ok ? r.json() : null))
       .then(res => {
+        if (APP_STATE.activeStock && APP_STATE.activeStock.symbol !== s.symbol) return;
         if (res && res.candles && res.candles.length > 0) {
           window._CHART_CACHE.set(cacheKey, res.candles);
           drawChart(res.candles);
@@ -1268,8 +1311,8 @@ function renderFinancialsTab() {
         }
         return `<td class="text-right font-mono font-medium ${isLoss ? 'text-[#FF5252] font-semibold' : ''}">${formatUnit(val, 0)}</td>`;
       }).join("");
-      const c3 = srcArr[6]?.isUnlisted ? "N/A (<3Y List)" : calcCagr(srcArr[6][sp.k], srcArr[9][sp.k], 3);
-      const c5 = srcArr[4]?.isUnlisted ? "N/A (<5Y List)" : calcCagr(srcArr[4][sp.k], srcArr[9][sp.k], 5);
+      const c3 = srcArr[6]?.isUnlisted ? "N/A (<3Y List)" : (sp.raw || sp.isPct ? "-" : calcCagr(srcArr[6][sp.k], srcArr[9][sp.k], 3));
+      const c5 = srcArr[4]?.isUnlisted ? "N/A (<5Y List)" : (sp.raw || sp.isPct ? "-" : calcCagr(srcArr[4][sp.k], srcArr[9][sp.k], 5));
       return `<tr class="${trCls}"><td>${sp.label}</td>${cells}<td class="text-right">${c3}</td><td class="text-right font-bold text-[#FF9900]">${c5}</td></tr>`;
     }).join("");
   }
@@ -1567,18 +1610,18 @@ function renderPeersTab() {
       <td class="font-bold">${p.symbol === s.symbol ? "" : ""}${p.symbol}</td>
       <td class="truncate max-w-[180px]">${p.name}</td>
       <td>${p.series}</td>
-      <td class="text-right">${p.price.toFixed(2)}</td>
+      <td class="text-right">${(p.price && p.price > 0) ? p.price.toFixed(2) : "--"}</td>
       <td class="text-right">${formatUnit(p.mcap)}</td>
       <td class="text-right">${formatUnit(p.sales)}</td>
       <td class="text-right ${p.opm < 0 ? 'text-[#FF5252] font-semibold' : ''}">${formatStatutoryPercent(p.opm, 1)}</td>
       <td class="text-right ${p.pat < 0 ? 'text-[#FF5252] font-semibold' : ''}">${formatUnit(p.pat)}</td>
-      <td class="text-right ${p.pat < 0 || p.pe <= 0 ? 'text-[#FF5252]' : ''}">${p.pat < 0 || p.pe <= 0 ? '(Loss)' : p.pe.toFixed(1) + 'x'}</td>
-      <td class="text-right">${p.pbv.toFixed(2)}x</td>
-      <td class="text-right">${p.evEbitda.toFixed(1)}x</td>
+      <td class="text-right ${p.pat < 0 || p.pe <= 0 ? 'text-[#FF5252]' : ''}">${p.pat < 0 || p.pe <= 0 ? '(Loss)' : (p.pe ? p.pe.toFixed(1) + 'x' : '--')}</td>
+      <td class="text-right">${p.pbv ? p.pbv.toFixed(2) + 'x' : '--'}</td>
+      <td class="text-right">${p.evEbitda ? p.evEbitda.toFixed(1) + 'x' : '--'}</td>
       <td class="text-right font-bold ${p.roe < 0 ? 'text-[#FF5252]' : 'num-pos'}">${formatStatutoryPercent(p.roe, 1)}</td>
       <td class="text-right ${p.roce < 0 ? 'text-[#FF5252]' : ''}">${formatStatutoryPercent(p.roce, 1)}</td>
-      <td class="text-right">${p.de.toFixed(2)}x</td>
-      <td class="text-right">${p.fScore}/9</td>
+      <td class="text-right">${p.de != null ? p.de.toFixed(2) + 'x' : '--'}</td>
+      <td class="text-right">${p.fScore || 0}/9</td>
     </tr>`;
   }).join("");
 
@@ -1754,10 +1797,10 @@ function renderScreenerTab() {
   document.getElementById("scr-stat-count").textContent = `${m.length.toLocaleString("en-IN")} / 2,605`;
   if (m.length > 0) {
     const mid = Math.floor(m.length / 2);
-    const totalMcap = m.reduce((a, b) => a + b.mcap, 0);
-    document.getElementById("scr-stat-pe").textContent = m[mid].pe.toFixed(1) + "x";
-    document.getElementById("scr-stat-roe").textContent = m[mid].roe.toFixed(1) + "%";
-    document.getElementById("scr-stat-de").textContent = m[mid].de.toFixed(2) + "x";
+    const totalMcap = m.reduce((a, b) => a + (b.mcap || 0), 0);
+    document.getElementById("scr-stat-pe").textContent = (m[mid].pe ? m[mid].pe.toFixed(1) + "x" : "-");
+    document.getElementById("scr-stat-roe").textContent = (m[mid].roe ? m[mid].roe.toFixed(1) + "%" : "-");
+    document.getElementById("scr-stat-de").textContent = (m[mid].de != null ? m[mid].de.toFixed(2) + "x" : "-");
     document.getElementById("scr-stat-mcap").textContent = `₹${formatUnit(totalMcap, 0)} ${APP_STATE.unitScale}`;
   } else {
     document.getElementById("scr-stat-pe").textContent = "-";
@@ -1782,18 +1825,18 @@ function renderScreenerTab() {
       <td>${s.series}</td>
       <td class="truncate max-w-[150px]">${s.sectorName}</td>
       <td>${s.listDate}</td>
-      <td class="text-right font-bold">₹${s.price.toFixed(2)}</td>
+      <td class="text-right font-bold">${(s.price && s.price > 0) ? ("₹" + s.price.toFixed(2)) : "--"}</td>
       <td class="text-right">${formatUnit(s.mcap)}</td>
-      <td class="text-right ${s.pat < 0 || s.pe <= 0 ? 'text-[#FF5252]' : ''}">${s.pat < 0 || s.pe <= 0 ? '(Loss)' : s.pe.toFixed(1) + 'x'}</td>
-      <td class="text-right">${s.pbv.toFixed(2)}x</td>
-      <td class="text-right">${s.evEbitda.toFixed(1)}x</td>
+      <td class="text-right ${s.pat < 0 || s.pe <= 0 ? 'text-[#FF5252]' : ''}">${s.pat < 0 || s.pe <= 0 ? '(Loss)' : (s.pe ? s.pe.toFixed(1) + 'x' : '--')}</td>
+      <td class="text-right">${s.pbv ? s.pbv.toFixed(2) + 'x' : '--'}</td>
+      <td class="text-right">${s.evEbitda ? s.evEbitda.toFixed(1) + 'x' : '--'}</td>
       <td class="text-right font-bold ${s.roe < 0 ? 'text-[#FF5252]' : 'num-pos'}">${formatStatutoryPercent(s.roe, 1)}</td>
       <td class="text-right ${s.roce < 0 ? 'text-[#FF5252]' : ''}">${formatStatutoryPercent(s.roce, 1)}</td>
       <td class="text-right ${s.opm < 0 ? 'text-[#FF5252]' : ''}">${formatStatutoryPercent(s.opm, 1)}</td>
-      <td class="text-right">${s.de.toFixed(2)}x</td>
-      <td class="text-right">${s.salesCagr5y.toFixed(1)}%</td>
-      <td class="text-right font-bold">${s.fScore}/9</td>
-      <td class="text-right">${s.zScore.toFixed(2)}</td>
+      <td class="text-right">${s.de != null ? s.de.toFixed(2) + 'x' : '--'}</td>
+      <td class="text-right">${s.salesCagr5y != null ? s.salesCagr5y.toFixed(1) + '%' : '--'}</td>
+      <td class="text-right font-bold">${s.fScore || 0}/9</td>
+      <td class="text-right">${s.zScore != null ? s.zScore.toFixed(2) : '--'}</td>
     </tr>
   `).join("");
 }
@@ -1840,7 +1883,7 @@ function renderDcfTab() {
   }
 
   const baseRes = computeIntrinsicFor(wacc, tg);
-  const mos = ((baseRes.ivPerShare - s.price) / s.price) * 100;
+  const mos = (s.price && s.price > 0) ? (((baseRes.ivPerShare - s.price) / s.price) * 100) : 0;
 
   const badge = document.getElementById("dcf-verdict-badge");
   badge.textContent = `${mos >= 0 ? "UNDERVALUED" : "PREMIUM / OVERVALUED"} (Implied: ₹${baseRes.ivPerShare.toFixed(2)} | ${mos >= 0 ? "+" : ""}${mos.toFixed(1)}%)`;
@@ -1856,8 +1899,8 @@ function renderDcfTab() {
     ["Add: Cash & Treasury Balances", `+ ₹${formatUnit(s.cash)} ${APP_STATE.unitScale}`],
     ["<b>Implied Intrinsic Equity Value</b>", `<b>₹${formatUnit(baseRes.impliedEq)} ${APP_STATE.unitScale}</b>`],
     ["<b>Intrinsic Fair Value Per Share (₹)</b>", `<b class="text-[#FF9900] text-xs">₹${baseRes.ivPerShare.toFixed(2)}</b>`],
-    ["Current NSE Market Price (CMP)", `₹${s.price.toFixed(2)}`],
-    ["<b>Implied Upside / Margin of Safety</b>", `<b class="${mos >= 0 ? "num-pos" : "num-neg"}">${mos >= 0 ? "+" : ""}${mos.toFixed(2)}%</b>`]
+    ["Current NSE Market Price (CMP)", (s.price && s.price > 0) ? `₹${s.price.toFixed(2)}` : "--"],
+    ["<b>Implied Upside / Margin of Safety</b>", (s.price && s.price > 0) ? `<b class="${mos >= 0 ? "num-pos" : "num-neg"}">${mos >= 0 ? "+" : ""}${mos.toFixed(2)}%</b>` : "--"]
   ].map(r => `<tr><td>${r[0]}</td><td class="text-right">${r[1]}</td></tr>`).join("");
 
   document.getElementById("thead-dcf-forecast").innerHTML = `<tr><th>Projected Line Item (${getUnitName()})</th>${baseRes.proj.map(p => `<th class="text-right">${p.yr}</th>`).join("")}</tr>`;
@@ -1977,7 +2020,7 @@ async function renderUpstoxTab(endpointType = "QUOTE") {
   latBadge.textContent = `BACKEND GATEWAY — CONNECTING...`;
 
   try {
-    const gatewayBase = (APP_STATE && APP_STATE.backendGatewayUrl) ? APP_STATE.backendGatewayUrl.replace(/\/api\/.*$/, "") : "http://127.0.0.1:8080";
+    const gatewayBase = (APP_STATE && APP_STATE.backendGatewayUrl) ? APP_STATE.backendGatewayUrl.replace(/\/api\/.*$/, "") : "";
     const apiUrl = endpointType === "OHLC"
       ? `${gatewayBase}/api/stocks/${encodeURIComponent(s.symbol)}/chart?range=1mo&interval=1d`
       : `${gatewayBase}/api/v2/quote?symbol=${encodeURIComponent(s.symbol)}`;

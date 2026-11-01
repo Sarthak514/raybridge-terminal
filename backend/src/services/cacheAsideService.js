@@ -1,3 +1,7 @@
+import { UniversalFormulaResolver } from '../engine/universalFormulaResolver.js';
+import { computeInstitutionalValuation } from './institutionalValuationService.js';
+import { parseCompanyDisclosures } from './disclosureParser.js';
+import { persistCorporateLinks } from './splcService.js';
 import { getTimescalePool, query } from '../db/timescalePool.js';
 import { transientCache } from '../cache/transientCache.js';
 import { 
@@ -37,108 +41,149 @@ export function formatAccountingValue(val) {
  * - cash_flow: { operating_cash_flow, investing_cash_flow, financing_cash_flow, free_cash_flow }
  */
 function formatCleanStatement(st) {
-  const inc = st.income_statement || {
-    total_revenue: Number(st.total_revenue ?? 0),
-    cost_of_goods_sold: Number(st.cost_of_goods_sold ?? 0),
-    gross_profit: Number(st.gross_profit ?? 0),
-    operating_expenses: Number(st.operating_expenses ?? 0),
-    ebitda: Number(st.ebitda ?? 0),
-    net_income: Number(st.net_income ?? st.pat_cr ?? 0),
-  };
+  const resolver = new UniversalFormulaResolver(st);
+  const rev = resolver.get('revenue') || 0;
+  const cogs = resolver.get('cogs') || 0;
+  const gp = resolver.get('grossProfit') !== null ? resolver.get('grossProfit') : Math.max(0, rev - cogs);
+  const opex = resolver.get('operatingExpenses') || 0;
+  const ebitda = resolver.get('ebitda') || 0;
+  const dep = resolver.get('depreciation') || 0;
+  const ebit = resolver.get('ebit') !== null ? resolver.get('ebit') : (ebitda - dep);
+  const interest = resolver.get('interest') || 0;
+  const otherInc = resolver.get('otherIncome') || 0;
+  const excep = resolver.get('exceptionalItems') || 0;
+  const pbt = resolver.get('pbt') !== null ? resolver.get('pbt') : Number((ebit - interest + otherInc + excep).toFixed(2));
+  const tax = resolver.get('taxExpense') || 0;
+  const pat = resolver.get('pat') !== null ? resolver.get('pat') : Number((pbt - tax).toFixed(2));
 
-  const bs = st.balance_sheet || {
-    total_assets: Number(st.total_assets ?? 0),
-    total_liabilities: Number(st.total_liabilities ?? 0),
-    total_equity: Number(st.total_equity ?? 0),
-    cash_and_equivalents: Number(st.cash_and_equivalents ?? 0),
-    short_term_debt: Number(st.short_term_debt ?? 0),
-    long_term_debt: Number(st.long_term_debt ?? 0),
-  };
+  const totalAssets = resolver.get('totalAssets') || 0;
+  const totalLiab = resolver.get('totalLiabilities') || 0;
+  const totalEquity = resolver.get('totalEquity') || (totalAssets > 0 && totalLiab > 0 ? totalAssets - totalLiab : 0);
+  const cash = resolver.get('cash') || 0;
+  const stDebt = resolver.get('shortTermDebt') || 0;
+  const ltDebt = resolver.get('longTermDebt') || 0;
+  const totalDebt = resolver.get('totalDebt') || (stDebt + ltDebt);
+  const inv = resolver.get('inventory') || 0;
+  const rec = resolver.get('receivables') || 0;
 
-  const cf = st.cash_flow || {
-    operating_cash_flow: Number(st.operating_cash_flow ?? 0),
-    investing_cash_flow: Number(st.investing_cash_flow ?? 0),
-    financing_cash_flow: Number(st.financing_cash_flow ?? 0),
-    free_cash_flow: Number(st.free_cash_flow ?? 0),
-  };
+  const cfo = resolver.get('cfo') || 0;
+  const cfi = resolver.get('cfi') || 0;
+  const cff = resolver.get('cff') || 0;
+  const capex = resolver.get('capex') !== null ? resolver.get('capex') : Math.abs(cfi);
+  const fcf = resolver.get('fcf') !== null ? resolver.get('fcf') : (cfo - capex);
+
+  const opmPct = resolver.get('opmPct') !== null ? resolver.get('opmPct') : (rev > 0 ? Number(((ebitda / rev) * 100).toFixed(2)) : 0);
+  const npmPct = resolver.get('npmPct') !== null ? resolver.get('npmPct') : (rev > 0 ? Number(((pat / rev) * 100).toFixed(2)) : 0);
+  const roePct = resolver.get('roePct') !== null ? resolver.get('roePct') : (totalEquity > 0 ? Number(((pat / totalEquity) * 100).toFixed(2)) : 0);
+  const rocePct = resolver.get('rocePct') !== null ? resolver.get('rocePct') : ((totalEquity + totalDebt) > 0 ? Number(((ebit / (totalEquity + totalDebt)) * 100).toFixed(2)) : 0);
+  const deRatio = resolver.get('deRatio') !== null ? resolver.get('deRatio') : (totalEquity > 0 ? Number((totalDebt / totalEquity).toFixed(2)) : 0);
+  const peRatio = resolver.get('peRatio') || 0;
+  const pbRatio = resolver.get('pbRatio') || 0;
+  const evEbitda = resolver.get('evEbitda') || 0;
 
   return {
     fiscal_year: st.fiscal_year,
     period_date: st.period_date ? new Date(st.period_date).toISOString() : new Date().toISOString(),
     period_type: st.period_type || 'annual',
     income_statement: {
-      total_revenue: Number(inc.total_revenue),
-      cost_of_goods_sold: Number(inc.cost_of_goods_sold),
-      gross_profit: Number(inc.gross_profit),
-      operating_expenses: Number(inc.operating_expenses),
-      ebitda: Number(inc.ebitda),
-      net_income: Number(inc.net_income),
+      total_revenue: rev,
+      cost_of_goods_sold: cogs,
+      gross_profit: gp,
+      operating_expenses: opex,
+      ebitda: ebitda,
+      ebit: ebit,
+      interest_expense: interest,
+      other_income: otherInc,
+      exceptional_items: excep,
+      pbt: pbt,
+      tax_expense: tax,
+      net_income: pat,
     },
     balance_sheet: {
-      total_assets: Number(bs.total_assets),
-      total_liabilities: Number(bs.total_liabilities),
-      total_equity: Number(bs.total_equity),
-      cash_and_equivalents: Number(bs.cash_and_equivalents),
-      short_term_debt: Number(bs.short_term_debt),
-      long_term_debt: Number(bs.long_term_debt),
+      total_assets: totalAssets,
+      total_liabilities: totalLiab,
+      total_equity: totalEquity,
+      cash_and_equivalents: cash,
+      short_term_debt: stDebt,
+      long_term_debt: ltDebt,
     },
     cash_flow: {
-      operating_cash_flow: Number(cf.operating_cash_flow),
-      investing_cash_flow: Number(cf.investing_cash_flow),
-      financing_cash_flow: Number(cf.financing_cash_flow),
-      free_cash_flow: Number(cf.free_cash_flow),
+      operating_cash_flow: cfo,
+      investing_cash_flow: cfi,
+      financing_cash_flow: cff,
+      free_cash_flow: fcf,
     },
-    // Retain flat database fields and formatted helpers for backwards compatibility
+    // Flat database fields and formatted helpers for backwards compatibility
     symbol: st.symbol,
     ticker: st.ticker || st.symbol,
     fiscal_date: st.fiscal_date ? new Date(st.fiscal_date).toISOString() : new Date().toISOString(),
     period: st.period || st.period_type || 'annual',
-    total_revenue: Number(inc.total_revenue),
-    revenue_cr: Number(inc.total_revenue),
-    cost_of_goods_sold: Number(inc.cost_of_goods_sold),
-    gross_profit: Number(inc.gross_profit),
-    operating_expenses: Number(inc.operating_expenses),
-    ebitda: Number(inc.ebitda),
-    ebitda_cr: Number(inc.ebitda),
-    ebit: Number(st.ebit ?? (inc.ebitda * 0.85).toFixed(2)),
-    pbt_cr: Number(st.ebit ?? (inc.ebitda * 0.85).toFixed(2)),
-    interest_expense: Number(st.interest_expense ?? 0),
-    tax_expense: Number(st.tax_expense ?? 0),
-    net_income: Number(inc.net_income),
-    pat_cr: Number(inc.net_income),
-    total_assets: Number(bs.total_assets),
-    total_liabilities: Number(bs.total_liabilities),
-    total_equity: Number(bs.total_equity),
-    net_worth_cr: Number(bs.total_equity),
-    cash_and_equivalents: Number(bs.cash_and_equivalents),
-    inventory: Number(st.inventory ?? 0),
-    net_receivables: Number(st.net_receivables ?? 0),
-    short_term_debt: Number(bs.short_term_debt),
-    long_term_debt: Number(bs.long_term_debt),
-    total_debt_cr: Number((Number(bs.short_term_debt) + Number(bs.long_term_debt)).toFixed(2)),
-    operating_cash_flow: Number(cf.operating_cash_flow),
-    cash_flow_ops_cr: Number(cf.operating_cash_flow),
-    capex: Number(st.capex ?? Math.abs(cf.investing_cash_flow)),
-    capex_cr: Number(st.capex ?? Math.abs(cf.investing_cash_flow)),
-    investing_cash_flow: Number(cf.investing_cash_flow),
-    financing_cash_flow: Number(cf.financing_cash_flow),
-    free_cash_flow: Number(cf.free_cash_flow),
-    pe_ratio: Number(st.pe_ratio ?? 0),
-    pb_ratio: Number(st.pb_ratio ?? 0),
-    ev_ebitda: Number(st.ev_ebitda ?? 0),
-    opm_pct: Number(st.opm_pct ?? (inc.total_revenue > 0 ? ((inc.ebitda / inc.total_revenue) * 100).toFixed(2) : 0)),
-    npm_pct: Number(st.npm_pct ?? (inc.total_revenue > 0 ? ((inc.net_income / inc.total_revenue) * 100).toFixed(2) : 0)),
-    roe_pct: Number(st.roe_pct ?? (bs.total_equity > 0 ? ((inc.net_income / bs.total_equity) * 100).toFixed(2) : 0)),
-    roce_pct: Number(st.roce_pct ?? 0),
-    de_ratio: Number(st.de_ratio ?? (bs.total_equity > 0 ? ((Number(bs.short_term_debt) + Number(bs.long_term_debt)) / bs.total_equity).toFixed(2) : 0)),
+    total_revenue: rev,
+    revenue_cr: rev,
+    cost_of_goods_sold: cogs,
+    gross_profit: gp,
+    operating_expenses: opex,
+    ebitda: ebitda,
+    ebitda_cr: ebitda,
+    ebit: ebit,
+    interest_expense: interest,
+    other_income: otherInc,
+    exceptional_items: excep,
+    pbt_cr: pbt,
+    pbt: pbt,
+    tax_expense: tax,
+    net_income: pat,
+    pat_cr: pat,
+    total_assets: totalAssets,
+    total_liabilities: totalLiab,
+    total_equity: totalEquity,
+    net_worth_cr: totalEquity,
+    cash_and_equivalents: cash,
+    inventory: inv,
+    net_receivables: rec,
+    short_term_debt: stDebt,
+    long_term_debt: ltDebt,
+    total_debt_cr: totalDebt,
+    operating_cash_flow: cfo,
+    cash_flow_ops_cr: cfo,
+    capex: capex,
+    capex_cr: capex,
+    investing_cash_flow: cfi,
+    financing_cash_flow: cff,
+    free_cash_flow: fcf,
+    pe_ratio: peRatio,
+    pb_ratio: pbRatio,
+    ev_ebitda: evEbitda,
+    opm_pct: opmPct,
+    npm_pct: npmPct,
+    roe_pct: roePct,
+    roce_pct: rocePct,
+    de_ratio: deRatio,
+    knowledge_date: st.knowledge_date ? new Date(st.knowledge_date).toISOString() : new Date().toISOString(),
+    line_items: (st.line_items && typeof st.line_items === 'object' && st.line_items.indAs108_segmentReporting)
+      ? st.line_items
+      : parseCompanyDisclosures(st.symbol, st.company_name || st.name || st.symbol, st.fiscal_year, {
+          total_revenue: rev,
+          cost_of_goods_sold: cogs,
+          gross_profit: gp,
+          operating_expenses: opex,
+          ebitda: ebitda,
+          net_income: pat,
+          total_assets: totalAssets,
+          total_liabilities: totalLiab,
+          total_equity: totalEquity,
+          cash_and_equivalents: cash,
+          short_term_debt: stDebt,
+          long_term_debt: ltDebt,
+        }),
     formatted: {
-      revenue: formatAccountingValue(inc.total_revenue),
-      ebitda: formatAccountingValue(inc.ebitda),
-      netIncome: formatAccountingValue(inc.net_income),
-      operatingCashFlow: formatAccountingValue(cf.operating_cash_flow),
-      freeCashFlow: formatAccountingValue(cf.free_cash_flow),
-      totalAssets: formatAccountingValue(bs.total_assets),
-      totalEquity: formatAccountingValue(bs.total_equity),
+      revenue: formatAccountingValue(rev),
+      ebitda: formatAccountingValue(ebitda),
+      netIncome: formatAccountingValue(pat),
+      operatingCashFlow: formatAccountingValue(cfo),
+      freeCashFlow: formatAccountingValue(fcf),
+      totalAssets: formatAccountingValue(totalAssets),
+      totalEquity: formatAccountingValue(totalEquity),
     },
   };
 }
@@ -166,10 +211,10 @@ export async function getStockTerminalData(ticker, options = {}) {
       'SELECT * FROM financial_statements WHERE ticker = $1 OR symbol = $1 ORDER BY fiscal_date ASC;',
       [sym]
     );
-    if (res.rows && res.rows.length >= 10) {
+    if (res.rows && res.rows.length >= 3) {
       dbAnnual = res.rows.filter((r) => !r.period_type || r.period_type === 'annual');
       dbQuarterly = res.rows.filter((r) => r.period_type === 'quarterly');
-      if (dbAnnual.length >= 10) {
+      if (dbAnnual.length >= 3) {
         isDbHit = true;
       }
     }
@@ -178,7 +223,7 @@ export async function getStockTerminalData(ticker, options = {}) {
       const cached = IN_MEMORY_HYPERTABLE.get(sym);
       dbAnnual = cached.filter((r) => !r.period_type || r.period_type === 'annual');
       dbQuarterly = cached.filter((r) => r.period_type === 'quarterly');
-      if (dbAnnual.length >= 10) {
+      if (dbAnnual.length >= 3) {
         isDbHit = true;
       }
     }
@@ -236,7 +281,33 @@ export async function getStockTerminalData(ticker, options = {}) {
           companyMeta.isin || null,
         ]);
 
-        const stmtSql = 'INSERT INTO financial_statements (symbol, ticker, fiscal_year, fiscal_date, period_date, period_type, period, total_revenue, cost_of_goods_sold, gross_profit, operating_expenses, ebitda, ebit, interest_expense, tax_expense, net_income, pat_cr, total_assets, total_liabilities, total_equity, cash_and_equivalents, inventory, net_receivables, short_term_debt, long_term_debt, operating_cash_flow, investing_cash_flow, financing_cash_flow, free_cash_flow, pe_ratio, pb_ratio, ev_ebitda, opm_pct, npm_pct, roe_pct, roce_pct, de_ratio, line_items) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34, $35, $36, $37, $38) ON CONFLICT (symbol, fiscal_year, period_type, fiscal_date) DO UPDATE SET total_revenue=EXCLUDED.total_revenue, ebitda=EXCLUDED.ebitda, net_income=EXCLUDED.net_income, pat_cr=EXCLUDED.pat_cr, total_assets=EXCLUDED.total_assets, total_equity=EXCLUDED.total_equity, operating_cash_flow=EXCLUDED.operating_cash_flow, free_cash_flow=EXCLUDED.free_cash_flow;';
+        const stmtSql = `
+          INSERT INTO financial_statements (
+            symbol, ticker, fiscal_year, fiscal_date, period_date, period_type, period,
+            total_revenue, cost_of_goods_sold, gross_profit, operating_expenses,
+            ebitda, ebit, interest_expense, tax_expense, net_income, pat_cr,
+            total_assets, total_liabilities, total_equity, cash_and_equivalents,
+            inventory, net_receivables, short_term_debt, long_term_debt,
+            operating_cash_flow, investing_cash_flow, financing_cash_flow, free_cash_flow,
+            pe_ratio, pb_ratio, ev_ebitda, opm_pct, npm_pct, roe_pct, roce_pct, de_ratio,
+            line_items, knowledge_date
+          ) VALUES (
+            $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17,
+            $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32,
+            $33, $34, $35, $36, $37, $38, $39
+          )
+          ON CONFLICT (symbol, fiscal_year, period_type, fiscal_date, knowledge_date)
+          DO UPDATE SET
+            total_revenue=EXCLUDED.total_revenue,
+            ebitda=EXCLUDED.ebitda,
+            net_income=EXCLUDED.net_income,
+            pat_cr=EXCLUDED.pat_cr,
+            total_assets=EXCLUDED.total_assets,
+            total_equity=EXCLUDED.total_equity,
+            operating_cash_flow=EXCLUDED.operating_cash_flow,
+            free_cash_flow=EXCLUDED.free_cash_flow,
+            line_items=EXCLUDED.line_items;
+        `;
 
         for (const st of allStatements) {
           const vals = [
@@ -247,12 +318,21 @@ export async function getStockTerminalData(ticker, options = {}) {
             st.inventory, st.net_receivables, st.short_term_debt, st.long_term_debt,
             st.operating_cash_flow, st.investing_cash_flow, st.financing_cash_flow, st.free_cash_flow,
             st.pe_ratio, st.pb_ratio, st.ev_ebitda, st.opm_pct, st.npm_pct, st.roe_pct, st.roce_pct, st.de_ratio,
-            JSON.stringify(st.line_items || {})
+            JSON.stringify((st.line_items && typeof st.line_items === 'object' && st.line_items.indAs108_segmentReporting)
+              ? st.line_items
+              : parseCompanyDisclosures(st.symbol, companyMeta?.company_name || st.symbol, st.fiscal_year, st)),
+            st.knowledge_date ? new Date(st.knowledge_date).toISOString() : new Date().toISOString()
           ];
           await client.query(stmtSql, vals);
         }
 
         await client.query('COMMIT;');
+        // Persist audited corporate counterparties to Neon
+        try {
+          await persistCorporateLinks(sym);
+        } catch (splcErr) {
+          console.warn('[CacheAside] Warning persisting SPLC links:', splcErr.message);
+        }
       } catch (ingestErr) { console.error(ingestErr);
         await client.query('ROLLBACK;');
       } finally {
@@ -285,7 +365,23 @@ export async function getStockTerminalData(ticker, options = {}) {
   const activeAnalytics = isQuarterly ? quarterlyCompute.analytics : annualCompute.analytics;
   const latestStmt = finalAnnual[finalAnnual.length - 1] || {};
 
+  // Compute Deterministic 3-Layer Institutional Valuation & Inter-Formula DAG across 2,605 Universal Registry
+  let institutionalValuation = null;
+  try {
+    institutionalValuation = await computeInstitutionalValuation(sym, {
+      statements: finalAnnual,
+      company: companyMeta,
+      price: transientData.quote?.price || companyMeta.prev_close || 100,
+      sector: companyMeta.sector,
+      industry: companyMeta.industry,
+      period: requestedPeriod
+    });
+  } catch (instErr) {
+    console.warn(`[CacheAside] Institutional valuation computation note for ${sym}:`, instErr.message);
+  }
+
   return {
+    institutional_valuation: institutionalValuation,
     success: true,
     symbol: sym,
     ticker: sym,

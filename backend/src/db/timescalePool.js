@@ -20,13 +20,17 @@ const statusState = {
 
 export function getTimescalePool() {
   if (!poolInstance) {
-    const poolConfig = config.databaseUrl
+    const dbUrl = process.env.DATABASE_URL || config.databaseUrl;
+    const isNeonOrSsl = Boolean(dbUrl && (dbUrl.includes('neon.tech') || dbUrl.includes('sslmode=require')));
+    const sslSetting = isNeonOrSsl ? { rejectUnauthorized: false } : config.timescale.ssl;
+
+    const poolConfig = dbUrl
       ? {
-          connectionString: config.databaseUrl,
+          connectionString: dbUrl,
           max: config.timescale.maxConnections || 20,
           idleTimeoutMillis: config.timescale.idleTimeoutMillis || 30000,
-          connectionTimeoutMillis: config.timescale.connectionTimeoutMillis || 3000,
-          ssl: config.timescale.ssl,
+          connectionTimeoutMillis: config.timescale.connectionTimeoutMillis || 5000,
+          ssl: sslSetting,
         }
       : {
           host: config.timescale.host,

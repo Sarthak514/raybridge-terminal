@@ -18,7 +18,7 @@ function renderEctrTab() {
   // Fetch real-time scraped concall transcripts and announcements from backend
   if (!renderEctrTab._fetchingSymbol || renderEctrTab._fetchingSymbol !== s.symbol + "_" + qtr) {
     renderEctrTab._fetchingSymbol = s.symbol + "_" + qtr;
-    const gatewayBase = (window.APP_STATE && window.APP_STATE.backendGatewayUrl) ? window.APP_STATE.backendGatewayUrl.replace(/\/api\/.*$/, "") : "http://127.0.0.1:8080";
+    const gatewayBase = (window.APP_STATE && window.APP_STATE.backendGatewayUrl) ? window.APP_STATE.backendGatewayUrl.replace(/\/api\/.*$/, "") : "";
     fetch(`${gatewayBase}/api/filings/${encodeURIComponent(s.symbol)}/transcripts?quarter=${encodeURIComponent(qtr)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((res) => {

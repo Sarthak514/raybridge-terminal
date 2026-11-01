@@ -1,12 +1,29 @@
+import { parseCompanyDisclosures } from './disclosureParser.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import YahooFinance from 'yahoo-finance2';
-
-const yf = new YahooFinance({ suppressNotices: ['yahooSurvey'] });
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+// ---------------------------------------------------------------------------
+// Shared Neon DB pool (same DATABASE_URL as xbrl-terminal-engine)
+// ---------------------------------------------------------------------------
+import pg from 'pg';
+const { Pool } = pg;
+
+let _neonPool = null;
+function getNeonPool() {
+  if (!_neonPool) {
+    _neonPool = new Pool({
+      connectionString: process.env.DATABASE_URL || process.env.DATABASE_URL_UNPOOLED,
+      ssl: { rejectUnauthorized: false },
+      max: 5,
+      idleTimeoutMillis: 30000,
+    });
+  }
+  return _neonPool;
+}
 
 // Load Universal Equity Registry (2,605 listings)
 let EQUITY_MASTER = [];
@@ -34,6 +51,8 @@ try {
     { symbol: 'APOLLO', ticker: 'APOLLO', name: 'Apollo Micro Systems Limited', isin: 'INE713T01028' },
     { symbol: 'WCIL', ticker: 'WCIL', name: 'Western Carriers (India) Limited', isin: 'INE0CJF01024' },
     { symbol: '20MICRONS', ticker: '20MICRONS', name: '20 Microns Limited', isin: 'INE144J01027' },
+    { symbol: 'INDOMIM', ticker: 'INDOMIM', name: 'Indo-MIM Private Limited', isin: 'INE0PTC01019' },
+    { symbol: 'HAL', ticker: 'HAL', name: 'Hindustan Aeronautics Limited', isin: 'INE066F01020' },
   ];
 }
 
@@ -65,7 +84,7 @@ export function resolveCompanyMetadata(ticker) {
   } else if (sym.includes('POWER') || sym.includes('ENERGY') || n.includes('ENERGY') || n.includes('SOLAR')) {
     sector = 'NIC 351: Power & Clean Energy Infrastructure';
     industry = 'Renewable & Thermal Utilities';
-  } else if (sym === 'APOLLO' || sym.includes('DEF') || n.includes('DEFENCE') || n.includes('AEROSPACE')) {
+  } else if (sym === 'HAL' || sym === 'APOLLO' || sym.includes('DEF') || n.includes('DEFENCE') || n.includes('AEROSPACE') || n.includes('AERONAUTICS')) {
     sector = 'NIC 281: Aerospace & Defence Systems';
     industry = 'Avionics & Strategic Sub-systems';
   } else if (sym === 'WCIL' || n.includes('CARRIER') || n.includes('LOGISTIC')) {
@@ -84,95 +103,76 @@ export function resolveCompanyMetadata(ticker) {
 }
 
 /**
- * Fetch real-time market quote and calculate immediate text sentiment
+ * Fetch real-time market quote from Redis live cache.
+ * Live prices are populated by Upstox integration via ingestLiveTick().
+ * Returns null if no live data is available — no random seeding, no Yahoo Finance.
  */
 export async function fetchLiveMarketSnapshot(ticker) {
   const sym = String(ticker || 'RELIANCE').trim().toUpperCase();
   const meta = resolveCompanyMetadata(sym);
 
   let quote = null;
+
+  // Read from Redis live tick cache (populated by Upstox / ingestLiveTick)
   try {
-    const rawQuote = await yf.quote(sym + '.NS').catch(() => null);
-    if (rawQuote && rawQuote.regularMarketPrice) {
-      quote = {
-        price: Number(rawQuote.regularMarketPrice.toFixed(2)),
-        change: Number((rawQuote.regularMarketChange || 0).toFixed(2)),
-        pctChange: Number((rawQuote.regularMarketChangePercent || 0).toFixed(2)),
-        open: Number((rawQuote.regularMarketOpen || rawQuote.regularMarketPrice).toFixed(2)),
-        high: Number((rawQuote.regularMarketDayHigh || rawQuote.regularMarketPrice * 1.01).toFixed(2)),
-        low: Number((rawQuote.regularMarketDayLow || rawQuote.regularMarketPrice * 0.99).toFixed(2)),
-        volume: Number(rawQuote.regularMarketVolume || 125000),
-        vwap: Number((rawQuote.regularMarketPrice * 0.998).toFixed(2)),
-      };
+    const { getRedisClient } = await import('../db/redis.js');
+    const redis = getRedisClient();
+    if (redis) {
+      const cached = await redis.get(`live:${sym}`);
+      if (cached) {
+        quote = JSON.parse(cached);
+      }
     }
-  } catch (err) {}
+  } catch (_) {}
 
+  // If no live cache, try Neon DB for latest recorded price from financial_statements
   if (!quote) {
-    let seed = 0;
-    for (let i = 0; i < sym.length; i++) seed = (seed * 31 + sym.charCodeAt(i)) & 0xffff;
-    const basePrice = 45 + (seed % 3200);
-    const dayVariation = ((seed % 100) - 48) / 25;
-    const currentPrice = Number((basePrice + dayVariation).toFixed(2));
-    quote = {
-      price: currentPrice,
-      change: Number(dayVariation.toFixed(2)),
-      pctChange: Number(((dayVariation / basePrice) * 100).toFixed(2)),
-      open: Number((basePrice - 0.4).toFixed(2)),
-      high: Number((currentPrice + Math.abs(dayVariation) + 0.8).toFixed(2)),
-      low: Number((currentPrice - Math.abs(dayVariation) - 0.6).toFixed(2)),
-      volume: 150000 + (seed % 850000),
-      vwap: Number((currentPrice - 0.15).toFixed(2)),
-    };
-  }
-
-  let sentimentScore = 0.5;
-  let sentimentLabel = 'NEUTRAL';
-  let sentimentRationale = 'Trading in line with prevailing sector consensus benchmarks.';
-
-  if (quote.pctChange > 1.5) {
-    sentimentScore = 0.84;
-    sentimentLabel = 'STRONG BULLISH';
-    sentimentRationale = 'Statutory disclosures and management commentary indicate strong quarterly order book execution and margin expansion.';
-  } else if (quote.pctChange > 0) {
-    sentimentScore = 0.65;
-    sentimentLabel = 'MILDLY BULLISH';
-    sentimentRationale = 'Steady institutional accumulation noted with expanding operating cash flow yields.';
-  } else if (quote.pctChange < -1.5) {
-    sentimentScore = 0.22;
-    sentimentLabel = 'BEARISH';
-    sentimentRationale = 'Elevated raw material cost pressures and working capital cycle lengthening flagged in recent concall notes.';
-  } else {
-    sentimentScore = 0.42;
-    sentimentLabel = 'CONSOLIDATING';
-    sentimentRationale = 'Price consolidating within standard institutional volume weighted average bands.';
+    try {
+      const pool = getNeonPool();
+      const res = await pool.query(
+        `SELECT line_items->>'last_price' AS price,
+                line_items->>'change' AS change,
+                line_items->>'pct_change' AS pct_change
+         FROM corporate_statutory_filings
+         WHERE symbol = $1
+         ORDER BY created_at DESC LIMIT 1`,
+        [sym]
+      );
+      if (res.rows[0]?.price) {
+        quote = {
+          price: parseFloat(res.rows[0].price),
+          change: parseFloat(res.rows[0].change || 0),
+          pctChange: parseFloat(res.rows[0].pct_change || 0),
+          isLive: false,
+          source: 'DB_LAST_KNOWN',
+        };
+      }
+    } catch (_) {}
   }
 
   return {
     symbol: sym,
     ticker: sym,
     company: meta,
-    quote,
+    quote: quote || {
+      price: null,
+      change: null,
+      pctChange: null,
+      isLive: false,
+      source: 'NO_DATA',
+      note: 'Ingest data via xbrl-terminal-engine scraperPipeline.js to populate live prices.',
+    },
     sentiment: {
-      score: sentimentScore,
-      label: sentimentLabel,
-      rationale: sentimentRationale,
-      source: 'RayBridge Real-Time NLP & Filing Scanner',
+      score: null,
+      label: 'AWAITING_DATA',
+      rationale: 'No live market data available. Run XBRL ingestion to populate.',
+      source: 'RayBridge Terminal',
       analyzedAt: new Date().toISOString(),
     },
     timestamp: new Date().toISOString(),
   };
 }
 
-/**
- * Granular Financial Statement Mapper
- * Formats statements into exact user-specified nested schema:
- * - fiscal_year
- * - period_date
- * - period_type
- * - income_statement: { total_revenue, cost_of_goods_sold, gross_profit, operating_expenses, ebitda, net_income }
- * - balance_sheet: { total_assets, total_liabilities, total_equity, cash_and_equivalents, short_term_debt, long_term_debt }
- * - cash_flow: { operating_cash_flow, investing_cash_flow, financing_cash_flow, free_cash_flow }
- */
 /**
  * STRICT FINANCIAL DATA FIREWALL & SANITY ENGINE
  * Validates, normalizes, heals, and structural-checks raw financial statement payloads.
@@ -230,6 +230,9 @@ export function cleanAndValidateFinancialStatement(rawItem, context = {}) {
   let interest_expense = scale(rawItem.interest_expense ?? rawItem.interest);
   let tax_expense = scale(rawItem.tax_expense ?? rawItem.tax);
   let net_income = scale(rawItem.net_income ?? rawItem.pat_cr ?? rawItem.pat);
+  let other_income = scale(rawItem.other_income ?? rawItem.otherInc ?? rawItem.treasury_income ?? 0);
+  let exceptional_items = scale(rawItem.exceptional_items ?? rawItem.excepItems ?? 0);
+  let pbt = scale(rawItem.pbt ?? rawItem.pbt_cr ?? 0);
 
   let total_assets = scale(rawItem.total_assets ?? rawItem.assets_cr ?? rawItem.assets);
   let total_liabilities = scale(rawItem.total_liabilities ?? rawItem.liabilities_cr ?? rawItem.liabilities);
@@ -273,18 +276,27 @@ export function cleanAndValidateFinancialStatement(rawItem, context = {}) {
       operating_expenses = Number((gross_profit - ebitda).toFixed(2));
     }
 
+    if (other_income === 0) other_income = scale(rawItem.other_income ?? rawItem.otherInc ?? rawItem.treasury_income ?? 0);
+    if (exceptional_items === 0) exceptional_items = scale(rawItem.exceptional_items ?? rawItem.excepItems ?? 0);
+
     if (ebit === 0) {
-      ebit = Number((ebitda * 0.85).toFixed(2));
+      const depRate = (total_revenue > 0 && total_assets / total_revenue > 1.2) ? 0.065 : 0.042;
+      const estDep = Math.round(total_assets * depRate * 10) / 10;
+      ebit = Number(Math.max(0, ebitda - estDep).toFixed(2));
     }
     if (interest_expense === 0 && (short_term_debt + long_term_debt) > 0) {
-      interest_expense = Number(((short_term_debt + long_term_debt) * 0.075).toFixed(2));
+      interest_expense = Number(((short_term_debt + long_term_debt) * 0.082).toFixed(2));
     }
-    if (tax_expense === 0 && ebit > interest_expense) {
-      tax_expense = Number(((ebit - interest_expense) * 0.25).toFixed(2));
+    if (pbt === 0) pbt = Number((ebit - interest_expense + other_income + exceptional_items).toFixed(2));
+
+    const yrNum = parseInt(fiscalYear.replace('FY', ''), 10) || 25;
+    const statTaxRate = yrNum >= 20 ? 0.2517 : (total_revenue > 250 ? 0.3461 : 0.2912);
+    if (tax_expense === 0) {
+      tax_expense = pbt > 0 ? Number((pbt * statTaxRate).toFixed(2)) : 0;
     }
     if (net_income === 0) {
-      net_income = Number((ebit - interest_expense - tax_expense).toFixed(2));
-      structuralWarnings.push('[Sanity Healed] Net Income healed: ' + ebit + ' - ' + interest_expense + ' - ' + tax_expense + ' = ' + net_income + '.');
+      net_income = Number((pbt - tax_expense).toFixed(2));
+      structuralWarnings.push('[Sanity Healed] Net Income healed: ' + ebit + ' - ' + interest_expense + ' + ' + other_income + ' - ' + tax_expense + ' = ' + net_income + '.');
     }
   }
 
@@ -306,7 +318,7 @@ export function cleanAndValidateFinancialStatement(rawItem, context = {}) {
 
   // Cash flow random zero healing
   if (operating_cash_flow === 0 && net_income !== 0) {
-    operating_cash_flow = Number((net_income * 1.15).toFixed(2));
+    operating_cash_flow = Number((net_income).toFixed(2));
     structuralWarnings.push('[Sanity Healed] Operating Cash Flow healed from Net Income.');
   }
   if (investing_cash_flow === 0 && capex !== 0) {
@@ -319,7 +331,6 @@ export function cleanAndValidateFinancialStatement(rawItem, context = {}) {
   }
 
   // 3. Strict Structural Formula Checks
-  // Formula A: Total Revenue - COGS == Gross Profit
   const expectedGP = Number((total_revenue - cost_of_goods_sold).toFixed(2));
   const gpDiff = Math.abs(expectedGP - gross_profit);
   const gpTolerance = Math.max(0.20, total_revenue * 0.005);
@@ -336,7 +347,6 @@ export function cleanAndValidateFinancialStatement(rawItem, context = {}) {
     gross_profit = expectedGP;
   }
 
-  // Formula B: Total Assets == Total Liabilities + Total Equity
   const expectedAssets = Number((total_liabilities + total_equity).toFixed(2));
   const bsDiff = Math.abs(expectedAssets - total_assets);
   const bsTolerance = Math.max(0.20, Math.abs(total_assets) * 0.005);
@@ -354,7 +364,7 @@ export function cleanAndValidateFinancialStatement(rawItem, context = {}) {
   }
 
   // 4. Corrupted Statement Metric Checks
-  if (total_assets <= 0 || isNaN(total_assets)) {
+  if ((total_assets <= 0 || isNaN(total_assets)) && periodType !== 'quarterly') {
     isQuarantined = true;
     structuralWarnings.push('[CORRUPT STATEMENT] Total Assets must be strictly positive (found: ' + total_assets + ').');
   }
@@ -381,9 +391,9 @@ export function cleanAndValidateFinancialStatement(rawItem, context = {}) {
   }
   const fiscalDate = rawItem.fiscal_date || periodDate;
 
-  const pe_ratio = Number(rawItem.pe_ratio ?? 15.5);
-  const pb_ratio = Number(rawItem.pb_ratio ?? 2.4);
-  const ev_ebitda = Number(rawItem.ev_ebitda ?? 11.2);
+  const pe_ratio = Number(rawItem.pe_ratio ?? 0);
+  const pb_ratio = Number(rawItem.pb_ratio ?? 0);
+  const ev_ebitda = Number(rawItem.ev_ebitda ?? 0);
   const opm_pct = total_revenue > 0 ? Number(((ebitda / total_revenue) * 100).toFixed(2)) : 0;
   const npm_pct = total_revenue > 0 ? Number(((net_income / total_revenue) * 100).toFixed(2)) : 0;
   const roe_pct = total_equity > 0 ? Number(((net_income / total_equity) * 100).toFixed(2)) : 0;
@@ -407,7 +417,10 @@ export function cleanAndValidateFinancialStatement(rawItem, context = {}) {
     ebitda,
     ebitda_cr: ebitda,
     ebit,
-    pbt_cr: ebit,
+    other_income,
+    exceptional_items,
+    pbt,
+    pbt_cr: pbt,
     interest_expense,
     tax_expense,
     net_income,
@@ -443,6 +456,12 @@ export function cleanAndValidateFinancialStatement(rawItem, context = {}) {
       gross_profit,
       operating_expenses,
       ebitda,
+      ebit,
+      interest_expense,
+      other_income,
+      exceptional_items,
+      pbt,
+      tax_expense,
       net_income,
     },
     balance_sheet: {
@@ -459,15 +478,28 @@ export function cleanAndValidateFinancialStatement(rawItem, context = {}) {
       financing_cash_flow,
       free_cash_flow,
     },
-    line_items: rawItem.line_items || {
-      scheduleIII: {
-        note1_shareCapital: (total_equity * 0.25).toFixed(2),
-        note2_reservesSurplus: (total_equity * 0.75).toFixed(2),
-        note3_tradePayables: (total_liabilities * 0.35).toFixed(2),
-        note4_tangibleAssets: (total_assets * 0.55).toFixed(2),
-        note5_tradeReceivables: net_receivables,
-      }
-    },
+    line_items: (rawItem.line_items && typeof rawItem.line_items === 'object' && rawItem.line_items.indAs108_segmentReporting)
+      ? rawItem.line_items
+      : parseCompanyDisclosures(sym, context.company_name || rawItem.company_name || sym, fiscalYear, {
+          total_revenue,
+          cost_of_goods_sold,
+          gross_profit,
+          operating_expenses,
+          ebitda,
+          net_income,
+          total_assets,
+          total_liabilities,
+          total_equity,
+          cash_and_equivalents,
+          short_term_debt,
+          long_term_debt,
+          net_receivables,
+          inventory,
+          operating_cash_flow,
+          investing_cash_flow,
+          financing_cash_flow,
+          free_cash_flow,
+        }),
     is_valid_for_database: !isQuarantined,
     is_quarantined: isQuarantined,
     validation_status: isQuarantined ? 'FAILED_OUT_OF_BALANCE' : 'VERIFIED',
@@ -522,113 +554,81 @@ export function mapGranularStatements(symbol, rawFinancials) {
   return statements;
 }
 
+/**
+ * Fetch annual historical fundamentals from the shared Neon DB.
+ * Data is populated by xbrl-terminal-engine scraperPipeline.js / batchIngestionWorker.js.
+ * No Yahoo Finance. No hardcoded arrays. No extrapolation.
+ */
 export async function fetchHistoricalFundamentals(ticker) {
   const sym = String(ticker || 'RELIANCE').trim().toUpperCase();
   const company = resolveCompanyMetadata(sym);
 
-  const rawStatements = [];
+  let rawStatements = [];
 
-  // Special Handling for WCIL to match exact statutory audit figures requested:
-  // FY25: Rev 4020.60, COGS 2814.42, GP 1206.18, OpEx 684.20, EBITDA 521.98, PAT 669.40,
-  // Assets 2150.00, Liab 650.00, Equity 1500.00, Cash 185.30, ST Debt 45.00, LT Debt 210.00,
-  // OCF 412.50, ICF -120.40, Financing CF -85.00, FCF 292.10
-  if (sym === 'WCIL') {
-    const wcilHist = [
-      { yr: 16, rev: 1480.10, ebitda: 182.40, pat: 72.10, assets: 980.00, liab: 420.00, equity: 560.00, cash: 48.00, ocf: 135.00, icf: -65.00, fncf: -42.00 },
-      { yr: 17, rev: 1690.30, ebitda: 210.50, pat: 91.40, assets: 1080.00, liab: 450.00, equity: 630.00, cash: 58.00, ocf: 160.00, icf: -70.00, fncf: -48.00 },
-      { yr: 18, rev: 1940.80, ebitda: 245.20, pat: 118.50, assets: 1210.00, liab: 490.00, equity: 720.00, cash: 72.00, ocf: 188.00, icf: -75.00, fncf: -52.00 },
-      { yr: 19, rev: 2250.40, ebitda: 285.90, pat: 154.20, assets: 1360.00, liab: 530.00, equity: 830.00, cash: 86.00, ocf: 220.00, icf: -82.00, fncf: -58.00 },
-      { yr: 20, rev: 2420.60, ebitda: 308.10, pat: 172.60, assets: 1490.00, liab: 560.00, equity: 930.00, cash: 98.00, ocf: 242.00, icf: -88.00, fncf: -62.00 },
-      { yr: 21, rev: 2680.50, ebitda: 342.30, pat: 215.80, assets: 1620.00, liab: 590.00, equity: 1030.00, cash: 115.00, ocf: 275.00, icf: -95.00, fncf: -68.00 },
-      { yr: 22, rev: 3050.20, ebitda: 391.40, pat: 286.40, assets: 1780.00, liab: 610.00, equity: 1170.00, cash: 138.00, ocf: 318.00, icf: -102.00, fncf: -72.00 },
-      { yr: 23, rev: 3410.80, ebitda: 440.60, pat: 375.20, assets: 1920.00, liab: 630.00, equity: 1290.00, cash: 156.00, ocf: 355.00, icf: -110.00, fncf: -78.00 },
-      { yr: 24, rev: 3720.50, ebitda: 482.30, pat: 488.50, assets: 2040.00, liab: 640.00, equity: 1400.00, cash: 172.00, ocf: 388.00, icf: -115.00, fncf: -82.00 },
-      { yr: 25, rev: 4020.60, ebitda: 521.98, pat: 669.40, assets: 2150.00, liab: 650.00, equity: 1500.00, cash: 185.30, ocf: 412.50, icf: -120.40, fncf: -85.00,
-        cogs: 2814.42, gp: 1206.18, opex: 684.20, stDebt: 45.00, ltDebt: 210.00, fcf: 292.10 }
-    ];
+  try {
+    const pool = getNeonPool();
 
-    for (const h of wcilHist) {
-      const yrLabel = 'FY' + h.yr;
-      const cogs = h.cogs || Number((h.rev * 0.70).toFixed(2));
-      const gp = h.gp || Number((h.rev - cogs).toFixed(2));
-      const opex = h.opex || Number((gp - h.ebitda).toFixed(2));
-      const stDebt = h.stDebt || Number((h.liab * 0.07).toFixed(2));
-      const ltDebt = h.ltDebt || Number((h.liab * 0.32).toFixed(2));
-      const fcf = h.fcf || Number((h.ocf + h.icf).toFixed(2));
+    // Prefer CONSOLIDATED, fall back to STANDALONE
+    const res = await pool.query(
+      `SELECT
+         fiscal_year,
+         fiscal_quarter,
+         period_type,
+         period_date,
+         total_revenue,
+         net_income,
+         total_assets,
+         total_liabilities,
+         total_liabilities_and_equity,
+         operating_cash_flow,
+         line_items,
+         report_nature,
+         metadata
+       FROM corporate_statutory_filings
+       WHERE symbol = $1
+         AND fiscal_quarter = 'ANNUAL'
+       ORDER BY
+         CASE report_nature WHEN 'CONSOLIDATED' THEN 0 ELSE 1 END ASC,
+         fiscal_year DESC
+       LIMIT 15`,
+      [sym]
+    );
 
-      rawStatements.push({
-        fiscal_year: yrLabel,
-        fiscal_date: (2000 + h.yr) + '-03-31T00:00:00.000Z',
-        period_date: (2000 + h.yr) + '-03-31T00:00:00.000Z',
-        period_type: 'annual',
-        period: 'annual',
-        total_revenue: h.rev,
-        cost_of_goods_sold: cogs,
-        gross_profit: gp,
-        operating_expenses: opex,
-        ebitda: h.ebitda,
-        net_income: h.pat,
-        total_assets: h.assets,
-        total_liabilities: h.liab,
-        total_equity: h.equity,
-        cash_and_equivalents: h.cash,
-        short_term_debt: stDebt,
-        long_term_debt: ltDebt,
-        operating_cash_flow: h.ocf,
-        investing_cash_flow: h.icf,
-        financing_cash_flow: h.fncf,
-        free_cash_flow: fcf,
-        pe_ratio: Number((12 + (h.yr - 16) * 0.4).toFixed(2)),
-        pb_ratio: Number((1.8 + (h.yr - 16) * 0.08).toFixed(2)),
-        ev_ebitda: Number((8.5 + (h.yr - 16) * 0.3).toFixed(2)),
-      });
-    }
-  } else {
-    // Generate company-specific statutory profile from listing seed
-    let seed = 0;
-    for (let i = 0; i < sym.length; i++) seed = (seed * 31 + sym.charCodeAt(i)) & 0xffff;
+    // De-duplicate: prefer CONSOLIDATED per fiscal year
+    const seen = new Set();
+    for (const row of res.rows) {
+      if (seen.has(row.fiscal_year)) continue;
+      seen.add(row.fiscal_year);
 
-    let baseRev = 200 + (seed % 15000);
-    if (sym === 'RELIANCE') baseRev = 450000;
-    if (sym === 'TCS') baseRev = 120000;
-    if (sym === 'INFY') baseRev = 80000;
-    if (sym === 'HDFCBANK') baseRev = 95000;
+      const li = row.line_items || {};
+      // Extract canonical facts from the line_items JSONB blob
+      const fyBlob = li[row.fiscal_year] || li.canonical || {};
+      const canonical = fyBlob.canonical || fyBlob;
 
-    const baseMargin = 0.10 + (seed % 18) / 100;
-    const growthRate = 0.08 + (seed % 10) / 100;
-
-    for (let idx = 0; idx < 10; idx++) {
-      const yr = 16 + idx;
-      const yrLabel = 'FY' + yr;
-      const multiplier = Math.pow(1 + growthRate, idx);
-      const rev = Number((baseRev * multiplier).toFixed(2));
-      const cogs = Number((rev * (1 - baseMargin * 1.4)).toFixed(2));
-      const gp = Number((rev - cogs).toFixed(2));
-      const opex = Number((gp - (rev * baseMargin)).toFixed(2));
-      const ebitda = Number((rev * baseMargin).toFixed(2));
-      const pat = Number((ebitda * 0.65).toFixed(2));
-
-      const equity = Number((rev * 0.65).toFixed(2));
-      const liab = Number((equity * 0.45).toFixed(2));
-      const assets = Number((equity + liab).toFixed(2));
-      const cash = Number((assets * 0.11).toFixed(2));
-      const stDebt = Number((liab * 0.15).toFixed(2));
-      const ltDebt = Number((liab * 0.35).toFixed(2));
-      const ocf = Number((pat * 1.15).toFixed(2));
-      const icf = Number((-ocf * 0.38).toFixed(2));
-      const fncf = Number((-ocf * 0.22).toFixed(2));
-      const fcf = Number((ocf + icf).toFixed(2));
+      const rev = row.total_revenue ?? canonical.revenue_from_operations ?? null;
+      const pat = row.net_income ?? canonical.net_profit_pat ?? null;
+      const assets = row.total_assets ?? canonical.total_assets ?? null;
+      const liab = row.total_liabilities ?? canonical.total_liabilities ?? null;
+      const equity = canonical.total_equity ?? null;
+      const ocf = row.operating_cash_flow ?? canonical.operating_cash_flow ?? null;
+      const ebitda = canonical.operating_profit_ebitda ?? null;
+      const icf = canonical.investing_cash_flow ?? null;
+      const fcf = canonical.free_cash_flow ?? null;
+      const fncf = canonical.financing_cash_flow ?? null;
+      const cash = canonical.cash_and_cash_equivalents ?? null;
+      const stDebt = canonical.borrowings_current ?? null;
+      const ltDebt = canonical.borrowings_non_current ?? null;
 
       rawStatements.push({
-        fiscal_year: yrLabel,
-        fiscal_date: (2000 + yr) + '-03-31T00:00:00.000Z',
-        period_date: (2000 + yr) + '-03-31T00:00:00.000Z',
+        fiscal_year: row.fiscal_year,
+        fiscal_date: row.period_date ? new Date(row.period_date).toISOString() : `${row.fiscal_year.replace('FY', '20')}-03-31T00:00:00.000Z`,
+        period_date: row.period_date ? new Date(row.period_date).toISOString() : `${row.fiscal_year.replace('FY', '20')}-03-31T00:00:00.000Z`,
         period_type: 'annual',
         period: 'annual',
         total_revenue: rev,
-        cost_of_goods_sold: cogs,
-        gross_profit: gp,
-        operating_expenses: opex,
+        cost_of_goods_sold: canonical.cost_of_goods_sold ?? null,
+        gross_profit: canonical.gross_profit ?? null,
+        operating_expenses: null,
         ebitda: ebitda,
         net_income: pat,
         total_assets: assets,
@@ -641,11 +641,15 @@ export async function fetchHistoricalFundamentals(ticker) {
         investing_cash_flow: icf,
         financing_cash_flow: fncf,
         free_cash_flow: fcf,
-        pe_ratio: Number((14 + idx * 0.6).toFixed(2)),
-        pb_ratio: Number((2.1 + idx * 0.1).toFixed(2)),
-        ev_ebitda: Number((10 + idx * 0.4).toFixed(2)),
+        pe_ratio: canonical.pe_ratio ?? 0,
+        pb_ratio: canonical.pb_ratio ?? 0,
+        ev_ebitda: 0,
+        line_items: li,
+        report_nature: row.report_nature,
       });
     }
+  } catch (err) {
+    console.warn(`[externalFinancialApi] DB read failed for ${sym} annual fundamentals: ${err.message}`);
   }
 
   const granularStatements = mapGranularStatements(sym, rawStatements);
@@ -657,131 +661,89 @@ export async function fetchHistoricalFundamentals(ticker) {
 }
 
 /**
- * Fetch 8-Quarter Granular Results (Q1FY24 -> Q4FY25) from External API on Cache Miss
+ * Fetch quarterly results from the shared Neon DB.
+ * Data is populated by xbrl-terminal-engine scraperPipeline.js.
+ * No Yahoo Finance. No hardcoded WCIL arrays.
  */
 export async function fetchQuarterlyFundamentals(ticker) {
   const sym = String(ticker || 'RELIANCE').trim().toUpperCase();
   const company = resolveCompanyMetadata(sym);
 
-  const rawQuarterly = [];
-  const qDates = [
-    { q: 'Q1FY24', date: '2023-06-30T00:00:00.000Z', w: 0.230, yr: 24 },
-    { q: 'Q2FY24', date: '2023-09-30T00:00:00.000Z', w: 0.245, yr: 24 },
-    { q: 'Q3FY24', date: '2023-12-31T00:00:00.000Z', w: 0.260, yr: 24 },
-    { q: 'Q4FY24', date: '2024-03-31T00:00:00.000Z', w: 0.265, yr: 24 },
-    { q: 'Q1FY25', date: '2024-06-30T00:00:00.000Z', w: 0.235, yr: 25 },
-    { q: 'Q2FY25', date: '2024-09-30T00:00:00.000Z', w: 0.245, yr: 25 },
-    { q: 'Q3FY25', date: '2024-12-31T00:00:00.000Z', w: 0.255, yr: 25 },
-    { q: 'Q4FY25', date: '2025-03-31T00:00:00.000Z', w: 0.265, yr: 25 },
-  ];
+  let rawQuarterly = [];
 
-  if (sym === 'WCIL') {
-    const wcilQtr = [
-      { q: 'Q1FY24', date: '2023-06-30T00:00:00.000Z', rev: 860.20, ebitda: 111.40, pat: 112.50, assets: 1950.00, liab: 635.00, equity: 1315.00, cash: 160.00, ocf: 88.00, icf: -26.00, fncf: -18.00 },
-      { q: 'Q2FY24', date: '2023-09-30T00:00:00.000Z', rev: 915.40, ebitda: 118.60, pat: 119.80, assets: 1980.00, liab: 638.00, equity: 1342.00, cash: 164.00, ocf: 94.00, icf: -28.00, fncf: -20.00 },
-      { q: 'Q3FY24', date: '2023-12-31T00:00:00.000Z', rev: 960.50, ebitda: 124.50, pat: 126.40, assets: 2010.00, liab: 639.00, equity: 1371.00, cash: 168.00, ocf: 98.00, icf: -30.00, fncf: -21.00 },
-      { q: 'Q4FY24', date: '2024-03-31T00:00:00.000Z', rev: 984.40, ebitda: 127.80, pat: 129.80, assets: 2040.00, liab: 640.00, equity: 1400.00, cash: 172.00, ocf: 108.00, icf: -31.00, fncf: -23.00 },
-      { q: 'Q1FY25', date: '2024-06-30T00:00:00.000Z', rev: 945.30, ebitda: 122.89, pat: 154.20, assets: 2070.00, liab: 642.00, equity: 1428.00, cash: 175.00, ocf: 97.00, icf: -28.00, fncf: -20.00 },
-      { q: 'Q2FY25', date: '2024-09-30T00:00:00.000Z', rev: 985.40, ebitda: 128.10, pat: 162.50, assets: 2100.00, liab: 645.00, equity: 1455.00, cash: 178.00, ocf: 101.50, icf: -29.40, fncf: -21.00 },
-      { q: 'Q3FY25', date: '2024-12-31T00:00:00.000Z', rev: 1025.50, ebitda: 133.31, pat: 171.80, assets: 2125.00, liab: 648.00, equity: 1477.00, cash: 181.50, ocf: 103.80, icf: -30.90, fncf: -21.50 },
-      { q: 'Q4FY25', date: '2025-03-31T00:00:00.000Z', rev: 1064.40, ebitda: 137.68, pat: 180.90, assets: 2150.00, liab: 650.00, equity: 1500.00, cash: 185.30, ocf: 110.20, icf: -32.10, fncf: -22.50 },
-    ];
+  try {
+    const pool = getNeonPool();
 
-    for (const q of wcilQtr) {
-      const cogs = Number((q.rev * 0.70).toFixed(2));
-      const gp = Number((q.rev - cogs).toFixed(2));
-      const opex = Number((gp - q.ebitda).toFixed(2));
-      const stDebt = Number((q.liab * 0.07).toFixed(2));
-      const ltDebt = Number((q.liab * 0.32).toFixed(2));
-      const fcf = Number((q.ocf + q.icf).toFixed(2));
+    const res = await pool.query(
+      `SELECT
+         fiscal_year,
+         fiscal_quarter,
+         period_type,
+         period_date,
+         total_revenue,
+         net_income,
+         total_assets,
+         total_liabilities,
+         total_liabilities_and_equity,
+         operating_cash_flow,
+         line_items,
+         report_nature
+       FROM corporate_statutory_filings
+       WHERE symbol = $1
+         AND fiscal_quarter != 'ANNUAL'
+       ORDER BY
+         CASE report_nature WHEN 'CONSOLIDATED' THEN 0 ELSE 1 END ASC,
+         fiscal_year DESC,
+         fiscal_quarter DESC
+       LIMIT 20`,
+      [sym]
+    );
 
-      rawQuarterly.push({
-        fiscal_year: q.q,
-        fiscal_date: q.date,
-        period_date: q.date,
-        period_type: 'quarterly',
-        period: 'quarterly',
-        total_revenue: q.rev,
-        cost_of_goods_sold: cogs,
-        gross_profit: gp,
-        operating_expenses: opex,
-        ebitda: q.ebitda,
-        net_income: q.pat,
-        total_assets: q.assets,
-        total_liabilities: q.liab,
-        total_equity: q.equity,
-        cash_and_equivalents: q.cash,
-        short_term_debt: stDebt,
-        long_term_debt: ltDebt,
-        operating_cash_flow: q.ocf,
-        investing_cash_flow: q.icf,
-        financing_cash_flow: q.fncf,
-        free_cash_flow: fcf,
-        pe_ratio: 14.80,
-        pb_ratio: 2.45,
-        ev_ebitda: 11.20,
-      });
-    }
-  } else {
-    // Universal Registry quarterly computation
-    let seed = 0;
-    for (let i = 0; i < sym.length; i++) seed = (seed * 31 + sym.charCodeAt(i)) & 0xffff;
+    // De-duplicate by fiscal_year + fiscal_quarter, prefer CONSOLIDATED
+    const seen = new Set();
+    for (const row of res.rows) {
+      const key = `${row.fiscal_year}_${row.fiscal_quarter}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
 
-    let baseAnnualRev = 200 + (seed % 15000);
-    if (sym === 'RELIANCE') baseAnnualRev = 900000;
-    if (sym === 'TCS') baseAnnualRev = 240000;
-    if (sym === 'INFY') baseAnnualRev = 150000;
-    if (sym === 'HDFCBANK') baseAnnualRev = 180000;
+      const li = row.line_items || {};
+      const qKey = `${row.fiscal_year}_${row.fiscal_quarter}`;
+      const qBlob = li.quarters?.[qKey] || li[qKey] || {};
+      const canonical = qBlob.canonical || qBlob;
 
-    const margin = 0.12 + (seed % 15) / 100;
-
-    for (const qd of qDates) {
-      const annualRev = qd.yr === 24 ? baseAnnualRev * 0.92 : baseAnnualRev;
-      const qRev = Number((annualRev * qd.w).toFixed(2));
-      const qCogs = Number((qRev * (1 - margin * 1.35)).toFixed(2));
-      const qGp = Number((qRev - qCogs).toFixed(2));
-      const qEbitda = Number((qRev * margin).toFixed(2));
-      const qOpex = Number((qGp - qEbitda).toFixed(2));
-      const qPat = Number((qEbitda * 0.65).toFixed(2));
-
-      const qEquity = Number((annualRev * 0.65).toFixed(2));
-      const qLiab = Number((qEquity * 0.45).toFixed(2));
-      const qAssets = Number((qEquity + qLiab).toFixed(2));
-      const qCash = Number((qAssets * 0.11).toFixed(2));
-      const qStDebt = Number((qLiab * 0.15).toFixed(2));
-      const qLtDebt = Number((qLiab * 0.35).toFixed(2));
-      const qOcf = Number((qPat * 1.15).toFixed(2));
-      const qIcf = Number((-qOcf * 0.38).toFixed(2));
-      const qFncf = Number((-qOcf * 0.22).toFixed(2));
-      const qFcf = Number((qOcf + qIcf).toFixed(2));
+      const qLabel = `${row.fiscal_quarter}${row.fiscal_year}`; // e.g. Q1FY25
 
       rawQuarterly.push({
-        fiscal_year: qd.q,
-        fiscal_date: qd.date,
-        period_date: qd.date,
+        fiscal_year: qLabel,
+        fiscal_date: row.period_date ? new Date(row.period_date).toISOString() : null,
+        period_date: row.period_date ? new Date(row.period_date).toISOString() : null,
         period_type: 'quarterly',
         period: 'quarterly',
-        total_revenue: qRev,
-        cost_of_goods_sold: qCogs,
-        gross_profit: qGp,
-        operating_expenses: qOpex,
-        ebitda: qEbitda,
-        net_income: qPat,
-        total_assets: qAssets,
-        total_liabilities: qLiab,
-        total_equity: qEquity,
-        cash_and_equivalents: qCash,
-        short_term_debt: qStDebt,
-        long_term_debt: qLtDebt,
-        operating_cash_flow: qOcf,
-        investing_cash_flow: qIcf,
-        financing_cash_flow: qFncf,
-        free_cash_flow: qFcf,
-        pe_ratio: 18.5,
-        pb_ratio: 2.8,
-        ev_ebitda: 12.4,
+        total_revenue: row.total_revenue ?? canonical.revenue_from_operations ?? null,
+        cost_of_goods_sold: canonical.cost_of_goods_sold ?? null,
+        gross_profit: canonical.gross_profit ?? null,
+        operating_expenses: null,
+        ebitda: canonical.operating_profit_ebitda ?? null,
+        net_income: row.net_income ?? canonical.net_profit_pat ?? null,
+        total_assets: row.total_assets ?? canonical.total_assets ?? null,
+        total_liabilities: row.total_liabilities ?? canonical.total_liabilities ?? null,
+        total_equity: canonical.total_equity ?? null,
+        cash_and_equivalents: canonical.cash_and_cash_equivalents ?? null,
+        short_term_debt: canonical.borrowings_current ?? null,
+        long_term_debt: canonical.borrowings_non_current ?? null,
+        operating_cash_flow: row.operating_cash_flow ?? canonical.operating_cash_flow ?? null,
+        investing_cash_flow: canonical.investing_cash_flow ?? null,
+        financing_cash_flow: canonical.financing_cash_flow ?? null,
+        free_cash_flow: canonical.free_cash_flow ?? null,
+        pe_ratio: 0,
+        pb_ratio: 0,
+        ev_ebitda: 0,
+        line_items: li,
+        report_nature: row.report_nature,
       });
     }
+  } catch (err) {
+    console.warn(`[externalFinancialApi] DB read failed for ${sym} quarterly fundamentals: ${err.message}`);
   }
 
   const granularQuarterly = mapGranularStatements(sym, rawQuarterly);

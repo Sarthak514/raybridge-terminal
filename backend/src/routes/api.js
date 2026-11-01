@@ -3,8 +3,10 @@ import marketRoutes from './marketRoutes.js';
 import stockRoutes from './stockRoutes.js';
 import filingRoutes from './filingRoutes.js';
 import upstoxRoutes from './upstoxRoutes.js';
+import angelRoutes from './angelRoutes.js';
 import databaseRoutes from './databaseRoutes.js';
 import terminalRoutes from './terminalRoutes.js';
+import xbrlRoutes from './xbrlRoutes.js';
 import { handleGatewayQuote } from '../controllers/stockController.js';
 import { checkTimescaleHealth } from '../db/timescale.js';
 import { checkRedisHealth } from '../db/redis.js';
@@ -20,9 +22,9 @@ router.get('/health', async (req, res) => {
     status: 'ok',
     service: 'RayBridge Institutional Terminal Live API Gateway',
     version: '19.0.0',
-    providers: ['NSE/BSE (Yahoo Finance Live)', 'Upstox API v2'],
+    providers: ['XBRL Terminal Engine (Statutory Filings)', 'Upstox API v2 (Live CMP)'],
     databaseArchitecture: {
-      historicalEngine: 'TimescaleDB (Hypertables, Relational SQL - Driver: pg)',
+      historicalEngine: 'TimescaleDB / NeonDB (Statutory Filings Hypertable - Driver: pg)',
       speedLayer: 'Transient In-Memory Cache (TTL: 60s) & Upstash Redis',
       timescaleStatus: timescale.status,
       redisStatus: redis.status,
@@ -43,6 +45,8 @@ router.use('/market', marketRoutes);
 router.use('/stocks', stockRoutes);
 router.use('/filings', filingRoutes);
 router.use('/upstox', upstoxRoutes);
+router.use('/angel', angelRoutes);
 router.use('/db', databaseRoutes);
+router.use('/xbrl', xbrlRoutes);
 
 export default router;

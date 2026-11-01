@@ -1,3 +1,16 @@
+/* ============================================================================
+   BLOOMBERG PROFESSIONAL WORKSTATION UI OVERHAUL
+   STRICT REQUIREMENT: ONLY ARIAL FONT ALLOWED ACROSS THE ENTIRE APPLICATION
+   ============================================================================ */
+
+*, *::before, *::after,
+html, body, table, thead, tbody, tfoot, tr, th, td,
+input, select, button, textarea, label, span, div, p,
+h1, h2, h3, h4, h5, h6, code, pre, kbd, a, ul, ol, li,
+svg, text, .font-mono, .terminal-font, [class*="font-mono"] {
+  font-family: Arial, Helvetica, sans-serif !important;
+}
+
     html, body {
       margin: 0;
       padding: 0;
@@ -12,45 +25,45 @@
     }
 
     .bevel-outset {
-      background-color: var(--win-bg);
-      border-top: 1px solid var(--win-border-light);
-      border-left: 1px solid var(--win-border-light);
-      border-right: 1px solid var(--win-border-dark);
-      border-bottom: 1px solid var(--win-border-dark);
+      background-color: #000000 !important;
+      border: 1px solid #262626 !important;
+      box-shadow: none !important;
+      border-radius: 0px !important;
     }
 
     .bevel-inset {
-      background-color: var(--win-white);
-      border-top: 1px solid var(--win-border-mid);
-      border-left: 1px solid var(--win-border-mid);
-      border-right: 1px solid var(--win-border-light);
-      border-bottom: 1px solid var(--win-border-light);
+      background-color: #131313 !important;
+      border: 1px solid #262626 !important;
+      box-shadow: none !important;
+      border-radius: 0px !important;
     }
 
     .bevel-panel {
-      background-color: var(--win-surface);
-      border: 1px solid var(--win-border-light);
+      background-color: #1c1b1b !important;
+      border: 1px solid #262626 !important;
+      box-shadow: none !important;
+      border-radius: 0px !important;
     }
 
     .win-btn {
-      background-color: var(--win-surface);
-      color: var(--win-text);
-      border-top: 1px solid var(--win-border-light);
-      border-left: 1px solid var(--win-border-light);
-      border-right: 1px solid var(--win-border-dark);
-      border-bottom: 1px solid var(--win-border-dark);
-      padding: 2px 6px;
+      background-color: #0A0E17;
+      color: #E2E8F0;
+      border: 1px solid #1E2838;
+      border-radius: 0px !important;
+      padding: 2px 7px;
       font-size: 11px;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 3px;
       white-space: nowrap;
+      transition: background-color 0.1s, border-color 0.1s, color 0.1s;
     }
 
     .win-btn:hover {
-      border-color: var(--win-accent);
-      filter: brightness(1.1);
+      background-color: #121A28;
+      border-color: #FF9900;
+      color: #FF9900;
     }
 
     .win-btn:active {
@@ -62,49 +75,62 @@
     }
 
     .win-btn.active {
-      background-color: #1F2E45 !important;
+      background-color: #162438 !important;
       color: #FF9900 !important;
       font-weight: bold;
       border-color: #FF9900 !important;
-      box-shadow: 0 0 6px rgba(255, 153, 0, 0.35);
     }
 
     .win-btn-primary {
-      background-color: #FF9900;
+      background-color: #FF9900 !important;
       color: #000000 !important;
       font-weight: bold;
-      border: 1px solid #FF9900;
+      border: 1px solid #FF9900 !important;
+      border-radius: 0px !important;
     }
 
     body.theme-capitaline .win-btn-primary,
     body.theme-prowess .win-btn-primary {
-      background-color: #0A246A;
+      background-color: #131313;
       color: #FFFFFF !important;
-      border: 1px solid #3A6EA5;
+      border: 1px solid #353535;
     }
 
     .blp-fkey {
-      background: #FF9900;
+      background: #FF9900 !important;
       color: #000000 !important;
-      font-weight: bold;
-      font-size: 10px;
-      padding: 1px 5px;
-      border: 1px solid #B26A00;
+      font-weight: 800 !important;
+      font-size: 10px !important;
+      padding: 2px 8px !important;
+      border: 1px solid #FF9900 !important;
+      border-radius: 0px !important;
       cursor: pointer;
       white-space: nowrap;
+      text-transform: uppercase;
+    }
+    .blp-fkey:hover {
+      background: #FFEE00 !important;
+      border-color: #FFEE00 !important;
     }
     .blp-fkey:hover {
       background: #FFEA00;
     }
 
     .blp-go-btn {
-      background: linear-gradient(180deg, #00E676 0%, #00A152 100%);
+      background: #00FF66 !important;
       color: #000000 !important;
-      font-weight: bold;
-      font-size: 11px;
-      padding: 2px 8px;
-      border: 1px solid #69F0AE;
+      font-weight: 800 !important;
+      font-size: 11px !important;
+      padding: 2px 10px !important;
+      border: 1px solid #00FF66 !important;
+      border-radius: 0px !important;
       cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .blp-go-btn:hover {
+      background: #33FF85 !important;
+      border-color: #33FF85 !important;
     }
 
     .win-input, .win-select {
@@ -157,38 +183,40 @@
     }
 
     .inst-table th {
-      background-color: var(--win-header-bg);
-      color: var(--win-accent);
+      background-color: #101724;
+      color: #FFEE00;
       font-weight: bold;
       text-align: left;
       padding: 5px 8px;
-      border: 1px solid var(--win-grid);
+      border: 1px solid #1A2433;
       position: sticky;
       top: 0;
       z-index: 5;
       white-space: nowrap;
-      font-size: 10px;
+      font-size: 10.5px;
       text-transform: uppercase;
+      letter-spacing: 0.3px;
     }
 
     .inst-table td {
       padding: 4px 8px;
-      border: 1px solid var(--win-grid);
+      border: 1px solid #141C2A;
       white-space: nowrap;
       font-variant-numeric: tabular-nums;
+      font-family: Arial, Helvetica, sans-serif !important;
     }
 
     .inst-table tbody tr:nth-child(even) {
-      background-color: var(--win-row-alt);
+      background-color: #05080E;
     }
 
     .inst-table tbody tr:hover {
-      background-color: var(--win-row-hover);
+      background-color: #142030;
     }
 
     .inst-table tbody tr.selected-row {
-      background-color: var(--win-row-sel) !important;
-      color: var(--win-row-sel-text) !important;
+      background-color: #17263B !important;
+      color: #FF9900 !important;
       font-weight: bold;
       border-left: 3px solid #FF9900 !important;
     }
@@ -222,46 +250,48 @@
       border-bottom: 2px double var(--win-accent);
     }
 
-    .num-pos { color: var(--win-up) !important; font-weight: bold; }
-    .num-neg { color: var(--win-down) !important; font-weight: bold; }
+    .num-pos { color: #00FF66 !important; font-weight: bold; }
+    .num-neg { color: #FF3333 !important; font-weight: bold; }
     .text-right { text-align: right !important; }
     .text-center { text-align: center !important; }
 
     .mdi-tab {
-      background-color: #0A0E17;
-      color: var(--win-muted);
-      border: 1px solid var(--win-border-light);
+      background-color: #080C14;
+      color: #8B949E;
+      border: 1px solid #1A2433;
       border-bottom: none;
-      padding: 4px 9px;
-      font-size: 10px;
+      border-radius: 0px !important;
+      padding: 5px 12px;
+      font-size: 10.5px;
       font-weight: bold;
       cursor: pointer;
       white-space: nowrap;
       margin-right: 2px;
       text-transform: uppercase;
-      letter-spacing: 0.3px;
+      letter-spacing: 0.4px;
       transition: background-color 0.1s, color 0.1s;
     }
 
     .mdi-tab:hover {
-      background-color: #141C2B;
+      background-color: #121A28;
       color: #FFFFFF;
-      border-color: #3B4B61;
+      border-color: #2D3D52;
     }
 
     .mdi-tab.active {
       background-color: #000000 !important;
       color: #FF9900 !important;
-      font-weight: bold;
+      font-weight: 800 !important;
       border: 1px solid #FF9900 !important;
       border-top: 2px solid #FF9900 !important;
       border-bottom: 2px solid #000000 !important;
+      border-radius: 0px !important;
       z-index: 2;
     }
 
     body.theme-capitaline .mdi-tab.active,
     body.theme-prowess .mdi-tab.active {
-      background-color: #0A246A;
+      background-color: #131313;
       color: #FFFFFF !important;
     }
 
@@ -323,7 +353,7 @@
       align-items: stretch;
       border: 1px solid var(--win-border-light);
       background-color: var(--win-white);
-      border-radius: 1px;
+      border-radius: 0px !important;
       overflow: hidden;
       vertical-align: middle;
     }
@@ -391,7 +421,7 @@
       gap: 5px;
     }
     .cap-aws-step.active {
-      background: linear-gradient(180deg, #1E5799 0%, #002B7F 100%);
+      background: #1c1b1b;
       color: #FFFFFF !important;
       border-bottom: 2px solid #FF9900;
     }
@@ -412,22 +442,19 @@
       user-select: none;
     }
     .chrome-tab {
-      position: relative;
-      background: #0A0E17;
+      background-color: #080C14;
       color: #8B949E;
-      border: 1px solid #212836;
+      border: 1px solid #1A2433;
       border-bottom: none;
-      border-radius: 4px 4px 0 0;
-      padding: 5px 14px;
+      border-radius: 0px !important;
+      padding: 4px 14px;
       font-size: 11px;
       font-weight: bold;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 7px;
-      transition: background 0.12s, color 0.12s;
-      max-width: 460px;
-      white-space: nowrap;
+      gap: 6px;
+      transition: all 0.1s;
     }
     .chrome-tab:hover {
       background: #141C2B;
@@ -435,17 +462,16 @@
     }
     .chrome-tab.active,
     .chrome-tab.blp-pro-tab.active {
-      background: #000000 !important;
+      background-color: #000000 !important;
       color: #FF9900 !important;
-      border-color: #FF9900 !important;
+      border: 1px solid #FF9900 !important;
       border-top: 2px solid #FF9900 !important;
-      border-bottom: 1px solid #000000 !important;
-      z-index: 5;
-      box-shadow: none !important;
+      border-bottom: 2px solid #000000 !important;
+      border-radius: 0px !important;
     }
     .chrome-tab-badge {
       padding: 1px 5px;
-      border-radius: 2px;
+      border-radius: 0px !important;
       font-size: 9px;
       font-weight: bold;
       background: #0E1420;
@@ -611,41 +637,46 @@
        COLLAPSIBLE SIDEBARS, DECLUTTERED MAIN CANVAS & DEEP-DIVE CHART STUDIO
        ========================================================================= */
     .cap-sidebar-header {
-      background: linear-gradient(90deg, #1E5799 0%, #2989D8 50%, #002B7F 100%);
-      color: #FFFFFF;
-      padding: 4px 6px;
+      background: #1c1b1b !important;
+      color: #FFEE00 !important;
+      padding: 4px 8px;
       font-size: 11px;
+      font-weight: bold;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      border: 1px solid #3A6EA5;
+      border: 1px solid #353535 !important;
+      border-bottom: 2px solid #FF9900 !important;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
     }
 
     .func-tree-main {
+      background: #131313 !important;
+      color: #FFFFFF !important;
+      border: 1px solid #262626 !important;
+      padding: 3px 6px;
+      font-size: 10.5px;
+      font-weight: bold;
+      cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 4px 6px;
-      cursor: pointer;
-      font-weight: bold;
-      font-size: 11px;
-      background-color: var(--win-surface);
-      border: 1px solid var(--win-border-mid);
-      color: var(--win-text);
-      transition: background 0.1s, border-color 0.1s;
+      transition: all 0.1s;
     }
     .func-tree-main:hover {
-      background-color: var(--win-row-hover);
-      border-color: var(--win-accent);
+      background: #20201f !important;
+      border-color: #FF9900 !important;
+      color: #FF9900 !important;
     }
     .func-tree-main.active-main {
-      background: linear-gradient(90deg, #1E5799 0%, #0F2942 100%);
-      color: #FFFFFF !important;
-      border-color: #FF9900;
-      border-left: 3px solid #FF9900;
+      background: #20201f !important;
+      border-color: #FF9900 !important;
+      border-left: 3px solid #FF9900 !important;
+      color: #FFEE00 !important;
     }
     body.theme-capitaline .func-tree-main.active-main {
-      background: linear-gradient(90deg, #002B7F 0%, #1E5799 100%);
+      background: #20201f;
       color: #FFFFFF !important;
     }
 
@@ -657,27 +688,29 @@
       margin-left: 7px;
     }
     .func-tree-sub {
+      background: #000000 !important;
+      color: #8B949E !important;
+      border-left: 1px solid #262626 !important;
+      padding: 2.5px 6px 2.5px 12px;
+      font-size: 10px;
+      cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 2px 6px;
-      font-size: 10px;
-      cursor: pointer;
-      color: var(--win-muted);
-      border-radius: 2px;
-      margin-top: 1px;
+      transition: all 0.1s;
     }
     .func-tree-sub:hover {
-      background-color: var(--win-row-hover);
-      color: var(--win-text);
+      background: #1c1b1b !important;
+      color: #FFFFFF !important;
     }
     .func-tree-sub.active-sub {
-      background-color: var(--win-accent);
-      color: #000000 !important;
+      background: #20201f !important;
+      color: #FF9900 !important;
       font-weight: bold;
+      border-left: 2px solid #FF9900 !important;
     }
     body.theme-capitaline .func-tree-sub.active-sub {
-      background-color: #002B7F;
+      background-color: #20201f;
       color: #FFFFFF !important;
     }
 
@@ -694,15 +727,18 @@
 
     /* Capitaline Pic 1 Inspired Card Headers */
     .cap-card-header {
-      background: linear-gradient(90deg, #2B579A 0%, #3B73B9 100%);
-      color: #FFFFFF;
+      background: #1c1b1b !important;
+      color: #FFEE00 !important;
       padding: 4px 8px;
       font-weight: bold;
-      font-size: 12px;
+      font-size: 11px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      border-bottom: 1px solid #1E3A5F;
+      border-bottom: 2px solid #FF9900 !important;
+      border-top: 1px solid #353535 !important;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
     }
 
     /* Deep-Dive Charting Studio Modal / Drawer */
@@ -866,7 +902,7 @@ body.theme-capitaline #tab-market .bevel-panel {
   box-shadow: 0 1px 3px rgba(0,0,0,0.06);
 }
 body.theme-capitaline #tab-market .cap-card-header {
-  background: linear-gradient(90deg, #2B579A 0%, #3B73B9 100%) !important;
+  background: #1c1b1b !important;
   color: #FFFFFF !important;
   font-weight: 700;
   font-size: 13px;

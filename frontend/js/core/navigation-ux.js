@@ -1183,7 +1183,8 @@ initWorkstation = function() {
         <button id="btn-ux-shortcuts-help" class="win-btn !px-1.5 !py-0 font-bold text-[#FF9900]" title="View Keyboard Shortcuts &amp; Navigation Guide">[? UX GUIDE]</button>
       </div>
     `;
-    topChrome.appendChild(navStrip);
+    // Suppressed for clean Bloomberg Terminal UI:
+    // topChrome.appendChild(navStrip);
   }
 
   // B. Update Top Ticker Bar with Brent $109.86 (24H High $110.20), WTI $101.84, LME Copper $14,595, LME Alum $3,014, Gold ₹1,48,950
@@ -1302,17 +1303,25 @@ initWorkstation = function() {
         _auditHideTimer = setTimeout(() => pop.classList.add("hidden"), 250);
       }
     });
-    document.getElementById("btn-audit-pop-pin").addEventListener("click", () => {
-      _auditPinned = !_auditPinned;
-      document.getElementById("btn-audit-pop-pin").textContent = _auditPinned ? "[PINNED]" : "[PIN]";
-      document.getElementById("btn-audit-pop-pin").classList.toggle("active", _auditPinned);
-    });
-    document.getElementById("btn-audit-pop-close").addEventListener("click", () => {
-      _auditPinned = false;
-      document.getElementById("btn-audit-pop-pin").textContent = "[PIN]";
-      document.getElementById("btn-audit-pop-pin").classList.remove("active");
-      pop.classList.add("hidden");
-    });
+    const btnAuditPin = document.getElementById("btn-audit-pop-pin");
+    if (btnAuditPin) {
+      btnAuditPin.addEventListener("click", () => {
+        _auditPinned = !_auditPinned;
+        btnAuditPin.textContent = _auditPinned ? "[PINNED]" : "[PIN]";
+        btnAuditPin.classList.toggle("active", _auditPinned);
+      });
+    }
+    const btnAuditClose = document.getElementById("btn-audit-pop-close");
+    if (btnAuditClose) {
+      btnAuditClose.addEventListener("click", () => {
+        _auditPinned = false;
+        if (btnAuditPin) {
+          btnAuditPin.textContent = "[PIN]";
+          btnAuditPin.classList.remove("active");
+        }
+        pop.classList.add("hidden");
+      });
+    }
   }
 
   // E. Global Delegated Hover Listener for Every Fact, Number & Data Cell Across All 28 Modules
@@ -1431,10 +1440,13 @@ initWorkstation = function() {
       setTimeout(() => inp.focus(), 20);
     };
 
-    document.getElementById("btn-ux-cmd-palette").addEventListener("click", openPalette);
-    document.getElementById("btn-ux-palette-close").addEventListener("click", () => modal.classList.add("hidden"));
-    modal.addEventListener("click", e => { if (e.target === modal) modal.classList.add("hidden"); });
-    document.getElementById("inp-ux-palette-query").addEventListener("input", e => renderPaletteItems(e.target.value));
+    const btnCmdPal = document.getElementById("btn-ux-cmd-palette");
+    if (btnCmdPal) btnCmdPal.addEventListener("click", openPalette);
+    const btnPalClose = document.getElementById("btn-ux-palette-close");
+    if (btnPalClose) btnPalClose.addEventListener("click", () => modal.classList.add("hidden"));
+    if (modal) modal.addEventListener("click", e => { if (e.target === modal) modal.classList.add("hidden"); });
+    const inpPalQuery = document.getElementById("inp-ux-palette-query");
+    if (inpPalQuery) inpPalQuery.addEventListener("input", e => renderPaletteItems(e.target.value));
 
     window.addEventListener("keydown", e => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {

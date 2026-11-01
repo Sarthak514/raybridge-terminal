@@ -1,13 +1,27 @@
+import fs from 'node:fs';
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// Auto-load .env file if available
+try {
+  if (typeof process.loadEnvFile === 'function') {
+    const envFile = path.resolve(process.cwd(), '.env');
+    if (fs.existsSync(envFile)) {
+      process.loadEnvFile(envFile);
+    }
+  }
+} catch (e) {
+  // ignore
+}
+
+
 export const config = {
   env: process.env.NODE_ENV || "development",
   port: Number(process.env.PORT || 8080),
-  host: process.env.HOST || "127.0.0.1",
+  host: process.env.HOST || "0.0.0.0",
   corsOrigin: process.env.CORS_ORIGIN || "*",
   serveStatic: process.env.SERVE_STATIC !== "false",
   frontendPath: path.resolve(__dirname, "../../../frontend"),

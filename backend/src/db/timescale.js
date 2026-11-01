@@ -1,4 +1,3 @@
-import { AUDITED_SPLC_PROFILES } from './seeder.js';
 import { fetchHistoricalFundamentals } from '../services/externalFinancialApi.js';
 import { getTimescalePool, query, checkTimescaleStatus } from './timescalePool.js';
 import { initTimescaleSchema } from './initDb.js';
@@ -11,7 +10,7 @@ export async function checkTimescaleHealth() {
 
 export async function upsertStock(stockData) {
   const pool = getTimescalePool();
-  const q = 'INSERT INTO companies (symbol, ticker, company_name, sector, industry, isin, exchange, group_name, listing_year, is_distressed, prev_close, mcap_cr, metadata, updated_at) VALUES (, , , , , , , , , , , , , NOW()) ON CONFLICT (symbol) DO UPDATE SET company_name = EXCLUDED.company_name, sector = EXCLUDED.sector, industry = EXCLUDED.industry, prev_close = EXCLUDED.prev_close, mcap_cr = EXCLUDED.mcap_cr, metadata = EXCLUDED.metadata, updated_at = NOW();';
+  const q = 'INSERT INTO companies (symbol, ticker, company_name, sector, industry, isin, exchange, group_name, listing_year, is_distressed, prev_close, mcap_cr, metadata, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, NOW()) ON CONFLICT (symbol) DO UPDATE SET company_name = EXCLUDED.company_name, sector = EXCLUDED.sector, industry = EXCLUDED.industry, prev_close = EXCLUDED.prev_close, mcap_cr = EXCLUDED.mcap_cr, metadata = EXCLUDED.metadata, updated_at = NOW();';
   const vals = [
     stockData.symbol.toUpperCase(),
     stockData.ticker || stockData.symbol.toUpperCase(),
@@ -37,7 +36,31 @@ export async function insertFinancialStatementsBatch(rows) {
     const client = await pool.connect();
     try {
       await client.query('BEGIN;');
-      const q = 'INSERT INTO financial_statements (symbol, ticker, fiscal_year, fiscal_date, period_date, period_type, period, total_revenue, cost_of_goods_sold, gross_profit, operating_expenses, ebitda, ebit, interest_expense, tax_expense, net_income, pat_cr, total_assets, total_liabilities, total_equity, cash_and_equivalents, inventory, net_receivables, short_term_debt, long_term_debt, operating_cash_flow, investing_cash_flow, financing_cash_flow, free_cash_flow, pe_ratio, pb_ratio, ev_ebitda, opm_pct, npm_pct, roe_pct, roce_pct, de_ratio, line_items) VALUES (,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,) ON CONFLICT (symbol, fiscal_year, period_type, fiscal_date) DO UPDATE SET total_revenue=EXCLUDED.total_revenue, ebitda=EXCLUDED.ebitda, net_income=EXCLUDED.net_income, pat_cr=EXCLUDED.pat_cr, line_items=EXCLUDED.line_items;';
+      const q = `
+        INSERT INTO financial_statements (
+          symbol, ticker, fiscal_year, fiscal_date, period_date, period_type, period,
+          total_revenue, cost_of_goods_sold, gross_profit, operating_expenses,
+          ebitda, ebit, interest_expense, tax_expense, net_income, pat_cr,
+          total_assets, total_liabilities, total_equity, cash_and_equivalents,
+          inventory, net_receivables, short_term_debt, long_term_debt,
+          operating_cash_flow, investing_cash_flow, financing_cash_flow, free_cash_flow,
+          pe_ratio, pb_ratio, ev_ebitda, opm_pct, npm_pct, roe_pct, roce_pct, de_ratio,
+          line_items, knowledge_date
+        ) VALUES (
+          $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17,
+          $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32,
+          $33, $34, $35, $36, $37, $38, $39
+        )
+        ON CONFLICT (symbol, fiscal_year, period_type, fiscal_date, knowledge_date)
+        DO UPDATE SET
+          total_revenue = EXCLUDED.total_revenue,
+          ebitda = EXCLUDED.ebitda,
+          net_income = EXCLUDED.net_income,
+          pat_cr = EXCLUDED.pat_cr,
+          total_assets = EXCLUDED.total_assets,
+          total_equity = EXCLUDED.total_equity,
+          line_items = EXCLUDED.line_items;
+      `;
       for (const r of rows) {
         const pDate = r.period_date || r.fiscal_date || new Date().toISOString();
         const vals = [
@@ -62,8 +85,8 @@ export async function insertSplcCounterpartiesBatch(symbol, counterparties) {
     const client = await pool.connect();
     try {
       await client.query('BEGIN;');
-      await client.query('DELETE FROM corporate_counterparties_splc WHERE symbol = ;', [sym]);
-      const q = 'INSERT INTO corporate_counterparties_splc (symbol, ticker, counterparty_type, rank_num, counterparty_name, role_description, share_pct, contract_terms, counterparty_ticker, filing_citation, origin_region, is_verified_filing) VALUES (,,,,,,,,,,,);';
+      await client.query('DELETE FROM corporate_counterparties_splc WHERE symbol = $1;', [sym]);
+      const q = 'INSERT INTO corporate_counterparties_splc (symbol, ticker, counterparty_type, rank_num, counterparty_name, role_description, share_pct, contract_terms, counterparty_ticker, filing_citation, origin_region, is_verified_filing) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12);';
       for (const c of counterparties) {
         await client.query(q, [sym, sym, c.type, c.rank || 1, c.name, c.role || '', c.share || 0, c.terms || '', c.ticker || null, c.citation || 'Audited Filings', c.origin || 'India', c.isVerified !== false]);
       }
@@ -75,7 +98,7 @@ export async function insertSplcCounterpartiesBatch(symbol, counterparties) {
 export async function insertMarketTick(symbol, tickData) {
   const pool = getTimescalePool();
   const sym = symbol.toUpperCase();
-  const q = 'INSERT INTO market_ticks_history (time, symbol, ticker, price, open_price, high_price, low_price, volume, change_val, pct_change, source) VALUES (, , , , , , , , , , );';
+  const q = 'INSERT INTO market_ticks_history (time, symbol, ticker, price, open_price, high_price, low_price, volume, change_val, pct_change, source) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11);';
   const vals = [tickData.time || new Date().toISOString(), sym, sym, tickData.price || 0, tickData.open || tickData.price || 0, tickData.high || tickData.price || 0, tickData.low || tickData.price || 0, tickData.volume || 0, tickData.change || 0, tickData.pctChange || 0, tickData.source || 'LIVE_GATEWAY'];
   try { await pool.query(q, vals); } catch (e) {}
 }
@@ -84,7 +107,15 @@ export async function getHistoricalStatementsFromDb(symbol) {
   const pool = getTimescalePool();
   const sym = symbol.toUpperCase();
   try {
-    const res = await pool.query('SELECT * FROM financial_statements WHERE symbol =  OR ticker =  ORDER BY fiscal_date ASC;', [sym]);
+    const res = await pool.query(`
+      SELECT * FROM (
+        SELECT DISTINCT ON (fiscal_year) *
+        FROM financial_statements
+        WHERE (symbol = $1 OR ticker = $1) AND (period_type = 'annual' OR period = 'annual' OR period_type IS NULL)
+        ORDER BY fiscal_year, knowledge_date DESC, created_at DESC
+      ) latest
+      ORDER BY fiscal_date ASC;
+    `, [sym]);
     if (res.rows && res.rows.length >= 10) return res.rows;
   } catch (e) {}
   const dossier = await fetchHistoricalFundamentals(sym);
@@ -93,30 +124,26 @@ export async function getHistoricalStatementsFromDb(symbol) {
 
 export async function getSplcCounterpartiesFromDb(symbol) {
   const pool = getTimescalePool();
-  const sym = symbol.toUpperCase();
+  const sym = String(symbol || "").toUpperCase();
   try {
-    const res = await pool.query('SELECT * FROM corporate_counterparties_splc WHERE symbol =  ORDER BY counterparty_type, rank_num ASC;', [sym]);
+    const res = await pool.query('SELECT * FROM corporate_counterparties_splc WHERE symbol = $1 OR source_symbol = $1 ORDER BY counterparty_type, rank_num ASC;', [sym]);
     if (res.rows && res.rows.length > 0) {
-      return { suppliers: res.rows.filter(r => r.counterparty_type === 'SUPPLIER'), customers: res.rows.filter(r => r.counterparty_type === 'CUSTOMER') };
+      return {
+        suppliers: res.rows.filter(r => r.counterparty_type === 'SUPPLIER' || r.counterparty_type === 'supplier' || r.counterparty_type === 'strategic_supplier'),
+        customers: res.rows.filter(r => r.counterparty_type === 'CUSTOMER' || r.counterparty_type === 'customer')
+      };
     }
   } catch (e) {}
-  if (AUDITED_SPLC_PROFILES && AUDITED_SPLC_PROFILES[sym]) return AUDITED_SPLC_PROFILES[sym];
-  return null;
+  return { suppliers: [], customers: [] };
 }
 
 export async function getTimeBucketRollups(symbol, bucketInterval = '1 month') {
   const pool = getTimescalePool();
   const sym = symbol.toUpperCase();
   try {
-    const sql = 'SELECT date_trunc(\'month\', time) AS bucket_time, avg(price) AS vwap_price, max(high_price) AS bucket_high, min(low_price) AS bucket_low, sum(volume) AS total_volume FROM market_ticks_history WHERE symbol =  GROUP BY bucket_time ORDER BY bucket_time ASC;';
+    const sql = "SELECT date_trunc('month', time) AS bucket_time, avg(price) AS vwap_price, max(high_price) AS bucket_high, min(low_price) AS bucket_low, sum(volume) AS total_volume FROM market_ticks_history WHERE symbol = $1 GROUP BY bucket_time ORDER BY bucket_time ASC;";
     const res = await pool.query(sql, [sym]);
     if (res.rows && res.rows.length > 0) return res.rows;
   } catch (e) {}
-  const now = new Date(); const rollups = []; let basePrice = 2500;
-  for (let m = 11; m >= 0; m--) {
-    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - m, 1));
-    rollups.push({ bucket_time: d.toISOString().substring(0, 10), vwap_price: Number(basePrice.toFixed(2)), bucket_high: Number((basePrice * 1.05).toFixed(2)), bucket_low: Number((basePrice * 0.95).toFixed(2)), total_volume: 1250000 + m * 40000 });
-    basePrice = basePrice * (1 + (m % 2 === 0 ? 0.02 : -0.015));
-  }
-  return rollups;
+  return [];
 }

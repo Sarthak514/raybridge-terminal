@@ -1,4 +1,108 @@
 
+// ============================================================================
+// REAL-TIME MARKET PULSE & TOP TICKER ENGINE (ZERO FAKE DATA / LIVE EXCHANGE FEED)
+// ============================================================================
+window.applyLiveIndicesToTickerBar = function() {
+  const d = window._LIVE_INDICES_CACHE;
+  if (!d || !d.indices) return;
+
+  const idxMap = {};
+  d.indices.forEach(i => { idxMap[i.key] = i; });
+  const macroMap = {};
+  (d.macroCommodities || []).forEach(m => { macroMap[m.key] = m; });
+
+  const fmtChg = (chg, pct) => {
+    if (chg == null) return "";
+    const sign = chg >= 0 ? "+" : "";
+    const cls = chg >= 0 ? "text-[#00E676]" : "text-[#FF5252]";
+    return ` <span class="${cls}">(${sign}${pct ? pct.toFixed(2) : "0.00"}%)</span>`;
+  };
+
+  const nifty = idxMap["NIFTY"];
+  if (nifty && nifty.price) {
+    const el = document.getElementById("idx-nifty");
+    if (el) el.innerHTML = Number(nifty.price).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + fmtChg(nifty.change, nifty.pctChange);
+  }
+
+  const sensex = idxMap["SENSEX"];
+  if (sensex && sensex.price) {
+    const el = document.getElementById("idx-sensex");
+    if (el) el.innerHTML = Number(sensex.price).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + fmtChg(sensex.change, sensex.pctChange);
+  }
+
+  const bank = idxMap["BANKNIFTY"];
+  if (bank && bank.price) {
+    const el = document.getElementById("idx-bank");
+    if (el) el.innerHTML = Number(bank.price).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + fmtChg(bank.change, bank.pctChange);
+  }
+
+  const vix = idxMap["INDIAVIX"];
+  if (vix && vix.price) {
+    const el = document.getElementById("idx-vix");
+    if (el) el.innerHTML = Number(vix.price).toFixed(2) + fmtChg(vix.change, vix.pctChange);
+  }
+
+  const brent = macroMap["BRENT"];
+  if (brent && brent.price) {
+    const el = document.getElementById("idx-brent");
+    if (el) el.textContent = "$" + Number(brent.price).toFixed(2);
+  }
+
+  const gold = macroMap["GOLD"];
+  if (gold && gold.price) {
+    const el = document.getElementById("idx-gold");
+    if (el) el.textContent = "$" + Number(gold.price).toLocaleString("en-US", { minimumFractionDigits: 2 });
+  }
+
+  const usdinr = macroMap["USDINR"];
+  if (usdinr && usdinr.price) {
+    const el = document.getElementById("idx-usdinr");
+    if (el) el.textContent = "₹" + Number(usdinr.price).toFixed(4);
+  }
+
+  if (d.session) {
+    const syncPill = document.getElementById("daily-sync-pill");
+    if (syncPill) syncPill.textContent = d.session.sessionStatus + " | " + d.session.istTime + " (" + d.session.istDate + ")";
+    const mktPill = document.getElementById("mkt-session-pill");
+    if (mktPill) mktPill.textContent = d.session.sessionStatus + " (" + d.session.istTime + ")";
+    const splcDate = document.getElementById("splc-as-of-date");
+    if (splcDate) splcDate.textContent = "As of " + d.session.istDate + " (Live)";
+    const connBadge = document.getElementById("upstox-conn-badge");
+    if (connBadge && !connBadge.textContent.includes("FETCHING")) {
+      connBadge.textContent = d.session.sessionStatus;
+    }
+  }
+};
+
+window.fetchAndUpdateLiveMarket = function() {
+  const gatewayBase = (window.APP_STATE && window.APP_STATE.backendGatewayUrl) ? window.APP_STATE.backendGatewayUrl.replace(/\/api\/.*$/, "") : "";
+  fetch(gatewayBase + "/api/market/pulse")
+    .then(r => r.ok ? r.json() : null)
+    .then(res => {
+      if (res && res.data) {
+        window._LIVE_INDICES_CACHE = res.data;
+        window.applyLiveIndicesToTickerBar();
+        if (typeof renderMarketPulseKPIs === "function" && document.getElementById("market-pulse-kpi-cards")) {
+          renderMarketPulseKPIs(res.data);
+        }
+        if (typeof renderCapIndicesPerformanceTable === "function") {
+          renderCapIndicesPerformanceTable();
+        }
+        if (typeof renderCapMarketPerformanceChart === "function") {
+          renderCapMarketPerformanceChart();
+        }
+      }
+    })
+    .catch(err => console.warn("[Live Market Pulse Fetch]", err.message));
+};
+
+// Immediate invocation & 15-second polling
+window.fetchAndUpdateLiveMarket();
+if (!window._LIVE_MKT_TIMER) {
+  window._LIVE_MKT_TIMER = setInterval(window.fetchAndUpdateLiveMarket, 15000);
+}
+
+
 function renderMarketPulseKPIs(data) {
   const kpiEl = document.getElementById("market-pulse-kpi-cards");
   if (!kpiEl || !data || !data.indices) return;
@@ -56,7 +160,7 @@ function renderMarketPulseKPIs(data) {
     [
       "MACRO DATA GATEWAY",
       "ACTIVE: REAL-TIME FEED",
-      "Yahoo Finance + Upstox Gateway",
+      "XBRL Engine + Upstox Gateway",
       "text-[#00E676]",
       "Verified Real-Time Exchange Ingestion Pipeline"
     ]
@@ -88,7 +192,7 @@ function checkIndianMarketSession() {
   const hh = istDate.getHours();
   const mm = istDate.getMinutes();
   const minsFromMidnight = hh * 60 + mm;
-  // NSE/BSE Normal Trading Session: Mon–Fri, 09:15 (555m) to 15:30 (930m) IST
+  // NSE/BSE Normal Trading Session: Mon—“Fri, 09:15 (555m) to 15:30 (930m) IST
   const isWeekday = day >= 1 && day <= 5;
   const isOpenHours = minsFromMidnight >= (9 * 60 + 15) && minsFromMidnight <= (15 * 60 + 30);
   return {
@@ -112,8 +216,8 @@ function updateMarketSessionUI() {
 
   if (sess.isOpen) {
     if (connBadge) {
-      connBadge.textContent = "NSE/BSE SESSION: MARKET OPEN (09:15–15:30 IST LIVE)";
-      connBadge.className = "px-1.5 py-0.5 bg-green-800 text-white border border-green-400 text-[10px] font-bold";
+      connBadge.textContent = "NSE/BSE SESSION: MARKET OPEN (09:15—“15:30 IST LIVE)";
+      connBadge.className = "hidden";
     }
     if (tickInd) tickInd.className = "inline-block w-2 h-2 rounded-full bg-green-500";
     if (tickLbl) tickLbl.textContent = "Live Ticks: ON";
@@ -121,23 +225,81 @@ function updateMarketSessionUI() {
   } else if (activeSim) {
     if (connBadge) {
       connBadge.textContent = "AFTER-HOURS REPLAY SIMULATION: ACTIVE (USER ENABLED)";
-      connBadge.className = "px-1.5 py-0.5 bg-blue-900 text-[#FF9900] border border-[#FF9900] text-[10px] font-bold";
+      connBadge.className = "hidden";
     }
     if (tickInd) tickInd.className = "inline-block w-2 h-2 rounded-full bg-cyan-400";
     if (tickLbl) tickLbl.textContent = "After-Hrs Sim: ON";
     if (tickBtn) tickBtn.classList.add("active");
   } else {
+    // Hoist date calculation BEFORE connBadge check - fixes ReferenceError: dateStr is not defined
+    const now = new Date();
+    const istOffset = 5.5 * 60 * 60 * 1000;
+    const istDate = new Date(now.getTime() + (now.getTimezoneOffset() * 60000) + istOffset);
+    const day = String(istDate.getDate()).padStart(2, '0');
+    const monthNames = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+    const monStr = monthNames[istDate.getMonth()];
+    const year = istDate.getFullYear();
+    const dateStr = `${day}-${monStr}-${year}`;
+    const slashDateStr = `${day}/${String(istDate.getMonth()+1).padStart(2, "0")}/${year}`;
     if (connBadge) {
-      connBadge.textContent = "MARKET CLOSED — OFFICIAL NSE/BSE CLOSE (16-OCT-2026 15:30 IST)";
-      connBadge.className = "px-1.5 py-0.5 bg-amber-950 text-[#FF9900] border border-[#FF9900] text-[10px] font-bold";
+      connBadge.textContent = `MARKET CLOSED - OFFICIAL NSE/BSE CLOSE (${dateStr} 15:30 IST)`;
+      connBadge.className = "hidden";
     }
-    if (syncPill) syncPill.textContent = "OFFICIAL CLOSE LOCKED: 16-OCT-2026 15:30 IST";
+    if (syncPill) syncPill.textContent = `OFFICIAL CLOSE LOCKED: ${dateStr} 15:30 IST`;
     if (tickInd) tickInd.className = "inline-block w-2 h-2 rounded-full bg-amber-400";
     if (tickLbl) tickLbl.textContent = "Mkt Closed (Locked)";
     if (tickBtn) tickBtn.classList.remove("active");
-    if (mktPill) mktPill.textContent = "MARKET CLOSED — OFFICIAL NSE / BSE CLOSING BELL (16-OCT-2026 15:30 IST — PRICES LOCKED)";
+    if (mktPill) mktPill.textContent = `MARKET CLOSED - OFFICIAL NSE / BSE CLOSING BELL (${dateStr} 15:30 IST - PRICES LOCKED)`;
+    const mktSessPill = document.getElementById("mkt-session-pill"); if (mktSessPill) mktSessPill.textContent = `As on ${slashDateStr} (Official Close)`;
   }
 }
+
+// Standalone Authentic Market Movers Engine (Top Gainers / Losers / Most Active)
+function renderMarketMovers() {
+  const mType = (window.APP_STATE && window.APP_STATE.marketMoverType) || "GAINERS";
+  const exch = document.getElementById("sel-cap-stat-exch")?.value || "BSE";
+  const univ = (window.APP_STATE && Array.isArray(window.APP_STATE.universe)) ? window.APP_STATE.universe : [];
+  if (univ.length === 0) return;
+
+  let pool = univ;
+  if (exch === "BSE") {
+    const bseSet = new Set(["RELIANCE", "TCS", "HDFCBANK", "INFY", "ICICIBANK", "HINDUNILVR", "ITC", "SBIN", "BHARTIARTL", "LT", "BAJFINANCE", "HCLTECH", "MARUTI", "SUNPHARMA", "TATAMOTORS", "ONGC", "NTPC", "KOTAKBANK", "TITAN", "POWERGRID", "WIPRO", "ADANIENT", "ULTRACEMCO", "ASIANPAINT", "COALINDIA", "TATASTEEL", "BAJAJFINSV", "M&M", "HAL", "TECHM", "APOLLOHOSP", "DIVISLAB", "DRREDDY", "CIPLA", "JSWSTEEL", "GRASIM", "NESTLEIND", "EICHERMOT", "BPCL", "VEDL", "HINDALCO", "BEL", "SIEMENS", "ABB", "DLF", "IOC", "PFC", "RECLTD", "GAIL", "CHOLAFIN", "TRENT", "ZOMATO"]);
+    const bseFiltered = pool.filter(u => bseSet.has(u.symbol) || u.mcap > 20000);
+    if (bseFiltered.length >= 10) pool = bseFiltered;
+  }
+
+  let movers = [];
+  if (mType === "LOSERS") {
+    movers = pool.slice().sort((a, b) => a.chgPct - b.chgPct).slice(0, 12);
+  } else if (mType === "ACTIVE") {
+    movers = pool.slice().sort((a, b) => (b.mcap || 0) - (a.mcap || 0)).slice(0, 12);
+  } else {
+    movers = pool.slice().sort((a, b) => b.chgPct - a.chgPct).slice(0, 12);
+  }
+
+  const moversTbody = document.getElementById("tbody-market-movers");
+  if (moversTbody) {
+    if (movers.length === 0) {
+      moversTbody.innerHTML = `<tr><td colspan="4" class="text-center py-4 text-gray-400">Loading market movers...</td></tr>`;
+      return;
+    }
+    moversTbody.innerHTML = movers.map(m => {
+      const chgAbs = m.chgAbs !== undefined ? m.chgAbs : (m.price * (m.chgPct / 100));
+      return `
+        <tr class="cursor-pointer hover:bg-blue-900/40 transition-colors" onclick="selectStock('${m.symbol}');switchMdiTab('dossier')">
+          <td class="font-medium truncate max-w-[190px]" title="${m.name}">
+            <b class="text-[#FF9900] mr-1 text-[10px]">${m.symbol}</b>
+            <span class="text-white">${m.name}</span>
+          </td>
+          <td class="text-right font-bold text-white font-mono">₹${m.price.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+          <td class="text-right font-semibold font-mono ${chgAbs >= 0 ? "num-pos" : "num-neg"}">${chgAbs >= 0 ? "+" : ""}${chgAbs.toFixed(2)}</td>
+          <td class="text-right font-bold font-mono ${m.chgPct >= 0 ? "num-pos" : "num-neg"}">${m.chgPct >= 0 ? "+" : ""}${m.chgPct.toFixed(2)}%</td>
+        </tr>
+      `;
+    }).join("");
+  }
+}
+window.renderMarketMovers = renderMarketMovers;
 
 // Render [HOME] NIFTY 50 & BSE SENSEX MARKET PULSE DASHBOARD
 function renderMarketPulseTab() {
@@ -147,7 +309,7 @@ function renderMarketPulseTab() {
   // Background fetch live market indices from backend
   if (!renderMarketPulseTab._fetching) {
     renderMarketPulseTab._fetching = true;
-    const gatewayBase = (window.APP_STATE && window.APP_STATE.backendGatewayUrl) ? window.APP_STATE.backendGatewayUrl.replace(/\/api\/.*$/, "") : "http://127.0.0.1:8080";
+    const gatewayBase = (window.APP_STATE && window.APP_STATE.backendGatewayUrl) ? window.APP_STATE.backendGatewayUrl.replace(/\/api\/.*$/, "") : "";
     fetch(`${gatewayBase}/api/market/pulse`)
       .then((r) => (r.ok ? r.json() : null))
       .then((res) => {
@@ -162,7 +324,6 @@ function renderMarketPulseTab() {
 
   if (window._LIVE_INDICES_CACHE) {
     renderMarketPulseKPIs(window._LIVE_INDICES_CACHE);
-    return;
   }
 
   const kpis = [
@@ -264,38 +425,7 @@ function renderMarketPulseTab() {
   `).join("");
 
   // Render Market Statistics Top Gainers / Losers / Most Active (Exchange filtered)
-  const mType = APP_STATE.marketMoverType || "GAINERS";
-  const exch = document.getElementById("sel-cap-stat-exch")?.value || "BSE";
-  let pool = APP_STATE.universe.filter(u => u.isCalibratedAnchor);
-  if (exch === "BSE") {
-    const bse30 = new Set(["RELIANCE", "TCS", "HDFCBANK", "INFY", "ICICIBANK", "HINDUNILVR", "ITC", "SBIN", "BHARTIARTL", "LT", "BAJFINANCE", "HCLTECH", "MARUTI", "SUNPHARMA", "TATAMOTORS", "ONGC", "NTPC", "KOTAKBANK", "TITAN", "POWERGRID", "WIPRO", "ADANIENT", "ULTRACEMCO", "ASIANPAINT", "COALINDIA", "TATASTEEL", "BAJAJFINSV", "M&M", "HAL", "TECHM"]);
-    pool = pool.filter(u => bse30.has(u.symbol) || u.mcap > 100000);
-  }
-  let movers = [];
-  if (mType === "LOSERS") {
-    movers = pool.slice().sort((a, b) => a.chgPct - b.chgPct).slice(0, 12);
-  } else if (mType === "ACTIVE") {
-    movers = pool.slice().sort((a, b) => b.mcap - a.mcap).slice(0, 12);
-  } else {
-    movers = pool.slice().sort((a, b) => b.chgPct - a.chgPct).slice(0, 12);
-  }
-  const moversTbody = document.getElementById("tbody-market-movers");
-  if (moversTbody) {
-    moversTbody.innerHTML = movers.map(m => {
-      const chgAbs = m.chgAbs !== undefined ? m.chgAbs : (m.price * (m.chgPct / 100));
-      return `
-        <tr class="cursor-pointer hover:bg-blue-900/30 transition-colors" onclick="selectStock('${m.symbol}');switchMdiTab('dossier')">
-          <td class="font-medium truncate max-w-[200px]" title="${m.name}">
-            <b class="text-[#FF9900] mr-1 text-[10px]">${m.symbol}</b>
-            <span class="text-white">${m.name}</span>
-          </td>
-          <td class="text-right font-bold text-white">₹${m.price.toFixed(2)}</td>
-          <td class="text-right font-semibold ${chgAbs >= 0 ? "num-pos" : "num-neg"}">${chgAbs >= 0 ? "+" : ""}${chgAbs.toFixed(2)}</td>
-          <td class="text-right font-bold ${m.chgPct >= 0 ? "num-pos" : "num-neg"}">${m.chgPct >= 0 ? "+" : ""}${m.chgPct.toFixed(2)}%</td>
-        </tr>
-      `;
-    }).join("");
-  }
+  renderMarketMovers();
 
   // Render Verified Commodity, FX & Sovereign Yield Table (16-Oct-2026)
   const macroRows = [
@@ -359,7 +489,7 @@ function attachEquityAutocomplete(inputEl, onSelectSym) {
     sugBox.innerHTML = combined.map(m => `
       <div class="px-2 py-1 cursor-pointer hover:bg-[#FF9900] hover:text-black border-b border-gray-800 flex items-center justify-between gap-2 text-[11px] auto-eq-item" data-asym="${m.symbol}">
         <div class="truncate">
-          <b class="text-[#FF9900]">${m.symbol}</b> — <span class="font-bold text-white">${m.name}</span>
+          <b class="text-[#FF9900]">${m.symbol}</b> —” <span class="font-bold text-white">${m.name}</span>
           <div class="text-[9px] opacity-75">${m.sectorName} | ISIN: ${m.isin}</div>
         </div>
         <div class="text-right flex-shrink-0">
@@ -412,6 +542,12 @@ function initWorkstation() {
 
   applySidebarFilters();
   executeProwessScreener();
+
+  if (!APP_STATE.activeStock && APP_STATE.universe && APP_STATE.universe.length > 0) {
+    const defaultStock = APP_STATE.universe.find(s => s.symbol === "RELIANCE") || APP_STATE.universe[0];
+    if (typeof selectStock === "function") selectStock(defaultStock.symbol);
+  }
+
   // On startup, open directly into the Daily Market Session Command Center with Sector Heatmaps
   if (typeof renderMarketSessionOverview === "function") {
     renderMarketSessionOverview();
@@ -439,7 +575,7 @@ function initWorkstation() {
     }
     cmdSug.innerHTML = matches.map(m => `
       <div class="px-2 py-1 cursor-pointer hover:bg-[#FF9900] hover:text-black flex justify-between text-[11px] blp-sug-item" data-cmd-sym="${m.symbol}">
-        <span><b>${m.symbol} IN Equity</b> — ${m.name}</span>
+        <span><b>${m.symbol} IN Equity</b> —” ${m.name}</span>
         <span>DES | FA | CRPR | SPLC | ANR | OMON</span>
       </div>
     `).join("");
@@ -776,7 +912,7 @@ function initWorkstation() {
     const key = document.getElementById("upstox-api-key")?.value || "";
     const secret = document.getElementById("upstox-api-secret")?.value || "";
     const token = document.getElementById("upstox-access-token")?.value || "";
-    const gatewayBase = (APP_STATE && APP_STATE.backendGatewayUrl) ? APP_STATE.backendGatewayUrl.replace(/\/api\/.*$/, "") : "http://127.0.0.1:8080";
+    const gatewayBase = (APP_STATE && APP_STATE.backendGatewayUrl) ? APP_STATE.backendGatewayUrl.replace(/\/api\/.*$/, "") : "";
     try {
       await fetch(`${gatewayBase}/api/upstox/configure`, {
         method: "POST",
@@ -964,7 +1100,7 @@ function initWorkstation() {
   // Populate Datalist for Universal Equity Selector (All 2,605 NSE Stocks)
   const dlStocks = document.getElementById("dl-all-nse-stocks");
   if (dlStocks) {
-    dlStocks.innerHTML = APP_STATE.universe.map(u => `<option value="${u.symbol}">${u.symbol} — ${u.name} (${u.isin})</option>`).join("");
+    dlStocks.innerHTML = APP_STATE.universe.map(u => `<option value="${u.symbol}">${u.symbol} —” ${u.name} (${u.isin})</option>`).join("");
   }
 
   const loadFromUnivInput = () => {
@@ -982,8 +1118,8 @@ function initWorkstation() {
       showToast("Symbol Not Found", `Could not find '${val}' in 2,605 NSE Registry.`);
     }
   };
-  document.getElementById("btn-univ-stock-go").addEventListener("click", loadFromUnivInput);
-  document.getElementById("inp-univ-stock").addEventListener("keydown", e => {
+  const btnUniv = document.getElementById("btn-univ-stock-go"); if (btnUniv) btnUniv.addEventListener("click", loadFromUnivInput);
+  const inpUniv = document.getElementById("inp-univ-stock"); if (inpUniv) inpUniv.addEventListener("keydown", e => {
     if (e.key === "Enter") {
       e.preventDefault();
       loadFromUnivInput();
@@ -1037,7 +1173,7 @@ function initWorkstation() {
   // [F14] PORT BACKTEST Controls
   document.getElementById("btn-bt-sync-f6").addEventListener("click", () => {
     renderBacktestTab();
-    showToast("Backtester Synced", "Executed 10Y historical backtest (FY17–FY26) on active [F6] Screener rules.");
+    showToast("Backtester Synced", "Executed 10Y historical backtest (FY17—“FY26) on active [F6] Screener rules.");
   });
   document.getElementById("btn-bt-run").addEventListener("click", renderBacktestTab);
   document.getElementById("bt-max-stocks").addEventListener("change", renderBacktestTab);
@@ -1299,14 +1435,14 @@ function initWorkstation() {
   document.getElementById("btn-home-market").addEventListener("click", () => switchMdiTab("market"));
 
   // Attach rich full-name autocomplete to all equity inputs across the software
-  attachEquityAutocomplete(document.getElementById("inp-univ-stock"), sym => {
+  const inpUniv2 = document.getElementById("inp-univ-stock"); if (inpUniv2) attachEquityAutocomplete(inpUniv2, sym => {
     selectStock(sym);
     if (APP_STATE.activeTab === "market") switchMdiTab("dossier");
   });
-  attachEquityAutocomplete(document.getElementById("inp-market-hero-search"), sym => {
+  const inpHero2 = document.getElementById("inp-market-hero-search"); if (inpHero2) attachEquityAutocomplete(inpHero2, sym => {
     selectStock(sym);
     switchMdiTab("dossier");
-    showToast("Dossier Opened", `Loaded ${sym} — ${APP_STATE.activeStock.name}`);
+    showToast("Dossier Opened", `Loaded ${sym} —” ${APP_STATE.activeStock.name}`);
   });
   attachEquityAutocomplete(document.getElementById("bt-target-sym"), sym => {
     document.getElementById("bt-scope-mode").value = "SINGLE";
@@ -1339,13 +1475,13 @@ function initWorkstation() {
     if (found) {
       selectStock(found.symbol);
       switchMdiTab("dossier");
-      showToast("Equity Workstation Loaded", `Opened ${found.symbol} — ${found.name}`);
+      showToast("Equity Workstation Loaded", `Opened ${found.symbol} —” ${found.name}`);
     } else {
       showToast("Equity Not Found", `No NSE equity matched '${q}'.`);
     }
   };
-  document.getElementById("btn-market-hero-go").addEventListener("click", runHeroSearch);
-  document.getElementById("inp-market-hero-search").addEventListener("keydown", e => {
+  const btnHero = document.getElementById("btn-market-hero-go"); if (btnHero) btnHero.addEventListener("click", runHeroSearch);
+  const inpHero = document.getElementById("inp-market-hero-search"); if (inpHero) inpHero.addEventListener("keydown", e => {
     if (e.key === "Enter") { e.preventDefault(); runHeroSearch(); }
   });
   document.querySelectorAll(".mkt-quick-sym").forEach(btn => {

@@ -21,6 +21,8 @@ export function createApp() {
   // Serve static frontend assets if enabled
   if (config.serveStatic) {
     app.use(express.static(config.frontendPath));
+    const distPath = path.resolve(config.frontendPath, "../dist");
+    app.use("/dist", express.static(distPath));
     app.get("/", (req, res) => {
       res.sendFile(path.join(config.frontendPath, "index.html"));
     });

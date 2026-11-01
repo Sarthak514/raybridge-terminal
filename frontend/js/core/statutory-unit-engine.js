@@ -363,8 +363,11 @@ function propagateStatutoryUnitLabelsAcrossDOM(stock, cacheEntry) {
   if (!banner && masterBanner && masterBanner.parentNode) {
     banner = document.createElement("section");
     banner.id = "ondemand-stock-facts-banner";
-    banner.className = "ondemand-fetch-banner flex-shrink-0";
+    banner.className = "ondemand-fetch-banner flex-shrink-0" + (APP_STATE.activeTab === "market" ? " hidden" : "");
     masterBanner.parentNode.insertBefore(banner, masterBanner.nextSibling);
+  }
+  if (banner) {
+    if (APP_STATE.activeTab === "market") banner.classList.add("hidden");
   }
   if (banner && cacheEntry && d) {
     const cachedCount = Object.keys(ON_DEMAND_STOCK_CACHE).length;

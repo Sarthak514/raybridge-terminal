@@ -491,18 +491,22 @@ function runSplcGraphGuidanceShockPropagation() {
   const d = APP_STATE.activeDossier;
   if (!s || !d) return;
 
-  const model = APP_STATE.activeSplcModel || getSectorSupplyChainModel(s, d);
+  const model = APP_STATE.activeSplcModel || (typeof getSectorSupplyChainModel === "function" ? getSectorSupplyChainModel(s, d) : null) || { customers: [], suppliers: [] };
   const clientIdx = parseInt(document.getElementById("sel-splc-shock-node")?.value || "0", 10) || 0;
   const shockPct = parseFloat(document.getElementById("inp-splc-guidance-shock")?.value || "-15") || -15;
 
-  const targetCustomer = model.customers[clientIdx] || model.customers[0];
-  const custRevShare = targetCustomer ? targetCustomer.share : 18.0;
+  const customers = Array.isArray(model.customers) ? model.customers : [];
+  const targetCustomer = customers[clientIdx] || customers[0] || { name: "Direct Enterprise Customers", share: 18.0 };
+  const custName = targetCustomer.name || "Direct Enterprise Customers";
+  const custRevShare = typeof targetCustomer.share === "number" ? targetCustomer.share : 18.0;
 
   // Direct impact on central company
   const directRevPct = +((custRevShare / 100) * shockPct).toFixed(2);
   const opLeverageMult = 1.45; // Operating leverage amplifies EBITDA/EPS impact
   const directEpsPct = +(directRevPct * opLeverageMult).toFixed(2);
-  const directRevCr = +(d.pl[9].totalRev * (directRevPct / 100)).toFixed(1);
+  const plArr = (d && Array.isArray(d.pl)) ? d.pl : [];
+  const lastPl = plArr.length > 0 ? plArr[plArr.length - 1] : { totalRev: s.sales || 1000 };
+  const directRevCr = +((lastPl.totalRev || s.sales || 1000) * (directRevPct / 100)).toFixed(1);
 
   const tbody = document.getElementById("tbody-splc-shock-propagation");
   if (!tbody) return;
@@ -519,7 +523,7 @@ function runSplcGraphGuidanceShockPropagation() {
   rows.push(`<tr class="selected-row font-bold">
     <td>[TIER-0 HUB] ${s.symbol}</td>
     <td>${s.name} (Central Node)</td>
-    <td>Direct Offtake from ${targetCustomer.name.slice(0, 32)}</td>
+    <td>Direct Offtake from ${custName.slice(0, 32)}</td>
     <td class="text-right">${custRevShare.toFixed(1)}% Rev</td>
     <td class="text-right ${shockPct < 0 ? 'text-[#FF5252]' : 'text-[#00E676]'}">${shockPct < 0 ? `(${Math.abs(shockPct).toFixed(1)}%)` : `+${shockPct.toFixed(1)}%`}</td>
     <td class="text-right ${directRevPct < 0 ? 'num-neg text-[#FF5252]' : 'num-pos'}">${revShockDisp}</td>
@@ -528,7 +532,8 @@ function runSplcGraphGuidanceShockPropagation() {
   </tr>`);
 
   // Downstream / Upstream connected suppliers
-  model.suppliers.forEach((sup, idx) => {
+  const suppliers = Array.isArray(model.suppliers) ? model.suppliers : [];
+  suppliers.forEach((sup, idx) => {
     const isListed = sup.ticker && Array.isArray(APP_STATE.universe) && APP_STATE.universe.some(u => u.symbol === sup.ticker);
     const supShare = sup.share;
     const passThroughElasticity = Math.max(0.35, 0.68 - (idx * 0.06));

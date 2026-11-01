@@ -305,26 +305,37 @@ function renderGpRsiTab() {
   const overlayMode = document.getElementById("sel-gprsi-overlay").value || "BOLL_SMA";
   const oscMode = document.getElementById("sel-gprsi-osc").value || "RSI";
 
-  // Generate deterministic realistic OHLCV + Bollinger + RSI(14) + MACD(12,26,9) series
-  const totalGen = numBars + 35;
-  const candles = [];
-  let cur = s.price * 0.86;
-  const drift = Math.pow(s.price / cur, 1 / totalGen);
-
-  for (let i = 0; i < totalGen; i++) {
-    const wave = Math.sin((i + (s.hash % 19)) * 0.38) * 0.015 + (((s.hash >> (i % 10)) & 7) - 3.5) * 0.004;
-    const open = +(cur).toFixed(2);
-    let close = +(open * drift * (1 + wave)).toFixed(2);
-    if (i === totalGen - 1) close = s.price;
-    const bodyMax = Math.max(open, close);
-    const bodyMin = Math.min(open, close);
-    const wickRange = open * (0.006 + ((i + s.hash) % 5) * 0.0025);
-    const high = +(bodyMax + wickRange).toFixed(2);
-    const low = +(bodyMin - wickRange * 0.9).toFixed(2);
-    const vol = Math.round((450000 + ((s.hash >> (i % 8)) % 600000)) * (1 + Math.abs(wave) * 25));
-    candles.push({ idx: i, label: `D-${totalGen - 1 - i}`, open, high, low, close, vol });
-    cur = close;
+  // Fetch authentic candles from cache or return offline state
+  const cachedCandles = (window._CHART_CACHE && (window._CHART_CACHE.get(`CANDLES_${s.symbol}_1D`) || window._CHART_CACHE.get(s.symbol))) || [];
+  if (!cachedCandles || cachedCandles.length < 5) {
+    const cvsMain = document.getElementById("canvas-gprsi-main");
+    if (cvsMain) {
+      const ctx = cvsMain.getContext("2d");
+      ctx.clearRect(0, 0, cvsMain.width, cvsMain.height);
+      ctx.font = "bold 13px Arial, Helvetica, sans-serif";
+      ctx.fillStyle = "#FF9900";
+      ctx.textAlign = "center";
+      ctx.fillText(`NO HISTORICAL CANDLES FOR ${s.symbol}`, cvsMain.width / 2, cvsMain.height / 2 - 10);
+      ctx.font = "11px Arial, Helvetica, sans-serif";
+      ctx.fillStyle = "#888888";
+      ctx.fillText("Configure Upstox API credentials or broker webhook to stream live technical bars.", cvsMain.width / 2, cvsMain.height / 2 + 15);
+    }
+    const readout = document.getElementById("gprsi-ohlc-readout");
+    if (readout) readout.textContent = "Live Candlestick Feed Offline — Connect Upstox / Broker API";
+    const kpiStrip = document.getElementById("gprsi-kpi-strip");
+    if (kpiStrip) kpiStrip.innerHTML = `<div class="bevel-inset p-2 text-center text-[#888888]">Technical indicators require authentic OHLCV market feed</div>`;
+    return;
   }
+
+  const candles = cachedCandles.map((c, i) => ({
+    idx: i,
+    label: c.date || `D-${i}`,
+    open: c.open || c.close,
+    high: c.high || c.close,
+    low: c.low || c.close,
+    close: c.close,
+    vol: c.volume || 100000
+  }));
 
   // Compute SMA20, SMA50, Bollinger(20, 2σ), RSI(14), EMA12, EMA26, MACD
   let ema12 = candles[0].close;
@@ -692,10 +703,11 @@ function renderOvmlTab() {
   const side = document.getElementById("ovml-side").value || "CALL";
   const spotInp = document.getElementById("ovml-spot");
   if (!spotInp.dataset.synced || spotInp.dataset.synced !== s.symbol) {
-    spotInp.value = s.price.toFixed(2);
-    const step = s.price > 1000 ? 50 : 10;
-    document.getElementById("ovml-strike").value = (Math.round(s.price / step) * step).toFixed(2);
-    document.getElementById("ovml-barrier").value = (s.price * 0.92).toFixed(2);
+    const px = (s.price && s.price > 0) ? s.price : 1000;
+    spotInp.value = px.toFixed(2);
+    const step = px > 1000 ? 50 : 10;
+    document.getElementById("ovml-strike").value = (Math.round(px / step) * step).toFixed(2);
+    document.getElementById("ovml-barrier").value = (px * 0.92).toFixed(2);
     spotInp.dataset.synced = s.symbol;
   }
 
@@ -828,19 +840,20 @@ function renderIpoTab() {
   const topRecent = recent2024_2026.slice(0, 25);
   document.getElementById("ipo-recent-count-badge").textContent = `Showing Top 25 of ${recent2024_2026.length} Listings (2024–2026)`;
   document.getElementById("tbody-ipo-recent").innerHTML = topRecent.map(u => {
-    const estIssue = +(u.price / (1.12 + ((u.hash % 45) / 100))).toFixed(2);
-    const gainPct = (((u.price - estIssue) / estIssue) * 100).toFixed(1);
+    const hasPrice = Boolean(u.price && u.price > 0);
+    const estIssue = hasPrice ? +(u.price / (1.12 + ((u.hash % 45) / 100))).toFixed(2) : 0;
+    const gainPct = (hasPrice && estIssue > 0) ? (((u.price - estIssue) / estIssue) * 100).toFixed(1) : "0.0";
     return `<tr class="cursor-pointer" onclick="selectStock('${u.symbol}');switchMdiTab('dossier')">
       <td class="font-bold text-[#FF9900]">${u.symbol}</td>
       <td class="truncate max-w-[200px]">${u.name}</td>
       <td>${u.listDate}</td>
       <td class="truncate max-w-[150px]">${u.sectorName}</td>
-      <td class="text-right">₹${estIssue.toFixed(2)}</td>
-      <td class="text-right font-bold">₹${u.price.toFixed(2)}</td>
-      <td class="text-right font-bold num-pos">+${gainPct}%</td>
-      <td class="text-right">₹${formatUnit(u.mcap)}</td>
-      <td class="text-right">${u.pe.toFixed(1)}x</td>
-      <td class="text-right num-pos">${u.roe.toFixed(1)}%</td>
+      <td class="text-right">${hasPrice ? `₹${estIssue.toFixed(2)}` : "--"}</td>
+      <td class="text-right font-bold">${hasPrice ? `₹${u.price.toFixed(2)}` : "--"}</td>
+      <td class="text-right font-bold ${Number(gainPct) >= 0 ? 'num-pos' : 'num-neg'}">${hasPrice ? `+${gainPct}%` : "--"}</td>
+      <td class="text-right">${formatUnit(u.mcap)}</td>
+      <td class="text-right">${u.pe ? u.pe.toFixed(1) + 'x' : '--'}</td>
+      <td class="text-right num-pos">${u.roe ? u.roe.toFixed(1) + '%' : '--'}</td>
     </tr>`;
   }).join("");
 }

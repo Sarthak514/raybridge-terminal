@@ -1,3 +1,8 @@
+/* STATUTORY VIEWER - STRICT ARIAL TYPOGRAPHY */
+*, *::before, *::after {
+  font-family: Arial, Helvetica, sans-serif !important;
+}
+
   .statutory-unit-pill {
     display: inline-flex;
     align-items: center;
@@ -8,7 +13,7 @@
     border: 1px solid #00E676;
     font-weight: bold;
     font-size: 10px;
-    border-radius: 2px;
+    border-radius: 0px !important;
     margin-left: 5px;
     white-space: nowrap;
   }
@@ -33,7 +38,7 @@
     display: inline-block;
     width: 7px;
     height: 7px;
-    border-radius: 50%;
+    border-radius: 0px;
     background-color: #00E676;
     box-shadow: 0 0 6px #00E676;
   }

@@ -122,6 +122,14 @@ function applyPresetScreen(preset) {
 }
 
 function switchMdiTab(tabName) {
+  // Sync Bloomberg Tier 2 Macro Ribbon F-Keys
+  try {
+    document.querySelectorAll(".blp-macro-fkey").forEach(btn => {
+      const oc = btn.getAttribute("onclick") || "";
+      const isActive = oc.includes("'" + tabName + "'");
+      btn.classList.toggle("active-fkey", isActive);
+    });
+  } catch(e) {}
   APP_STATE.activeTab = tabName;
   const targetBtn = document.querySelector(`#mdi-tab-bar .mdi-tab[data-tab="${tabName}"]`);
   const targetGrp = targetBtn ? targetBtn.getAttribute("data-deck-grp") : "EQUITY";
@@ -206,19 +214,9 @@ function startLiveTickStream() {
     s.chgAbs = +(s.price - s.prevClose).toFixed(2);
     s.chgPct = +((s.chgAbs / Math.max(0.1, s.prevClose)) * 100).toFixed(2);
 
-    const jNifty = (((APP_STATE.tickCount * 13) % 9) - 4) * 0.45;
-    const niftyVal = (23146.15 + jNifty).toFixed(2);
-    const sensexVal = (74729.27 + jNifty * 3.2).toFixed(2);
-    const bankVal = (55844.00 + jNifty * 1.8).toFixed(2);
-    const vixVal = (14.06 - jNifty * 0.01).toFixed(2);
-    const idxN = document.getElementById("idx-nifty");
-    if (idxN) idxN.textContent = Number(niftyVal).toLocaleString("en-IN", { minimumFractionDigits: 2 });
-    const idxS = document.getElementById("idx-sensex");
-    if (idxS) idxS.textContent = Number(sensexVal).toLocaleString("en-IN", { minimumFractionDigits: 2 });
-    const idxB = document.getElementById("idx-bank");
-    if (idxB) idxB.textContent = Number(bankVal).toLocaleString("en-IN", { minimumFractionDigits: 2 });
-    const idxV = document.getElementById("idx-vix");
-    if (idxV) idxV.textContent = vixVal;
+    if (typeof window.applyLiveIndicesToTickerBar === "function") {
+      window.applyLiveIndicesToTickerBar();
+    }
 
     updateLiveHeaderPrice(s);
     if (APP_STATE.activeTab === "dossier") {

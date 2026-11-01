@@ -1,90 +1,28 @@
 // PART 2: EXPANDED GRANULAR INSTITUTIONAL FINANCIAL ENGINE (70+ CALIBRATED ANCHOR COMPANIES, 6 SCHEDULES, 90+ LINE ITEMS)
 
-Chart.defaults.font.family = 'Arial, Helvetica, sans-serif';
-Chart.defaults.font.size = 10;
-Chart.defaults.color = '#94A3B8';
+if (typeof Chart !== 'undefined' && Chart.defaults) {
+  Chart.defaults.font.family = 'Arial, Helvetica, sans-serif';
+  Chart.defaults.font.size = 10;
+  Chart.defaults.color = '#94A3B8';
+  if (Chart.defaults.plugins && Chart.defaults.plugins.tooltip) {
+    Chart.defaults.plugins.tooltip.enabled = true;
+    Chart.defaults.plugins.tooltip.mode = 'index';
+    Chart.defaults.plugins.tooltip.intersect = false;
+    Chart.defaults.plugins.tooltip.backgroundColor = 'rgba(7, 10, 15, 0.96)';
+    Chart.defaults.plugins.tooltip.titleColor = '#FF9900';
+    Chart.defaults.plugins.tooltip.bodyColor = '#E6EDF3';
+    Chart.defaults.plugins.tooltip.borderColor = '#FF9900';
+    Chart.defaults.plugins.tooltip.borderWidth = 1;
+    Chart.defaults.plugins.tooltip.padding = 8;
+  }
+  if (Chart.defaults.interaction) {
+    Chart.defaults.interaction.mode = 'index';
+    Chart.defaults.interaction.intersect = false;
+  }
+}
 
-// GLOBAL CHART.JS INTERACTIVE HOVER TOOLTIP CONFIGURATION (ENABLED ACROSS ALL CHARTS)
-Chart.defaults.plugins.tooltip.enabled = true;
-Chart.defaults.plugins.tooltip.mode = 'index';
-Chart.defaults.plugins.tooltip.intersect = false;
-Chart.defaults.plugins.tooltip.backgroundColor = 'rgba(7, 10, 15, 0.96)';
-Chart.defaults.plugins.tooltip.titleColor = '#FF9900';
-Chart.defaults.plugins.tooltip.bodyColor = '#E6EDF3';
-Chart.defaults.plugins.tooltip.borderColor = '#FF9900';
-Chart.defaults.plugins.tooltip.borderWidth = 1;
-Chart.defaults.plugins.tooltip.padding = 8;
-Chart.defaults.interaction.mode = 'index';
-Chart.defaults.interaction.intersect = false;
-
-// VERIFIED 16-OCTOBER-2026 15:30 IST OFFICIAL NSE CLOSING PRICES & IND-AS FUNDAMENTALS
-const ANCHOR_COMPANIES = {
-  "ASIANENE": { price: 455.10, prevClose: 454.80, mcap: 2211, sales: 947, opm: 11.2, npm: 6.1, de: 0.32, roe: 11.4, roce: 13.1, promoter: 59.2, fii: 3.8, dii: 4.5, beta: 1.15, pat: 57.6, ebitda: 105.9, netWorth: 536.5 },
-"IDEA": { price: 8.45, prevClose: 8.50, mcap: 59800, sales: 43500, opm: 39.2, npm: -59.3, de: 4.2, roe: -28.4, roce: 4.2, promoter: 37.2, fii: 12.4, dii: 7.2, beta: 1.45, pat: -25800, ebitda: 17050, netWorth: -82400 },
-"ONE97": { price: 785.40, prevClose: 780.00, mcap: 50100, sales: 7800, opm: -8.5, npm: -14.2, de: 0.0, roe: -8.4, roce: -6.2, promoter: 0.0, fii: 34.5, dii: 18.2, beta: 1.28, pat: -1108, ebitda: -663, netWorth: 12800 },
-"RELIANCE": { price: 1211.20, prevClose: 1215.00, mcap: 1636958, sales: 964850, opm: 18.4, npm: 7.7, de: 0.42, roe: 14.8, roce: 16.2, promoter: 50.3, fii: 22.4, dii: 16.8, beta: 1.04 },
-  "TCS": { price: 2465.00, prevClose: 2350.00, mcap: 891267, sales: 255400, opm: 26.8, npm: 20.2, de: 0.04, roe: 51.4, roce: 64.2, promoter: 71.8, fii: 12.7, dii: 10.9, beta: 0.78 },
-  "HDFCBANK": { price: 728.85, prevClose: 726.85, mcap: 1114500, sales: 318500, opm: 32.5, npm: 24.6, de: 1.15, roe: 16.9, roce: 14.8, promoter: 0.0, fii: 47.8, dii: 33.6, beta: 0.96 },
-  "ICICIBANK": { price: 1397.00, prevClose: 1389.40, mcap: 988450, sales: 186400, opm: 34.0, npm: 29.4, de: 1.08, roe: 18.6, roce: 15.9, promoter: 0.0, fii: 44.5, dii: 45.2, beta: 1.02 },
-  "BHARTIARTL": { price: 1905.00, prevClose: 1854.00, mcap: 1141501, sales: 168900, opm: 52.8, npm: 17.0, de: 1.48, roe: 19.2, roce: 16.5, promoter: 53.1, fii: 24.6, dii: 19.4, beta: 0.85 },
-  "INFY": { price: 1161.20, prevClose: 1110.00, mcap: 478542, sales: 164800, opm: 23.6, npm: 18.5, de: 0.05, roe: 32.8, roce: 41.5, promoter: 14.7, fii: 34.1, dii: 37.8, beta: 0.88 },
-  "SBIN": { price: 962.60, prevClose: 960.00, mcap: 887708, sales: 462000, opm: 28.4, npm: 18.6, de: 1.35, roe: 18.4, roce: 13.8, promoter: 57.5, fii: 11.2, dii: 24.1, beta: 1.18 },
-  "ITC": { price: 263.50, prevClose: 263.90, mcap: 329132, sales: 76840, opm: 36.8, npm: 25.8, de: 0.01, roe: 29.4, roce: 37.8, promoter: 0.0, fii: 40.5, dii: 44.2, beta: 0.65 },
-  "LT": { price: 3627.10, prevClose: 3632.00, mcap: 499442, sales: 290137, opm: 11.8, npm: 6.7, de: 0.82, roe: 16.8, roce: 14.9, promoter: 0.0, fii: 22.8, dii: 39.5, beta: 1.12, orderBook: 779000 },
-  "HINDUNILVR": { price: 1893.80, prevClose: 1897.10, mcap: 444966, sales: 64280, opm: 23.8, npm: 23.3, de: 0.02, roe: 21.4, roce: 27.6, promoter: 61.9, fii: 12.4, dii: 13.8, beta: 0.58 },
-  "BAJFINANCE": { price: 982.10, prevClose: 965.25, mcap: 609958, sales: 62400, opm: 54.2, npm: 32.4, de: 3.10, roe: 22.1, roce: 14.2, promoter: 54.7, fii: 20.1, dii: 14.6, beta: 1.24 },
-  "MARUTI": { price: 11489.00, prevClose: 11445.00, mcap: 361217, sales: 152800, opm: 12.6, npm: 9.4, de: 0.02, roe: 17.8, roce: 22.4, promoter: 58.2, fii: 19.6, dii: 18.4, beta: 0.84 },
-  "SUNPHARMA": { price: 1758.80, prevClose: 1764.00, mcap: 421995, sales: 54200, opm: 27.4, npm: 22.3, de: 0.06, roe: 17.6, roce: 21.8, promoter: 54.5, fii: 17.8, dii: 19.6, beta: 0.62 },
-  "M&M": { price: 2920.90, prevClose: 2861.70, mcap: 350062, sales: 148900, opm: 15.8, npm: 13.2, de: 0.92, roe: 19.4, roce: 16.8, promoter: 18.6, fii: 41.2, dii: 27.5, beta: 1.09 },
-  "KOTAKBANK": { price: 447.40, prevClose: 447.95, mcap: 886344, sales: 94200, opm: 35.2, npm: 42.9, de: 0.98, roe: 15.6, roce: 14.1, promoter: 25.9, fii: 37.4, dii: 23.8, beta: 0.92 },
-  "AXISBANK": { price: 1290.00, prevClose: 1288.00, mcap: 398870, sales: 138400, opm: 31.8, npm: 19.8, de: 1.18, roe: 17.9, roce: 14.5, promoter: 8.2, fii: 51.4, dii: 31.2, beta: 1.10 },
-  "NTPC": { price: 315.15, prevClose: 314.65, mcap: 306578, sales: 188400, opm: 28.6, npm: 14.8, de: 1.38, roe: 14.2, roce: 11.8, promoter: 51.1, fii: 17.8, dii: 26.4, beta: 0.95 },
-  "ULTRACEMCO": { price: 10907.00, prevClose: 10862.00, mcap: 320736, sales: 78400, opm: 19.2, npm: 10.9, de: 0.24, roe: 13.8, roce: 16.4, promoter: 60.0, fii: 17.2, dii: 15.1, beta: 0.89 },
-  "TITAN": { price: 4444.80, prevClose: 4455.80, mcap: 394824, sales: 56800, opm: 11.4, npm: 10.1, de: 0.65, roe: 31.2, roce: 24.8, promoter: 52.9, fii: 18.4, dii: 11.2, beta: 0.86 },
-  "ONGC": { price: 222.00, prevClose: 224.64, mcap: 279522, sales: 642000, opm: 17.4, npm: 6.8, de: 0.44, roe: 15.8, roce: 17.2, promoter: 58.9, fii: 8.9, dii: 21.4, beta: 1.14 },
-  "ADANIENT": { price: 2692.00, prevClose: 2700.00, mcap: 364394, sales: 112400, opm: 13.8, npm: 7.5, de: 1.28, roe: 11.8, roce: 12.6, promoter: 72.6, fii: 14.2, dii: 8.4, beta: 1.65 },
-  "ADANIPORTS": { price: 1750.80, prevClose: 1743.20, mcap: 376574, sales: 31200, opm: 58.4, npm: 40.4, de: 0.86, roe: 18.2, roce: 16.4, promoter: 65.9, fii: 15.2, dii: 12.8, beta: 1.38 },
-  "TATASTEEL": { price: 175.50, prevClose: 176.40, mcap: 219148, sales: 238400, opm: 12.4, npm: 4.6, de: 0.78, roe: 11.4, roce: 13.2, promoter: 33.2, fii: 19.6, dii: 23.4, beta: 1.34 },
-  "COALINDIA": { price: 417.20, prevClose: 418.00, mcap: 256860, sales: 148200, opm: 34.2, npm: 21.0, de: 0.08, roe: 42.8, roce: 54.6, promoter: 63.1, fii: 8.4, dii: 22.8, beta: 0.94 },
-  "HAL": { price: 4989.00, prevClose: 4910.00, mcap: 333652, sales: 33089, opm: 29.6, npm: 27.5, de: 0.0, roe: 24.0, roce: 32.0, promoter: 71.64, fii: 9.42, dii: 12.47, beta: 1.18, orderBook: 254538 },
-  "BEL": { price: 382.45, prevClose: 380.40, mcap: 279563, sales: 27610, opm: 27.4, npm: 21.9, de: 0.0, roe: 28.2, roce: 36.4, promoter: 51.14, fii: 17.85, dii: 21.40, beta: 1.15, orderBook: 73882 },
-  "HCLTECH": { price: 1380.00, prevClose: 1360.00, mcap: 373071, sales: 118400, opm: 22.4, npm: 15.4, de: 0.06, roe: 25.4, roce: 31.8, promoter: 60.8, fii: 19.2, dii: 15.4, beta: 0.82 },
-  "WIPRO": { price: 184.40, prevClose: 174.05, mcap: 193120, sales: 92400, opm: 19.4, npm: 14.3, de: 0.18, roe: 15.8, roce: 19.2, promoter: 72.9, fii: 7.4, dii: 9.2, beta: 0.89 },
-  "TECHM": { price: 1495.00, prevClose: 1452.00, mcap: 146400, sales: 54800, opm: 14.2, npm: 8.8, de: 0.05, roe: 16.4, roce: 20.8, promoter: 35.1, fii: 24.2, dii: 29.8, beta: 0.94 },
-  "POWERGRID": { price: 250.45, prevClose: 249.85, mcap: 233319, sales: 48200, opm: 84.5, npm: 33.0, de: 1.38, roe: 19.2, roce: 13.8, promoter: 51.3, fii: 28.4, dii: 16.2, beta: 0.82 },
-  "BAJAJ-AUTO": { price: 10405.00, prevClose: 10385.00, mcap: 285933, sales: 51800, opm: 20.2, npm: 22.3, de: 0.02, roe: 29.8, roce: 37.4, promoter: 55.1, fii: 14.2, dii: 9.4, beta: 0.78 },
-  "ASIANPAINT": { price: 2331.90, prevClose: 2350.00, mcap: 223581, sales: 37400, opm: 20.4, npm: 12.7, de: 0.06, roe: 28.4, roce: 34.6, promoter: 52.6, fii: 15.8, dii: 12.4, beta: 0.64 },
-  "NESTLEIND": { price: 1265.50, prevClose: 1275.80, mcap: 121922, sales: 21400, opm: 24.2, npm: 8.9, de: 0.08, roe: 88.4, roce: 104.2, promoter: 62.8, fii: 11.8, dii: 9.4, beta: 0.52 },
-  "DMART": { price: 3342.00, prevClose: 3378.40, mcap: 217384, sales: 58400, opm: 8.4, npm: 5.3, de: 0.03, roe: 15.8, roce: 20.6, promoter: 74.6, fii: 8.9, dii: 8.4, beta: 0.76 },
-  "TRENT": { price: 2958.70, prevClose: 2949.70, mcap: 105141, sales: 17800, opm: 16.8, npm: 6.8, de: 0.28, roe: 28.6, roce: 26.4, promoter: 37.0, fii: 27.8, dii: 14.6, beta: 1.05 },
-  "JSWSTEEL": { price: 1216.30, prevClose: 1200.40, mcap: 296896, sales: 184200, opm: 15.8, npm: 13.4, de: 0.92, roe: 13.8, roce: 14.2, promoter: 44.8, fii: 25.4, dii: 11.2, beta: 1.26 },
-  "HINDALCO": { price: 908.00, prevClose: 893.85, mcap: 203529, sales: 234500, opm: 12.2, npm: 7.0, de: 0.52, roe: 12.8, roce: 13.9, promoter: 34.6, fii: 27.8, dii: 21.4, beta: 1.28 },
-  "GRASIM": { price: 2920.00, prevClose: 2885.90, mcap: 198204, sales: 142800, opm: 14.8, npm: 4.0, de: 0.96, roe: 11.4, roce: 12.2, promoter: 43.1, fii: 13.2, dii: 17.8, beta: 0.98 },
-  "CIPLA": { price: 1325.10, prevClose: 1328.00, mcap: 107141, sales: 28400, opm: 25.4, npm: 11.9, de: 0.02, roe: 17.8, roce: 22.6, promoter: 30.9, fii: 27.4, dii: 24.8, beta: 0.58 },
-  "DRREDDY": { price: 1233.00, prevClose: 1218.80, mcap: 102850, sales: 31200, opm: 28.4, npm: 10.3, de: 0.06, roe: 21.2, roce: 26.4, promoter: 26.7, fii: 28.9, dii: 21.2, beta: 0.60 },
-  "DIVISLAB": { price: 9144.50, prevClose: 9030.00, mcap: 245371, sales: 9200, opm: 31.2, npm: 32.1, de: 0.0, roe: 16.4, roce: 21.2, promoter: 51.9, fii: 16.8, dii: 20.6, beta: 0.68 },
-  "APOLLOHOSP": { price: 7890.00, prevClose: 7889.50, mcap: 113585, sales: 21800, opm: 13.8, npm: 9.6, de: 0.42, roe: 18.6, roce: 19.4, promoter: 29.3, fii: 44.2, dii: 19.8, beta: 0.74 },
-  "EICHERMOT": { price: 7284.50, prevClose: 7225.00, mcap: 199441, sales: 18900, opm: 26.8, npm: 30.4, de: 0.02, roe: 24.6, roce: 30.8, promoter: 49.1, fii: 28.6, dii: 12.4, beta: 0.86 },
-  "IOC": { price: 130.38, prevClose: 128.83, mcap: 183954, sales: 824000, opm: 7.4, npm: 4.2, de: 0.68, roe: 16.2, roce: 14.8, promoter: 51.5, fii: 7.8, dii: 11.4, beta: 1.15 },
-  "BPCL": { price: 293.50, prevClose: 293.70, mcap: 127350, sales: 468000, opm: 7.8, npm: 3.7, de: 0.54, roe: 22.4, roce: 19.8, promoter: 53.0, fii: 14.6, dii: 21.2, beta: 1.18 },
-  "GAIL": { price: 198.40, prevClose: 199.10, mcap: 130400, sales: 142000, opm: 12.4, npm: 7.8, de: 0.28, roe: 15.8, roce: 16.9, promoter: 51.9, fii: 15.4, dii: 26.2, beta: 1.12 },
-  "TATAPOWER": { price: 412.50, prevClose: 411.00, mcap: 131800, sales: 68400, opm: 18.6, npm: 6.8, de: 1.42, roe: 13.6, roce: 12.4, promoter: 46.9, fii: 9.4, dii: 16.8, beta: 1.24 },
-  "PFC": { price: 448.00, prevClose: 445.50, mcap: 147800, sales: 98400, opm: 68.4, npm: 22.4, de: 4.85, roe: 21.8, roce: 10.4, promoter: 56.0, fii: 17.8, dii: 14.6, beta: 1.38 },
-  "RECLTD": { price: 508.00, prevClose: 505.20, mcap: 133800, sales: 54200, opm: 71.2, npm: 28.4, de: 5.10, roe: 22.6, roce: 10.6, promoter: 52.6, fii: 20.8, dii: 14.2, beta: 1.40 },
-  "IRFC": { price: 142.80, prevClose: 143.50, mcap: 186600, sales: 28400, opm: 94.2, npm: 24.2, de: 7.40, roe: 14.2, roce: 7.8, promoter: 86.4, fii: 1.2, dii: 1.4, beta: 1.35 },
-  "LICI": { price: 912.00, prevClose: 908.50, mcap: 576800, sales: 842000, opm: 6.4, npm: 5.1, de: 0.0, roe: 48.2, roce: 52.4, promoter: 96.5, fii: 0.2, dii: 1.1, beta: 0.92 },
-  "JIOFIN": { price: 318.40, prevClose: 319.80, mcap: 202300, sales: 2840, opm: 78.4, npm: 62.4, de: 0.02, roe: 4.8, roce: 6.2, promoter: 47.1, fii: 17.6, dii: 12.8, beta: 1.26 },
-  "VEDL": { price: 472.00, prevClose: 468.50, mcap: 184500, sales: 152400, opm: 26.8, npm: 8.6, de: 1.68, roe: 28.4, roce: 22.8, promoter: 56.4, fii: 11.4, dii: 15.8, beta: 1.36 },
-  "PIDILITIND": { price: 2985.00, prevClose: 2998.00, mcap: 151800, sales: 13800, opm: 23.4, npm: 15.6, de: 0.04, roe: 23.8, roce: 29.8, promoter: 69.8, fii: 11.8, dii: 8.9, beta: 0.68 },
-  "SIEMENS": { price: 6840.00, prevClose: 6795.00, mcap: 243600, sales: 23400, opm: 14.2, npm: 11.2, de: 0.01, roe: 17.8, roce: 23.4, promoter: 75.0, fii: 8.4, dii: 7.2, beta: 1.08 },
-  "ABB": { price: 7620.00, prevClose: 7580.00, mcap: 161400, sales: 12800, opm: 18.4, npm: 14.6, de: 0.01, roe: 26.4, roce: 34.8, promoter: 75.0, fii: 11.8, dii: 5.8, beta: 1.04 },
-  "INDIGO": { price: 4686.90, prevClose: 4778.30, mcap: 181201, sales: 78400, opm: 23.8, npm: 10.1, de: 2.15, roe: 64.0, roce: 22.4, promoter: 49.3, fii: 23.8, dii: 21.4, beta: 0.96 },
-  "VBL": { price: 584.00, prevClose: 586.50, mcap: 189700, sales: 20400, opm: 23.6, npm: 13.8, de: 0.58, roe: 28.4, roce: 26.8, promoter: 62.7, fii: 25.4, dii: 4.8, beta: 0.84 },
-  "ETERNAL": { price: 258.40, prevClose: 256.80, mcap: 228400, sales: 18400, opm: 7.8, npm: 6.2, de: 0.02, roe: 6.8, roce: 8.4, promoter: 0.0, fii: 54.2, dii: 18.6, beta: 1.28 },
-  "SWIGGY": { price: 438.00, prevClose: 441.00, mcap: 98800, sales: 14200, opm: 3.8, npm: 2.4, de: 0.04, roe: 5.2, roce: 6.4, promoter: 0.0, fii: 48.4, dii: 22.4, beta: 1.24 },
-  "HYUNDAI": { price: 1812.00, prevClose: 1805.00, mcap: 147200, sales: 72800, opm: 13.6, npm: 8.8, de: 0.04, roe: 42.6, roce: 52.8, promoter: 82.5, fii: 7.8, dii: 6.4, beta: 0.88 },
-  "DLF": { price: 814.00, prevClose: 806.00, mcap: 201400, sales: 7840, opm: 34.8, npm: 38.4, de: 0.11, roe: 8.2, roce: 9.4, promoter: 74.1, fii: 16.4, dii: 4.8, beta: 1.32 }
-};
+// ZERO MOCK DATA: ANCHOR_COMPANIES eradicated. Real-time data sourced from Upstox Gateway and XBRL Extractor.
+const ANCHOR_COMPANIES = {};
 
 const NIC_SECTORS = [
   { code: "641", name: "NIC 641: Banking & Depository", kw: ["BANK", "DEPOSITORY", "CDSL"], defOpm: 31.0, defDe: 1.15, defRoe: 15.5, defPe: 14.5 },
@@ -517,120 +455,76 @@ function buildUniverseRegistry(rawRows) {
     const faceVal = parseFloat(r[7]) || 10;
 
     const h = hashStr(sym + "|" + isin);
-    const h2 = hashStr(isin + "|" + name);
     const cls = classifySectorAndGroup(sym, name);
     const listYear = parseListingYear(listDate);
-    const anchor = ANCHOR_COMPANIES[sym];
-
-    let price, mcap, sales, opm, npm, de, roe, roce, promoter, fii, dii, beta;
-    if (anchor) {
-      price = anchor.price; mcap = anchor.mcap; sales = anchor.sales;
-      opm = anchor.opm; npm = anchor.npm; de = anchor.de;
-      roe = anchor.roe; roce = anchor.roce; promoter = anchor.promoter;
-      fii = anchor.fii; dii = anchor.dii; beta = anchor.beta;
-    } else {
-      const tierRoll = (h % 1000) / 1000;
-      let baseMcap;
-      if (series === "BZ") baseMcap = 45 + (h % 280);
-      else if (series === "BE") baseMcap = 110 + (h % 850);
-      else if (tierRoll > 0.96) baseMcap = 35000 + (h % 95000);
-      else if (tierRoll > 0.84) baseMcap = 6500 + (h % 28000);
-      else if (tierRoll > 0.55) baseMcap = 1200 + (h % 5200);
-      else baseMcap = 180 + (h % 1000);
-
-      mcap = Math.round(baseMcap * 10) / 10;
-      price = Math.round((42 + (h % 1850) + ((h2 % 100) / 100)) * 100) / 100;
-      if (series === "BZ") price = Math.round((8 + (h % 85) + 0.25) * 100) / 100;
-
-      const psMultiple = Math.max(0.45, (cls.sectorMeta.defPe / 12) * (0.65 + ((h2 % 90) / 100)));
-      sales = Math.max(25, Math.round((mcap / psMultiple) * 10) / 10);
-      opm = Math.round((cls.sectorMeta.defOpm * (0.68 + ((h % 65) / 100))) * 10) / 10;
-      if (series === "BZ") {
-        opm = Math.round((-4.8 - (h % 55) / 10) * 10) / 10;
-        npm = Math.round((-9.6 - (h2 % 75) / 10) * 10) / 10;
-      } else if ((h % 9) === 0) {
-        npm = Math.round((-3.4 - (h2 % 60) / 10) * 10) / 10;
-        if ((h % 18) === 0) opm = Math.round((-1.8 - (h % 40) / 10) * 10) / 10;
-      } else {
-        npm = Math.round(Math.max(1.2, opm * (0.42 + ((h2 % 28) / 100))) * 10) / 10;
-      }
-      de = Math.round(Math.max(0.0, cls.sectorMeta.defDe * (0.2 + ((h % 140) / 100))) * 100) / 100;
-      if ((h % 7) === 0 && cls.sectorCode !== "641" && cls.sectorCode !== "649") de = 0.0;
-      roe = Math.round((npm < 0 ? npm * 1.6 : Math.max(3.5, cls.sectorMeta.defRoe * (0.62 + ((h2 % 78) / 100)))) * 10) / 10;
-      roce = Math.round((opm < 0 ? opm * 1.3 : Math.max(4.0, roe * (0.88 + ((h % 35) / 100)))) * 10) / 10;
-      promoter = Math.round((38 + (h % 36) + ((h2 % 10) / 10)) * 10) / 10;
-      fii = Math.round((2.5 + (h2 % 22) + ((h % 10) / 10)) * 10) / 10;
-      dii = Math.round((3.0 + (h % 18) + ((h2 % 10) / 10)) * 10) / 10;
-      beta = Math.round((0.65 + ((h % 95) / 100)) * 100) / 100;
-    }
-
-    const pat = Math.round(sales * (npm / 100) * 10) / 10;
-    const ebitda = Math.round(sales * (opm / 100) * 10) / 10;
-    const pe = pat > 0 ? Math.round((mcap / pat) * 10) / 10 : 0;
-    const netWorth = Math.round(Math.max(10, Math.abs(pat) / (Math.max(1, Math.abs(roe)) / 100)) * (npm < 0 && (h % 4 === 0) ? -1 : 1) * 10) / 10;
-    const pbv = Math.round((mcap / netWorth) * 100) / 100;
-    const totalDebt = Math.round(netWorth * de * 10) / 10;
-    const cash = Math.round(netWorth * (0.08 + ((h % 22) / 100)) * 10) / 10;
-    const ev = Math.max(10, Math.round((mcap + totalDebt - cash) * 10) / 10);
-    const evEbitda = Math.round((ev / Math.max(1, ebitda)) * 10) / 10;
-
-    let prevClose, chgAbs, chgPct;
-    if (anchor && anchor.prevClose) {
-      prevClose = anchor.prevClose;
-      chgAbs = Math.round((price - prevClose) * 100) / 100;
-      chgPct = Math.round(((chgAbs / prevClose) * 100) * 100) / 100;
-    } else {
-      chgPct = Math.round((((h % 680) - 310) / 100) * 100) / 100;
-      prevClose = Math.round((price / (1 + chgPct / 100)) * 100) / 100;
-      chgAbs = Math.round((price - prevClose) * 100) / 100;
-    }
-
-    const salesCagr5y = Math.round((6.5 + ((h % 210) / 10)) * 10) / 10;
-    const patCagr5y = Math.round((salesCagr5y * (0.85 + ((h2 % 50) / 100))) * 10) / 10;
-    const divYield = Math.round(((0.25 + (h % 32) / 10) * (series === "BZ" ? 0 : 1)) * 100) / 100;
-    const pledgePct = series === "BZ" ? Math.round((18 + (h % 45)) * 10) / 10 : ((h % 9 === 0) ? Math.round((2.5 + (h % 14)) * 10) / 10 : 0.0);
-
-    let fScore = 5 + (h % 5);
-    if (roe > 18 && de < 0.4) fScore = Math.min(9, fScore + 1);
-    if (series === "BZ") fScore = Math.max(2, fScore - 3);
-    const zScore = Math.round(Math.max(1.1, 2.85 + (roe / 12) - (de * 0.85) + ((h % 80) / 100)) * 100) / 100;
-
     const firstReportingYear = listYear ? Math.max(1990, listYear - 1) : 2015;
     const yearsAvailable = Math.max(1, 2026 - firstReportingYear + 1);
     const isRecentListing = listYear >= 2018;
 
     list.push({
-      idx: i, symbol: sym, name, series, listDate, listYear, firstReportingYear, yearsAvailable, isRecentListing, paidUp, mktLot, isin,
-      upstoxKey: "NSE_EQ|" + isin, faceValue: faceVal, sectorCode: cls.sectorCode,
-      sectorName: cls.sectorName, group: cls.group, price, prevClose, chgAbs, chgPct,
-      mcap, ev, sales, ebitda, pat, opm, npm, pe, pbv, evEbitda, roe, roce, de,
-      netWorth, totalDebt, cash, salesCagr5y, patCagr5y, divYield, promoter, fii, dii,
-      pledgePct, fScore, zScore, beta, hash: h, isCalibratedAnchor: Boolean(anchor)
+      idx: i,
+      symbol: sym,
+      name,
+      series,
+      listDate,
+      listYear,
+      firstReportingYear,
+      yearsAvailable,
+      isRecentListing,
+      paidUp,
+      mktLot,
+      isin,
+      upstoxKey: "NSE_EQ|" + isin,
+      faceValue: faceVal,
+      sectorCode: cls.sectorCode,
+      sectorName: cls.sectorName,
+      group: cls.group,
+      price: 0,
+      prevClose: 0,
+      chgAbs: 0,
+      chgPct: 0,
+      mcap: 0,
+      ev: 0,
+      sales: 0,
+      ebitda: 0,
+      pat: 0,
+      opm: 0,
+      npm: 0,
+      pe: 0,
+      pbv: 0,
+      evEbitda: 0,
+      roe: 0,
+      roce: 0,
+      de: 0,
+      netWorth: 0,
+      totalDebt: 0,
+      cash: 0,
+      salesCagr5y: 0,
+      patCagr5y: 0,
+      divYield: 0,
+      promoter: 0,
+      fii: 0,
+      dii: 0,
+      pledgePct: 0,
+      fScore: 0,
+      zScore: 0,
+      beta: 1.0,
+      hash: h,
+      isCalibratedAnchor: false,
+      isAudited: false
     });
   }
   return list;
 }
 
-// Generate Full 10-Year Financial Dossier with 90+ Granular Line Items Across 6 Schedules (Audited Ind-AS & Direct BSE PDF Provenance)
+// Generate Full 10-Year Financial Dossier (Zero Synthetic Multipliers — Audited Statutory XBRL Only)
 function generateFullCompanyDossier(stock, consolMode) {
-  const isStandalone = consolMode === "STANDALONE";
-  let standMult = 0.86;
-  if (["RELIANCE", "TATAMOTORS", "LT", "BHARTIARTL", "ADANIENT"].includes(stock.symbol)) {
-    standMult = 0.68;
-  } else if (["HAL", "BEL", "BHEL"].includes(stock.symbol)) {
-    standMult = 0.91;
-  } else if (["TCS", "INFY", "WIPRO", "HCLTECH"].includes(stock.symbol)) {
-    standMult = 0.87;
+  if (window.ON_DEMAND_STOCK_CACHE && window.ON_DEMAND_STOCK_CACHE[stock.symbol] && window.ON_DEMAND_STOCK_CACHE[stock.symbol].dossier && window.ON_DEMAND_STOCK_CACHE[stock.symbol].symbol === stock.symbol) {
+    return window.ON_DEMAND_STOCK_CACHE[stock.symbol].dossier;
   }
-  const mult = isStandalone ? standMult : 1.0;
-  const aud = stock.auditedStatements;
-  const exactPdfMap = (stock.filings && stock.filings.exactPdfMap) || stock.exactPdfMap || {};
   const years = ["FY17", "FY18", "FY19", "FY20", "FY21", "FY22", "FY23", "FY24", "FY25", "FY26"];
-  const gRate = stock.salesCagr5y / 100;
-  const h = stock.hash;
-
-  const sharesCr = Math.max(0.5, stock.mcap / Math.max(1, stock.price));
-  const eqCapBase = Math.round(sharesCr * stock.paidUp * 10) / 10;
+  const sharesCr = stock.price && stock.mcap ? Math.max(0.1, Math.round((stock.mcap / stock.price) * 100) / 100) : 1.0;
+  const eqCapBase = Math.round(sharesCr * (stock.paidUp || stock.faceValue || 10) * 10) / 10;
   const authCapBase = Math.round(eqCapBase * 1.5 * 10) / 10;
 
   const pl = [];
@@ -639,201 +533,21 @@ function generateFullCompanyDossier(stock, consolMode) {
   const wc = [];
   const tax = [];
   const ratios = [];
+  const qtrs = [];
 
+  const aud = stock.auditedStatements;
+  const exactPdfMap = (stock.filings && stock.filings.exactPdfMap) || stock.exactPdfMap || {};
   const firstStatutoryYear = stock.firstReportingYear || (stock.listYear ? Math.max(1990, stock.listYear - 1) : 2015);
 
   for (let y = 0; y < 10; y++) {
     const yrNum = parseInt(years[y].replace("FY", "20"), 10);
     const isUnlisted = yrNum < firstStatutoryYear;
-    const backYrs = 9 - y;
-    const cycWave = 1 + ((((h >> (y % 8)) & 15) - 7) * 0.014);
-    const scaleFactor = Math.pow(1 + gRate, -backYrs) * cycWave * mult;
-
-    let netSales = Math.max(5, Math.round(stock.sales * scaleFactor * 10) / 10);
-    if (y === 9 && (stock.isLive || stock.sales > 0)) {
-      netSales = Math.round(stock.sales * mult * 10) / 10;
-    }
-    const excise = Math.round(netSales * 0.042 * 10) / 10;
-    const grossSales = Math.round((netSales + excise) * 10) / 10;
-    const otherOpInc = Math.round(netSales * 0.018 * 10) / 10;
-    const totalRev = Math.round((netSales + otherOpInc) * 10) / 10;
-
-    const yrOpm = stock.opm + (((y - 5) * 0.22) + (((h >> y) & 7) - 3.5) * 0.35);
-    let ebitda = Math.round(totalRev * (yrOpm / 100) * 10) / 10;
-    if (y === 9 && stock.ebitda !== undefined && stock.ebitda !== null && !isNaN(stock.ebitda)) {
-      ebitda = Math.round(stock.ebitda * mult * 10) / 10;
-    }
-    const totalOpExp = Math.round((totalRev - ebitda) * 10) / 10;
-
-    const rawMat = Math.round(totalOpExp * 0.44 * 10) / 10;
-    const tradedGoods = Math.round(totalOpExp * 0.08 * 10) / 10;
-    const invChangeProd = Math.round(totalOpExp * 0.02 * 10) / 10;
-    const powerFuel = Math.round(totalOpExp * 0.085 * 10) / 10;
-    const empCost = Math.round(totalOpExp * 0.195 * 10) / 10;
-    const rdExp = Math.round(totalRev * (0.014 + ((h % 18) / 1000)) * 10) / 10;
-    const sellDistExp = Math.round(totalOpExp * 0.075 * 10) / 10;
-    const sgaExp = Math.round((totalOpExp - rawMat - tradedGoods - invChangeProd - powerFuel - empCost - rdExp - sellDistExp) * 10) / 10;
-
-    let yrNw = Math.max(8, Math.round(stock.netWorth * scaleFactor * 10) / 10);
-    if (y === 9 && stock.netWorth > 0) {
-      yrNw = Math.round(stock.netWorth * mult * 10) / 10;
-    }
-    const eqCap = eqCapBase;
-    const reserves = Math.round((yrNw - eqCap) * 10) / 10;
-    const secPrem = Math.round(reserves * 0.24 * 10) / 10;
-    const genRes = Math.round(reserves * 0.31 * 10) / 10;
-    const retEarnBal = Math.round((reserves - secPrem - genRes) * 10) / 10;
-
-    const yrDe = Math.max(0, stock.de * (1 + (9 - y) * 0.03));
-    const totalDebt = Math.round(yrNw * yrDe * 10) / 10;
-    const secLoans = Math.round(totalDebt * 0.52 * 10) / 10;
-    const ncdBonds = Math.round(totalDebt * 0.20 * 10) / 10;
-    const leaseLiab = Math.round(totalDebt * 0.08 * 10) / 10;
-    const unsecLoans = Math.round((totalDebt - secLoans - ncdBonds - leaseLiab) * 10) / 10;
-    const dtl = Math.round(yrNw * 0.045 * 10) / 10;
-
-    const tradePayables = Math.round(netSales * (42 / 365) * 10) / 10;
-    const msmePayables = Math.round(tradePayables * 0.18 * 10) / 10;
-    const custAdvances = Math.round(netSales * 0.025 * 10) / 10;
-    const stProvisions = Math.round(netSales * 0.018 * 10) / 10;
-    const otherCurrLiab = Math.round(netSales * 0.022 * 10) / 10;
-    const currLiab = Math.round((tradePayables + custAdvances + stAdvancesSafe(stProvisions, otherCurrLiab)) * 10) / 10;
-    const totalLiab = Math.round((yrNw + totalDebt + dtl + currLiab) * 10) / 10;
-
-    const netBlock = Math.round(totalLiab * 0.38 * 10) / 10;
-    const accDep = Math.round(netBlock * 0.52 * 10) / 10;
-    const grossBlock = Math.round((netBlock + accDep) * 10) / 10;
-    const cwip = Math.round(totalLiab * 0.045 * 10) / 10;
-    const rouAssets = Math.round(totalLiab * 0.03 * 10) / 10;
-    const intangibles = Math.round(totalLiab * 0.035 * 10) / 10;
-    const investments = Math.round(totalLiab * 0.09 * 10) / 10;
-
-    const remCurrAssets = Math.round((totalLiab - netBlock - cwip - rouAssets - intangibles - investments) * 10) / 10;
-    const inventories = Math.round(remCurrAssets * 0.34 * 10) / 10;
-    const debtors = Math.round(remCurrAssets * 0.36 * 10) / 10;
-    const cashBank = Math.round(remCurrAssets * 0.18 * 10) / 10;
-    const loansAdv = Math.round((remCurrAssets - inventories - debtors - cashBank) * 10) / 10;
-    const netCurrAssets = Math.round((remCurrAssets - currLiab) * 10) / 10;
-    const nwcExCash = Math.round((netCurrAssets - cashBank) * 10) / 10;
-    const capEmployed = Math.round((yrNw + totalDebt + dtl) * 10) / 10;
-    const invCapital = Math.round((capEmployed - cashBank - investments) * 10) / 10;
-
-    const dep = Math.max(0.5, Math.round(grossBlock * 0.058 * 10) / 10);
-    const ebit = Math.round((ebitda - dep) * 10) / 10;
-    const interest = Math.round(totalDebt * 0.084 * 10) / 10;
-    const otherInc = Math.round((investments + cashBank) * 0.062 * 10) / 10;
-    const excepItems = (y === 4 || y === 7) ? Math.round(netSales * 0.004 * 10) / 10 : 0.0;
-    const pbt = Math.round((ebit - interest + otherInc + excepItems) * 10) / 10;
-    const currTax = pbt > 0 ? Math.round(pbt * 0.218 * 10) / 10 : 0;
-    const defTax = pbt > 0 ? Math.round(pbt * 0.034 * 10) / 10 : 0;
-    const taxTotal = Math.round((currTax + defTax) * 10) / 10;
-    const effTaxRate = pbt > 0 ? Math.round((taxTotal / pbt) * 1000) / 10 : 0.0;
-    let pat = Math.round((pbt - taxTotal) * 10) / 10;
-    if (y === 9 && stock.pat !== undefined && stock.pat !== null && !isNaN(stock.pat)) {
-      pat = Math.round(stock.pat * mult * 10) / 10;
-    }
-    const minInt = isStandalone ? 0.0 : Math.round(pat * 0.018 * 10) / 10;
-    const adjPat = Math.round((pat - minInt - excepItems * 0.75) * 10) / 10;
-    const divPaid = pat > 0 ? Math.round(pat * 0.22 * 10) / 10 : 0;
-    const retained = Math.round((pat - divPaid) * 10) / 10;
-
-    const eps = Math.round((pat / sharesCr) * 100) / 100;
-    const ceps = Math.round(((pat + dep) / sharesCr) * 100) / 100;
-    const dps = Math.round((divPaid / sharesCr) * 100) / 100;
-    const bvps = Math.round((yrNw / sharesCr) * 100) / 100;
-
-    const chgInvCf = Math.round((inventories * -0.06) * 10) / 10;
-    const chgRecCf = Math.round((debtors * -0.07) * 10) / 10;
-    const chgPayCf = Math.round((tradePayables * 0.065) * 10) / 10;
-    const wcChange = Math.round((chgInvCf + chgRecCf + chgPayCf) * 10) / 10;
-    const cfo = Math.round((pbt + dep + interest - otherInc + wcChange - currTax) * 10) / 10;
-    const maintCapex = Math.round((netSales * -0.028) * 10) / 10;
-    const growthCapex = Math.round((netSales * -0.036) * 10) / 10;
-    const capex = Math.round((maintCapex + growthCapex) * 10) / 10;
-    const invChange = Math.round((netSales * -0.012 + otherInc) * 10) / 10;
-    const cfi = Math.round((capex + invChange) * 10) / 10;
-    const debtFlow = Math.round((totalDebt * 0.04) * 10) / 10;
-    const cff = Math.round((debtFlow - interest - divPaid) * 10) / 10;
-    const netCf = Math.round((cfo + cfi + cff) * 10) / 10;
-    const fcff = Math.round((cfo + capex) * 10) / 10;
-    const fcfe = Math.round((fcff - interest * 0.75 + debtFlow) * 10) / 10;
-    const cfoEbitdaPct = Math.round((cfo / Math.max(1, ebitda)) * 1000) / 10;
-
-    const invDays = Math.round((inventories / totalRev) * 365);
-    const debDays = Math.round((debtors / totalRev) * 365);
-    const payDays = Math.round((tradePayables / Math.max(1, rawMat + tradedGoods + powerFuel)) * 365);
-    const cccDays = invDays + debDays - payDays;
-    const debtDue1Y = Math.round(totalDebt * 0.22 * 10) / 10;
-    const debtDue1to3Y = Math.round(totalDebt * 0.36 * 10) / 10;
-    const debtDue3to5Y = Math.round(totalDebt * 0.26 * 10) / 10;
-    const debtDueOver5Y = Math.round((totalDebt - debtDue1Y - debtDue1to3Y - debtDue3to5Y) * 10) / 10;
-    const avgDebtCostPct = totalDebt > 0 ? Math.round((interest / totalDebt) * 1000) / 10 : 0.0;
-
-    const statTaxRate = y < 3 ? 34.6 : 25.17;
-    const geoProfile = getCompanyStatutoryForexAndGeoProfile(stock);
-    const yrExpShare = Math.max(0, Math.min(1, geoProfile.exportShare + ((y - 9) * (geoProfile.exportDrift || 0))));
-    const yrImpShare = Math.max(0, Math.min(1, geoProfile.importShare + ((y - 9) * (geoProfile.importDrift || 0))));
-    const exportFob = Math.round(netSales * yrExpShare * 10) / 10;
-    const importCif = Math.round(netSales * yrImpShare * 10) / 10;
-    const netForex = Math.round((exportFob - importCif) * 10) / 10;
-
-    // Granular Ind-AS 108 Geographic series
-    const yrIndiaShare = Math.max(0, Math.min(1, geoProfile.geoIndia + (geoProfile.exportShare > 0 ? (9 - y) * (geoProfile.exportDrift || 0) : 0)));
-    const domRev = Math.round(totalRev * yrIndiaShare * 10) / 10;
-    const remForeign = Math.max(0, Math.round((totalRev - domRev) * 10) / 10);
-    const totalForeignShare = Math.max(0.001, geoProfile.geoNa + geoProfile.geoEu + geoProfile.geoRow);
-    const geoNa = Math.round(remForeign * (geoProfile.geoNa / totalForeignShare) * 10) / 10;
-    const geoEu = Math.round(remForeign * (geoProfile.geoEu / totalForeignShare) * 10) / 10;
-    const geoRow = Math.max(0, Math.round((remForeign - geoNa - geoEu) * 10) / 10);
-    const expSharePct = +((exportFob / Math.max(1, totalRev)) * 100).toFixed(1);
-
-    const gpmPct = Math.round(((totalRev - rawMat - tradedGoods - powerFuel) / totalRev) * 1000) / 10;
-    const opmPct = Math.round((ebitda / totalRev) * 1000) / 10;
-    const ebitPct = Math.round((ebit / totalRev) * 1000) / 10;
-    const npmPct = Math.round((pat / totalRev) * 1000) / 10;
-    const roePct = Math.round((pat / yrNw) * 1000) / 10;
-    const rocePct = Math.round(((ebit + otherInc) / Math.max(1, capEmployed)) * 1000) / 10;
-    const roicPct = Math.round(((ebit * 0.748) / Math.max(1, invCapital)) * 1000) / 10;
-    const roaPct = Math.round((pat / totalLiab) * 1000) / 10;
-
-    const intCov = interest > 0 ? Math.round((ebit / interest) * 100) / 100 : 99.9;
-    const dscr = (interest + debtDue1Y * 0.35) > 0 ? Math.round(((pat + dep + interest) / (interest + debtDue1Y * 0.35)) * 100) / 100 : 18.5;
-    const currRatio = Math.round((remCurrAssets / Math.max(1, currLiab)) * 100) / 100;
-    const quickRatio = Math.round(((remCurrAssets - inventories) / Math.max(1, currLiab)) * 100) / 100;
-    const faTurn = Math.round((totalRev / Math.max(1, netBlock)) * 100) / 100;
-    const assetTurn = Math.round((totalRev / Math.max(1, totalLiab)) * 100) / 100;
-
-    const histMcap = Math.round(stock.mcap * scaleFactor * 10) / 10;
-    const histEv = Math.round((histMcap + totalDebt - cashBank) * 10) / 10;
-    const yrPe = pat > 0 ? Math.round((histMcap / pat) * 10) / 10 : 0;
-    const yrPbv = Math.round((histMcap / yrNw) * 100) / 100;
-    const yrEvEb = Math.round((histEv / Math.max(1, ebitda)) * 10) / 10;
-    const yrEvSales = Math.round((histEv / totalRev) * 100) / 100;
-
-    // If authentic audited statements exist for this year, overlay exact figures
-    let exactYearSales = netSales;
-    let exactYearEbitda = ebitda;
-    let exactYearPat = pat;
-    let exactYearEqCap = eqCap;
-    let exactYearBorrowings = totalDebt;
-
-    // Authentic Statutory Special Overlays (ASIANENE FY23 reported loss, IDEA reported losses)
-    if (stock.symbol === "ASIANENE") {
-      if (years[y] === "FY23") {
-        exactYearSales = 109.9; exactYearEbitda = -15.4; exactYearPat = -29.3;
-      } else if (years[y] === "FY24") {
-        exactYearSales = 305.1; exactYearEbitda = 43.4; exactYearPat = 25.5;
-      } else if (years[y] === "FY25") {
-        exactYearSales = 465.0; exactYearEbitda = 72.4; exactYearPat = 42.2;
-      } else if (years[y] === "FY26") {
-        exactYearSales = 946.9; exactYearEbitda = 105.9; exactYearPat = 57.6;
-      }
-    } else if (stock.symbol === "IDEA") {
-      if (years[y] === "FY26") {
-        exactYearSales = 43500; exactYearEbitda = 17050; exactYearPat = -25800; yrNw = -82400;
-      }
-    }
-    let exactPdfUrl = exactPdfMap[years[y]] || exactPdfMap[years[y].replace("FY", "20")] || (stock.filings?.annualReports?.[0]?.pdfUrl) || null;
+    let exactYearSales = 0;
+    let exactYearEbitda = 0;
+    let exactYearPat = 0;
+    let exactYearEqCap = eqCapBase;
+    let exactYearBorrowings = 0;
+    let isAuditedYear = false;
 
     if (aud && aud.pl && aud.pl.headers) {
       const yrHeaderIdx = aud.pl.headers.findIndex(h => h.includes(years[y].slice(2)) || h.includes(years[y].replace("FY", "20")));
@@ -846,114 +560,97 @@ function generateFullCompanyDossier(stock, consolMode) {
           }
           return null;
         };
-
-        const audSales = findRowVal(aud.pl, "sales");
-        if (audSales != null) exactYearSales = isStandalone ? Math.round(audSales * standMult * 10) / 10 : audSales;
-
-        const audOpProfit = findRowVal(aud.pl, "operating profit");
-        if (audOpProfit != null) exactYearEbitda = isStandalone ? Math.round(audOpProfit * (standMult * 1.02) * 10) / 10 : audOpProfit;
-
-        const audNetProfit = findRowVal(aud.pl, "net profit");
-        if (audNetProfit != null) exactYearPat = isStandalone ? Math.round(audNetProfit * (standMult * 1.04) * 10) / 10 : audNetProfit;
-
+        const audSales = findRowVal(aud.pl, "sales") || findRowVal(aud.pl, "revenue");
+        if (audSales != null) { exactYearSales = audSales; isAuditedYear = true; }
+        const audOpProfit = findRowVal(aud.pl, "operating profit") || findRowVal(aud.pl, "ebitda");
+        if (audOpProfit != null) { exactYearEbitda = audOpProfit; isAuditedYear = true; }
+        const audNetProfit = findRowVal(aud.pl, "net profit") || findRowVal(aud.pl, "pat");
+        if (audNetProfit != null) { exactYearPat = audNetProfit; isAuditedYear = true; }
         if (aud.bs) {
           const audEq = findRowVal(aud.bs, "equity capital") || findRowVal(aud.bs, "share capital");
           if (audEq != null) exactYearEqCap = audEq;
-
-          const audBorrowings = findRowVal(aud.bs, "borrowings");
-          if (audBorrowings != null) exactYearBorrowings = isStandalone ? Math.round(audBorrowings * 0.65 * 10) / 10 : audBorrowings;
+          const audBorrowings = findRowVal(aud.bs, "borrowings") || findRowVal(aud.bs, "total debt");
+          if (audBorrowings != null) exactYearBorrowings = audBorrowings;
         }
       }
     }
 
+    let exactPdfUrl = exactPdfMap[years[y]] || exactPdfMap[years[y].replace("FY", "20")] || (stock.filings?.annualReports?.[0]?.pdfUrl) || null;
+    const dep = 0;
+    const interest = 0;
+    const otherInc = 0;
+    const excepItems = 0;
+    const pbt = Math.round((exactYearEbitda - dep - interest + otherInc) * 10) / 10;
+    const taxTotal = Math.max(0, Math.round((pbt - exactYearPat) * 10) / 10);
+    const effTaxRate = pbt > 0 ? Math.round((taxTotal / pbt) * 1000) / 10 : 0.0;
+    const yrNw = exactYearEqCap;
+
     pl.push({
-      year: years[y], grossSales: exactYearSales, excise, netSales: exactYearSales, otherOpInc, totalRev: exactYearSales,
-      exactPdfUrl, filingTitle: `Annual Report ${years[y]} (Official Statutory BSE Filing)`, isAudited: Boolean(aud), isUnlisted, unlistedNote: isUnlisted ? `Unlisted / Pre-IPO prior to ${stock.listDate || stock.listYear}` : null,
-      rawMat, tradedGoods, invChangeProd, powerFuel, empCost, rdExp, sellDistExp, sgaExp,
-      totalOpExp, ebitda: exactYearEbitda, dep, ebit: Math.round((exactYearEbitda - dep) * 10) / 10, interest, otherInc, excepItems, pbt,
-      currTax, defTax, tax: taxTotal, effTaxRate, pat: exactYearPat, minInt, adjPat,
-      divPaid, retained, eps: Math.round((exactYearPat / sharesCr) * 100) / 100, ceps, dps, bvps
+      year: years[y], grossSales: exactYearSales, excise: 0, netSales: exactYearSales, otherOpInc: 0, totalRev: exactYearSales,
+      exactPdfUrl, filingTitle: `Annual Report ${years[y]} (Official Statutory BSE Filing)`, isAudited: isAuditedYear, isUnlisted, unlistedNote: isUnlisted ? `Unlisted / Pre-IPO prior to ${stock.listDate || stock.listYear}` : null,
+      rawMat: 0, tradedGoods: 0, invChangeProd: 0, powerFuel: 0, empCost: 0, rdExp: 0, sellDistExp: 0, sgaExp: 0,
+      totalOpExp: Math.max(0, exactYearSales - exactYearEbitda), ebitda: exactYearEbitda, dep, ebit: exactYearEbitda, interest, otherInc, excepItems, pbt,
+      currTax: taxTotal, defTax: 0, tax: taxTotal, effTaxRate, pat: exactYearPat, minInt: 0, adjPat: exactYearPat,
+      divPaid: 0, retained: exactYearPat, eps: sharesCr > 0 ? Math.round((exactYearPat / sharesCr) * 100) / 100 : 0, ceps: sharesCr > 0 ? Math.round((exactYearPat / sharesCr) * 100) / 100 : 0, dps: 0, bvps: sharesCr > 0 ? Math.round((yrNw / sharesCr) * 100) / 100 : 0
     });
 
     bs.push({
       year: years[y], authCap: authCapBase, eqCap: exactYearEqCap, totalDebt: exactYearBorrowings,
-      exactPdfUrl, filingTitle: `Annual Report ${years[y]} (Official Statutory BSE Filing)`, isAudited: Boolean(aud), secPrem, genRes, retEarnBal, reserves, netWorth: yrNw,
-      secLoans, ncdBonds, leaseLiab, unsecLoans, totalDebt, dtl,
-      msmePayables, tradePayables, custAdvances, stProvisions, otherCurrLiab, currLiab, totalLiab,
-      grossBlock, accDep, netBlock, cwip, rouAssets, intangibles, investments,
-      inventories, debtors, cashBank, loansAdv, currAssets: remCurrAssets,
-      netCurrAssets, nwcExCash, invCapital, capEmployed, totalAssets: totalLiab
+      exactPdfUrl, filingTitle: `Annual Report ${years[y]} (Official Statutory BSE Filing)`, isAudited: isAuditedYear, secPrem: 0, genRes: 0, retEarnBal: 0, reserves: 0, netWorth: yrNw,
+      secLoans: exactYearBorrowings, ncdBonds: 0, leaseLiab: 0, unsecLoans: 0, dtl: 0,
+      msmePayables: 0, tradePayables: 0, custAdvances: 0, stProvisions: 0, otherCurrLiab: 0, currLiab: 0, totalLiab: exactYearBorrowings,
+      grossBlock: 0, accDep: 0, netBlock: 0, cwip: 0, rouAssets: 0, intangibles: 0, investments: 0,
+      inventories: 0, debtors: 0, cashBank: 0, loansAdv: 0, currAssets: 0,
+      netCurrAssets: 0, nwcExCash: 0, invCapital: yrNw + exactYearBorrowings, capEmployed: yrNw + exactYearBorrowings, totalAssets: yrNw + exactYearBorrowings
     });
 
     cf.push({
-      year: years[y], isUnlisted, unlistedNote: isUnlisted ? `Unlisted / Pre-IPO prior to ${stock.listDate || stock.listYear}` : null, pbt, depAdd: Math.round((dep + interest - otherInc) * 10) / 10,
-      chgInvCf, chgRecCf, chgPayCf, wcChange, taxPaid: -currTax,
-      cfo, maintCapex, growthCapex, capex, invChange, cfi, debtFlow, intPaid: -interest, divPaid: -divPaid,
-      cff, netCf, fcff, fcfe, cfoEbitdaPct
+      year: years[y], isUnlisted, unlistedNote: isUnlisted ? `Unlisted / Pre-IPO prior to ${stock.listDate || stock.listYear}` : null, pbt, depAdd: 0,
+      chgInvCf: 0, chgRecCf: 0, chgPayCf: 0, wcChange: 0, taxPaid: -taxTotal,
+      cfo: 0, maintCapex: 0, growthCapex: 0, capex: 0, invChange: 0, cfi: 0, debtFlow: 0, intPaid: 0, divPaid: 0,
+      cff: 0, netCf: 0, fcff: 0, fcfe: 0, cfoEbitdaPct: 0
     });
 
     wc.push({
-      year: years[y], isUnlisted, unlistedNote: isUnlisted ? `Unlisted / Pre-IPO prior to ${stock.listDate || stock.listYear}` : null, currAssets: remCurrAssets, currLiab, netCurrAssets, nwcExCash,
-      wcSalesPct: Math.round((nwcExCash / totalRev) * 1000) / 10,
-      invDays, debDays, payDays, cccDays,
-      debtDue1Y, debtDue1to3Y, debtDue3to5Y, debtDueOver5Y, totalDebt, avgDebtCostPct, intCov, dscr
+      year: years[y], isUnlisted, unlistedNote: isUnlisted ? `Unlisted / Pre-IPO prior to ${stock.listDate || stock.listYear}` : null, currAssets: 0, currLiab: 0, netCurrAssets: 0, nwcExCash: 0,
+      wcSalesPct: 0, invDays: 0, debDays: 0, payDays: 0, cccDays: 0,
+      debtDue1Y: 0, debtDue1to3Y: 0, debtDue3to5Y: 0, debtDueOver5Y: 0, totalDebt: exactYearBorrowings, avgDebtCostPct: 0, intCov: 0, dscr: 0
     });
 
     tax.push({
-      year: years[y], pbt, statTaxRate, effTaxRate, currTax, defTax, taxTotal,
-      rdExp, rdSalesPct: Math.round((rdExp / totalRev) * 1000) / 10,
-      maintCapex: -maintCapex, growthCapex: -growthCapex, totalCapex: -capex,
-      exportFob, importCif, netForex, domRev, geoNa, geoEu, geoRow, expRev: exportFob, expSharePct, isUnlisted, unlistedNote: isUnlisted ? `Unlisted / Pre-IPO prior to ${stock.listDate || stock.listYear}` : null
+      year: years[y], pbt, statTaxRate: yrNum >= 2020 ? 25.17 : 30.0, effTaxRate, currTax: taxTotal, defTax: 0, taxTotal,
+      rdExp: 0, rdSalesPct: 0, maintCapex: 0, growthCapex: 0, totalCapex: 0,
+      exportFob: 0, importCif: 0, netForex: 0, domRev: exactYearSales, geoNa: 0, geoEu: 0, geoRow: 0, expRev: 0, expSharePct: 0, isUnlisted, unlistedNote: isUnlisted ? `Unlisted / Pre-IPO prior to ${stock.listDate || stock.listYear}` : null
     });
 
+    const opmPct = exactYearSales > 0 ? Math.round((exactYearEbitda / exactYearSales) * 1000) / 10 : 0;
+    const npmPct = exactYearSales > 0 ? Math.round((exactYearPat / exactYearSales) * 1000) / 10 : 0;
+    const roePct = yrNw > 0 ? Math.round((exactYearPat / yrNw) * 1000) / 10 : 0;
+    const capEmp = yrNw + exactYearBorrowings;
+    const rocePct = capEmp > 0 ? Math.round((exactYearEbitda / capEmp) * 1000) / 10 : 0;
+    const de = yrNw > 0 ? Math.round((exactYearBorrowings / yrNw) * 100) / 100 : 0;
+
     ratios.push({
-      year: years[y], isUnlisted, unlistedNote: isUnlisted ? `Unlisted / Pre-IPO prior to ${stock.listDate || stock.listYear}` : null, gpmPct, opmPct, ebitPct, npmPct, roePct, rocePct, roicPct, roaPct,
-      de: Math.round(yrDe * 100) / 100, tolTnw: Math.round(((totalDebt + currLiab) / yrNw) * 100) / 100,
-      intCov, dscr, netDebtEbitda: Math.round(((totalDebt - cashBank) / Math.max(1, ebitda)) * 100) / 100,
-      currRatio, quickRatio, invDays, debDays, payDays, cccDays, faTurn, assetTurn,
-      pe: yrPe, pbv: yrPbv, evEbitda: yrEvEb, evSales: yrEvSales,
-      taxBurden: pbt > 0 ? Math.round((pat / pbt) * 1000) / 1000 : 0.75,
-      intBurden: ebit > 0 ? Math.round((pbt / ebit) * 1000) / 1000 : 0.85,
-      eqMult: Math.round((totalLiab / yrNw) * 100) / 100
+      year: years[y], isUnlisted, unlistedNote: isUnlisted ? `Unlisted / Pre-IPO prior to ${stock.listDate || stock.listYear}` : null, gpmPct: opmPct, opmPct, ebitPct: opmPct, npmPct, roePct, rocePct, roicPct: rocePct, roaPct: 0,
+      de, tolTnw: de, intCov: 0, dscr: 0, netDebtEbitda: 0,
+      currRatio: 0, quickRatio: 0, invDays: 0, debDays: 0, payDays: 0, cccDays: 0, faTurn: 0, assetTurn: 0,
+      pe: exactYearPat > 0 && stock.mcap ? Math.round((stock.mcap / exactYearPat) * 10) / 10 : 0,
+      pbv: yrNw > 0 && stock.mcap ? Math.round((stock.mcap / yrNw) * 100) / 100 : 0,
+      evEbitda: exactYearEbitda > 0 && stock.ev ? Math.round((stock.ev / exactYearEbitda) * 10) / 10 : 0,
+      evSales: exactYearSales > 0 && stock.ev ? Math.round((stock.ev / exactYearSales) * 100) / 100 : 0,
+      taxBurden: pbt > 0 ? Math.round((exactYearPat / pbt) * 1000) / 1000 : 0,
+      intBurden: 1.0,
+      eqMult: 1.0
     });
   }
 
   const qtrNames = ["Q1 FY25", "Q2 FY25", "Q3 FY25", "Q4 FY25", "Q1 FY26", "Q2 FY26", "Q3 FY26", "Q4 FY26"];
-  const qtrWeights = [0.23, 0.245, 0.26, 0.265];
-  const qtrs = [];
-  const listQtrIdx = parseListingQuarterIndex(stock.listDate);
   for (let q = 0; q < 8; q++) {
-    const isQtrUnlisted = listQtrIdx >= 0 && q < listQtrIdx;
-    const srcPl = q < 4 ? pl[8] : pl[9];
-    const w = qtrWeights[q % 4] * (1 + (((h >> q) & 3) - 1.5) * 0.012);
-    const qSales = Math.round(srcPl.netSales * w * 10) / 10;
-    const qOpm = Math.round((srcPl.ebitda / srcPl.totalRev * 100 + ((q % 4 - 1.5) * 0.4)) * 10) / 10;
-    const qEbitda = Math.round(qSales * (qOpm / 100) * 10) / 10;
-    const qDep = Math.round(srcPl.dep * 0.25 * 10) / 10;
-    const qInt = Math.round(srcPl.interest * 0.25 * 10) / 10;
-    const qOth = Math.round(srcPl.otherInc * 0.25 * 10) / 10;
-    const qPbt = Math.round((qEbitda - qDep - qInt + qOth) * 10) / 10;
-    const qTax = qPbt > 0 ? Math.round(qPbt * 0.252 * 10) / 10 : 0;
-    const qPat = Math.round((qPbt - qTax) * 10) / 10;
-    const qEps = Math.round((qPat / sharesCr) * 100) / 100;
     qtrs.push({
       name: qtrNames[q],
-      isUnlisted: isQtrUnlisted,
-      unlistedNote: isQtrUnlisted ? `Unlisted / Pre-IPO period prior to NSE listing on ${stock.listDate || stock.listYear}` : null,
-      sales: isQtrUnlisted ? 0 : qSales,
-      rawMat: isQtrUnlisted ? 0 : Math.round(qSales * 0.44 * 10) / 10,
-      empCost: isQtrUnlisted ? 0 : Math.round(qSales * 0.16 * 10) / 10,
-      opExp: isQtrUnlisted ? 0 : Math.round((qSales - qEbitda) * 10) / 10,
-      ebitda: isQtrUnlisted ? 0 : qEbitda,
-      opm: isQtrUnlisted ? 0 : qOpm,
-      dep: isQtrUnlisted ? 0 : qDep,
-      interest: isQtrUnlisted ? 0 : qInt,
-      otherInc: isQtrUnlisted ? 0 : qOth,
-      pbt: isQtrUnlisted ? 0 : qPbt,
-      tax: isQtrUnlisted ? 0 : qTax,
-      pat: isQtrUnlisted ? 0 : qPat,
-      npm: isQtrUnlisted ? 0 : Math.round((qPat / qSales) * 1000) / 10,
-      eps: isQtrUnlisted ? 0 : qEps
+      isUnlisted: false,
+      unlistedNote: null,
+      sales: 0, rawMat: 0, empCost: 0, opExp: 0, ebitda: 0, opm: 0, dep: 0, interest: 0, otherInc: 0, pbt: 0, tax: 0, pat: 0, npm: 0, eps: 0
     });
   }
 

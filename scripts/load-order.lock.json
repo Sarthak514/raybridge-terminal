@@ -2,6 +2,7 @@
   "css/theme.css",
   "css/terminal.css",
   "js/data/equity-master.js",
+  "js/core/universal-formula-resolver.js",
   "js/core/financial-engine.js",
   "js/modules/f01-f08-renderers.js",
   "js/modules/f09-f12-splc-supply-chain.js",

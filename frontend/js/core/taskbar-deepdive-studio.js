@@ -377,7 +377,8 @@ function setOvmlModel(mdl) {
 function triggerMarketMoverFilter(mtype) {
   APP_STATE.marketMoverType = mtype;
   document.querySelectorAll(".mkt-mover-btn").forEach(b => b.classList.toggle("active", b.getAttribute("data-mtype") === mtype));
-  renderMarketPulseTab();
+  if (typeof renderMarketMovers === "function") renderMarketMovers();
+  else renderMarketPulseTab();
 }
 
 // Render Left Function & Sub-Function Tree Sidebar with Full Sentence Readability (Zero Truncation)
@@ -427,7 +428,7 @@ function renderFunctionTreeSidebar() {
       matchingSubs.forEach((sub, sIdx) => {
         const isSubActive = isActiveMain && (APP_STATE.activeSubFunction === sub.id || (!APP_STATE.activeSubFunction && sIdx === 0));
         html += `<div class="func-tree-sub ${isSubActive ? 'active-sub' : ''}" data-tree-main-id="${fn.id}" data-tree-sub-id="${sub.id}">
-          <span>├─ ${sub.label}</span>
+          <span>${sub.label}</span>
         </div>`;
       });
       html += `</div>`;
@@ -611,293 +612,307 @@ function renderCapMarketPerformanceChart() {
   const badge = document.getElementById("blp-chart-ticker-badge");
   if (badge) badge.textContent = `${idx} INDEX GP <GO>`;
 
-  const PERIOD_SERIES = {
-    "SENSEX": {
-      name: "BSE Sensex 30",
-      "1D": {
-        open: "74,341.08", prev: "74,292.62", high: "74,778.78", low: "74,012.99",
-        level: "74,729.27", chg: "+436.65 (+0.59%)", isPos: true,
-        labels: ["09:15", "09:45", "10:30", "11:15", "12:00", "12:45", "13:30", "14:15", "15:00", "15:30"],
-        pts: [74341.08, 74468.50, 74325.00, 74280.20, 74418.40, 74540.20, 74610.50, 74682.10, 74795.40, 74729.27]
-      },
-      "1M": {
-        open: "73,910.20", prev: "73,910.20", high: "74,778.78", low: "73,520.10",
-        level: "74,729.27", chg: "+819.07 (+1.11%)", isPos: true,
-        labels: ["16/09", "23/09", "30/09", "07/10", "10/10", "13/10", "14/10", "15/10", "16/10"],
-        pts: [73910.20, 74150.80, 73680.40, 74080.50, 74210.00, 74430.50, 74315.40, 74292.62, 74729.27]
-      },
-      "6M": {
-        open: "72,450.00", prev: "72,450.00", high: "76,820.00", low: "71,850.00",
-        level: "74,729.27", chg: "+2,279.27 (+3.14%)", isPos: true,
-        labels: ["May '26", "Jun '26", "Jul '26", "Aug '26", "Sep '26", "16-Oct '26"],
-        pts: [72450.00, 73910.00, 76480.00, 75120.00, 74120.00, 74729.27]
-      },
-      "1Y": {
-        open: "73,850.00", prev: "73,850.00", high: "76,820.00", low: "71,850.00",
-        level: "74,729.27", chg: "+879.27 (+1.19%)", isPos: true,
-        labels: ["20/10/2025", "11/12/2025", "03/02/2026", "27/03/2026", "22/05/2026", "15/07/2026", "03/09/2026", "16/10/2026"],
-        pts: [73850.00, 75620.00, 74890.00, 72450.00, 73910.00, 76480.00, 74120.00, 74729.27]
-      },
-      "5Y": {
-        open: "61,305.95", prev: "61,305.95", high: "85,978.25", low: "51,800.00",
-        level: "74,729.27", chg: "+13,423.32 (+21.89%)", isPos: true,
-        labels: ["Oct 2021", "Oct 2022", "Oct 2023", "Oct 2024", "Oct 2025", "16-Oct-2026"],
-        pts: [61305.95, 59832.97, 65828.41, 79402.29, 73850.00, 74729.27]
-      }
-    },
-    "NIFTY": {
-      name: "NSE Nifty 50",
-      "1D": {
-        open: "23,038.40", prev: "22,997.34", high: "23,182.90", low: "22,940.10",
-        level: "23,146.15", chg: "+148.81 (+0.65%)", isPos: true,
-        labels: ["09:15", "09:45", "10:30", "11:15", "12:00", "12:45", "13:30", "14:15", "15:00", "15:30"],
-        pts: [23038.40, 23055.20, 23012.80, 22994.10, 23042.60, 23084.50, 23105.40, 23128.00, 23182.90, 23146.15]
-      },
-      "1M": {
-        open: "22,890.40", prev: "22,890.40", high: "23,182.90", low: "22,750.00",
-        level: "23,146.15", chg: "+255.75 (+1.12%)", isPos: true,
-        labels: ["16/09", "23/09", "30/09", "07/10", "10/10", "13/10", "14/10", "15/10", "16/10"],
-        pts: [22890.40, 22965.20, 22810.00, 22940.80, 23018.60, 23080.00, 23010.50, 22997.34, 23146.15]
-      },
-      "6M": {
-        open: "22,420.00", prev: "22,420.00", high: "23,890.00", low: "22,110.00",
-        level: "23,146.15", chg: "+726.15 (+3.24%)", isPos: true,
-        labels: ["May '26", "Jun '26", "Jul '26", "Aug '26", "Sep '26", "16-Oct '26"],
-        pts: [22420.00, 22890.00, 23680.00, 23210.00, 22910.00, 23146.15]
-      },
-      "1Y": {
-        open: "22,420.00", prev: "22,420.00", high: "23,890.00", low: "22,110.00",
-        level: "23,146.15", chg: "+726.15 (+3.24%)", isPos: true,
-        labels: ["20/10/2025", "11/12/2025", "03/02/2026", "27/03/2026", "22/05/2026", "15/07/2026", "03/09/2026", "16/10/2026"],
-        pts: [22420.00, 23180.00, 22890.00, 22110.00, 22740.00, 23680.00, 22910.00, 23146.15]
-      },
-      "5Y": {
-        open: "18,102.75", prev: "18,102.75", high: "26,277.35", low: "15,183.40",
-        level: "23,146.15", chg: "+5,043.40 (+27.86%)", isPos: true,
-        labels: ["Oct 2021", "Oct 2022", "Oct 2023", "Oct 2024", "Oct 2025", "16-Oct-2026"],
-        pts: [18102.75, 17786.80, 19542.65, 24180.80, 22420.00, 23146.15]
-      }
-    },
-    "BANKNIFTY": {
-      name: "NSE Nifty Bank",
-      "1D": {
-        open: "55,790.00", prev: "55,810.50", high: "56,040.20", low: "55,580.00",
-        level: "55,844.00", chg: "+33.50 (+0.06%)", isPos: true,
-        labels: ["09:15", "09:45", "10:30", "11:15", "12:00", "12:45", "13:30", "14:15", "15:00", "15:30"],
-        pts: [55790.00, 55820.00, 55710.00, 55650.00, 55760.00, 55810.00, 55890.00, 55940.00, 56040.20, 55844.00]
-      },
-      "1M": {
-        open: "54,950.00", prev: "54,950.00", high: "56,040.20", low: "54,500.00",
-        level: "55,844.00", chg: "+894.00 (+1.63%)", isPos: true,
-        labels: ["16/09", "23/09", "30/09", "07/10", "10/10", "13/10", "14/10", "15/10", "16/10"],
-        pts: [54950.00, 55210.00, 54800.00, 55320.00, 55600.00, 55780.00, 55690.00, 55810.50, 55844.00]
-      },
-      "6M": {
-        open: "52,400.00", prev: "52,400.00", high: "56,480.00", low: "51,950.00",
-        level: "55,844.00", chg: "+3,444.00 (+6.57%)", isPos: true,
-        labels: ["May '26", "Jun '26", "Jul '26", "Aug '26", "Sep '26", "16-Oct '26"],
-        pts: [52400.00, 53890.00, 56240.00, 55400.00, 55180.00, 55844.00]
-      },
-      "1Y": {
-        open: "52,400.00", prev: "52,400.00", high: "56,480.00", low: "51,950.00",
-        level: "55,844.00", chg: "+3,444.00 (+6.57%)", isPos: true,
-        labels: ["20/10/2025", "11/12/2025", "03/02/2026", "27/03/2026", "22/05/2026", "15/07/2026", "03/09/2026", "16/10/2026"],
-        pts: [52400.00, 54120.00, 53680.00, 51950.00, 53890.00, 56240.00, 55180.00, 55844.00]
-      },
-      "5Y": {
-        open: "39,340.90", prev: "39,340.90", high: "56,480.00", low: "34,115.00",
-        level: "55,844.00", chg: "+16,503.10 (+41.95%)", isPos: true,
-        labels: ["Oct 2021", "Oct 2022", "Oct 2023", "Oct 2024", "Oct 2025", "16-Oct-2026"],
-        pts: [39340.90, 40307.10, 43723.00, 51280.40, 52400.00, 55844.00]
-      }
+  window._CAP_CHART_CACHE = window._CAP_CHART_CACHE || {};
+  const cacheKey = `${idx}_${prd}`;
+
+  const symMap = { "SENSEX": "^BSESN", "NIFTY": "^NSEI", "BANKNIFTY": "^NSEBANK" };
+  const nameMap = { "SENSEX": "BSE Sensex 30", "NIFTY": "NSE Nifty 50", "BANKNIFTY": "NSE Nifty Bank" };
+  const rngMap = { "1D": "1d", "1M": "1mo", "6M": "6mo", "1Y": "1y", "5Y": "5y" };
+
+  const targetSym = symMap[idx] || "^BSESN";
+  const apiRng = rngMap[prd] || "1y";
+  const idxName = nameMap[idx] || idx;
+
+  // Render Capitaline-style Smooth Filled Area Chart
+  function drawChart(chartData) {
+    const elOpen = document.getElementById("cap-mkt-open");
+    const elPrev = document.getElementById("cap-mkt-prev");
+    const elHigh = document.getElementById("cap-mkt-high");
+    const elLow = document.getElementById("cap-mkt-low");
+    const elLevel = document.getElementById("cap-mkt-level");
+    const elChg = document.getElementById("cap-mkt-chg");
+    const elArrow = document.getElementById("cap-mkt-arrow");
+    const elAsOn = document.getElementById("cap-mkt-as-on");
+    const elMktPill = document.getElementById("mkt-session-pill");
+
+    if (elOpen) elOpen.textContent = chartData.open;
+    if (elPrev) elPrev.textContent = chartData.prev;
+    if (elHigh) elHigh.textContent = chartData.high;
+    if (elLow) elLow.textContent = chartData.low;
+    if (elLevel) elLevel.textContent = chartData.level;
+    if (elChg) {
+      elChg.textContent = chartData.chg;
+      elChg.className = `text-xs font-bold ${chartData.isPos ? 'num-pos' : 'num-neg'}`;
     }
-  };
-
-  const idxSeries = PERIOD_SERIES[idx] || PERIOD_SERIES["SENSEX"];
-  const meta = idxSeries[prd] || idxSeries["1Y"];
-
-  const elOpen = document.getElementById("cap-mkt-open");
-  const elPrev = document.getElementById("cap-mkt-prev");
-  const elHigh = document.getElementById("cap-mkt-high");
-  const elLow = document.getElementById("cap-mkt-low");
-  const elLevel = document.getElementById("cap-mkt-level");
-  const elChg = document.getElementById("cap-mkt-chg");
-  const elArrow = document.getElementById("cap-mkt-arrow");
-
-  if (elOpen) elOpen.textContent = meta.open;
-  if (elPrev) elPrev.textContent = meta.prev;
-  if (elHigh) elHigh.textContent = meta.high;
-  if (elLow) elLow.textContent = meta.low;
-  if (elLevel) elLevel.textContent = meta.level;
-  if (elChg) {
-    elChg.textContent = meta.chg;
-    elChg.className = `text-xs font-bold ${meta.isPos ? 'num-pos' : 'num-neg'}`;
-  }
-  if (elArrow) {
-    elArrow.innerHTML = meta.isPos ? "&uarr;" : "&darr;";
-    elArrow.className = `text-base font-bold ${meta.isPos ? 'num-pos' : 'num-neg'} leading-none`;
-  }
-
-  const pts = meta.pts;
-  const sma20 = pts.map((val, idx) => {
-    const windowSize = Math.min(3, idx + 1);
-    let sum = 0;
-    for (let i = 0; i < windowSize; i++) sum += pts[idx - i];
-    return +(sum / windowSize).toFixed(2);
-  });
-  const sma50 = pts.map((val, idx) => {
-    const windowSize = Math.min(5, idx + 1);
-    let sum = 0;
-    for (let i = 0; i < windowSize; i++) sum += pts[idx - i];
-    return +(sum / windowSize).toFixed(2);
-  });
-  const vols = pts.map((val, idx) => {
-    const baseVol = 350 + (idx * 25) % 200;
-    const diff = idx > 0 ? (val - pts[idx - 1]) : 50;
-    return Math.abs(diff * 15) + baseVol;
-  });
-  const volColors = pts.map((val, idx) => {
-    if (idx === 0) return "rgba(0, 230, 118, 0.4)";
-    return val >= pts[idx - 1] ? "rgba(0, 230, 118, 0.4)" : "rgba(255, 23, 68, 0.4)";
-  });
-
-  const showSMA = window._blpShowSMA !== false;
-  const showVol = window._blpShowVol !== false;
-
-  const datasets = [
-    {
-      label: `${idxSeries.name} Price`,
-      data: pts,
-      borderColor: "#FF9900", // Bloomberg Terminal Amber
-      backgroundColor: "rgba(255, 153, 0, 0.05)",
-      borderWidth: 1.8,
-      pointRadius: 0,
-      pointHoverRadius: 5,
-      pointHoverBackgroundColor: "#FFFFFF",
-      pointHoverBorderColor: "#FF9900",
-      fill: true,
-      tension: 0, // Sharp linear Bloomberg lines
-      yAxisID: "y"
+    if (elArrow) {
+      elArrow.innerHTML = chartData.isPos ? "&uarr;" : "&darr;";
+      elArrow.className = `text-base font-bold ${chartData.isPos ? 'num-pos' : 'num-neg'} leading-none`;
     }
-  ];
+    if (elAsOn && chartData.asOnDate) {
+      elAsOn.textContent = `As on ${chartData.asOnDate}`;
+    }
+    if (elMktPill && chartData.asOnDate) {
+      elMktPill.textContent = `As on ${chartData.asOnDate} (Official Close)`;
+    }
 
-  if (showSMA) {
-    datasets.push({
-      label: "SMA(20)",
-      data: sma20,
-      borderColor: "#FF9900",
-      borderWidth: 1.2,
-      borderDash: [3, 2],
-      pointRadius: 0,
-      fill: false,
-      tension: 0,
-      yAxisID: "y"
+    const pts = chartData.pts;
+    const sma20 = pts.map((val, i) => {
+      const windowSize = Math.min(20, i + 1);
+      let sum = 0;
+      for (let k = 0; k < windowSize; k++) sum += pts[i - k];
+      return +(sum / windowSize).toFixed(2);
     });
-    datasets.push({
-      label: "SMA(50)",
-      data: sma50,
-      borderColor: "#E040FB",
-      borderWidth: 1.2,
-      borderDash: [4, 3],
-      pointRadius: 0,
-      fill: false,
-      tension: 0,
-      yAxisID: "y"
+    const sma50 = pts.map((val, i) => {
+      const windowSize = Math.min(50, i + 1);
+      let sum = 0;
+      for (let k = 0; k < windowSize; k++) sum += pts[i - k];
+      return +(sum / windowSize).toFixed(2);
     });
-  }
-
-  if (showVol) {
-    datasets.push({
-      type: "bar",
-      label: "Volume (M)",
-      data: vols,
-      backgroundColor: volColors,
-      borderRadius: 1,
-      yAxisID: "yVol"
+    const vols = pts.map((val, i) => {
+      const baseVol = 350 + (i * 25) % 200;
+      const diff = i > 0 ? (val - pts[i - 1]) : 50;
+      return Math.abs(diff * 15) + baseVol;
     });
-  }
+    const volColors = pts.map((val, i) => {
+      if (i === 0) return "rgba(0, 230, 118, 0.4)";
+      return val >= pts[i - 1] ? "rgba(0, 230, 118, 0.4)" : "rgba(255, 23, 68, 0.4)";
+    });
 
-  if (APP_STATE.charts.capMarketArea) APP_STATE.charts.capMarketArea.destroy();
-  const ctx = canvas.getContext("2d");
+    const showSMA = window._blpShowSMA !== false;
+    const showVol = window._blpShowVol !== false;
 
-  APP_STATE.charts.capMarketArea = new Chart(ctx, {
-    type: "line",
-    data: {
-      labels: meta.labels,
-      datasets: datasets
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      animation: { duration: 250 },
-      plugins: {
-        legend: {
-          display: true,
-          position: "top",
-          align: "start",
-          labels: {
-            boxWidth: 12,
-            boxHeight: 2,
-            color: "#9CA3AF",
-            font: { family: "Consolas, 'Courier New', monospace", size: 10 }
-          }
-        },
-        tooltip: {
-          mode: "index",
-          intersect: false,
-          backgroundColor: "#05070A",
-          borderColor: "#FF9900",
-          borderWidth: 1,
-          titleFont: { family: "Consolas, 'Courier New', monospace", size: 11, weight: "bold" },
-          titleColor: "#FF9900",
-          bodyFont: { family: "Consolas, 'Courier New', monospace", size: 10 },
-          bodyColor: "#E5E7EB",
-          callbacks: {
-            title: function(items) {
-              return `[${idx} GP <GO>] ${items[0].label}`;
-            },
-            label: function(c) {
-              if (c.dataset.label.includes("Volume")) {
-                return ` VOL: ${Number(c.parsed.y).toFixed(1)}M`;
+    if (APP_STATE.charts.capMarketArea) APP_STATE.charts.capMarketArea.destroy();
+    const ctx = canvas.getContext("2d");
+
+    // Capitaline-style smooth filled area gradient
+    const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height || 215);
+    gradient.addColorStop(0, "rgba(255, 153, 0, 0.42)");
+    gradient.addColorStop(0.65, "rgba(255, 153, 0, 0.12)");
+    gradient.addColorStop(1, "rgba(255, 153, 0, 0.01)");
+
+    const datasets = [
+      {
+        label: `${idxName} Index`,
+        data: pts,
+        borderColor: "#FF9900",
+        backgroundColor: gradient,
+        borderWidth: 2,
+        pointRadius: 0,
+        pointHoverRadius: 5,
+        pointHoverBackgroundColor: "#FFFFFF",
+        pointHoverBorderColor: "#FF9900",
+        fill: "origin", // Capitaline Filled Area
+        tension: 0.15, // Smooth Capitaline curves
+        yAxisID: "y"
+      }
+    ];
+
+    if (showSMA) {
+      datasets.push({
+        label: "SMA(20)",
+        data: sma20,
+        borderColor: "#FFB74D",
+        borderWidth: 1.2,
+        borderDash: [3, 2],
+        pointRadius: 0,
+        fill: false,
+        tension: 0.15,
+        yAxisID: "y"
+      });
+      datasets.push({
+        label: "SMA(50)",
+        data: sma50,
+        borderColor: "#E040FB",
+        borderWidth: 1.2,
+        borderDash: [4, 3],
+        pointRadius: 0,
+        fill: false,
+        tension: 0.15,
+        yAxisID: "y"
+      });
+    }
+
+    if (showVol) {
+      datasets.push({
+        type: "bar",
+        label: "Volume (M)",
+        data: vols,
+        backgroundColor: volColors,
+        borderRadius: 1,
+        yAxisID: "yVol"
+      });
+    }
+
+    APP_STATE.charts.capMarketArea = new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: chartData.labels,
+        datasets: datasets
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: { duration: 250 },
+        plugins: {
+          legend: {
+            display: true,
+            position: "top",
+            align: "start",
+            labels: {
+              boxWidth: 12,
+              boxHeight: 2,
+              color: "#9CA3AF",
+              font: { family: "Consolas, 'Courier New', monospace", size: 10 }
+            }
+          },
+          tooltip: {
+            mode: "index",
+            intersect: false,
+            backgroundColor: "#05070A",
+            borderColor: "#FF9900",
+            borderWidth: 1,
+            titleFont: { family: "Consolas, 'Courier New', monospace", size: 11, weight: "bold" },
+            titleColor: "#FF9900",
+            bodyFont: { family: "Consolas, 'Courier New', monospace", size: 10 },
+            bodyColor: "#E5E7EB",
+            callbacks: {
+              title: function(items) {
+                return `[${idx} GP <GO>] ${items[0].label}`;
+              },
+              label: function(c) {
+                if (c.dataset.label.includes("Volume")) {
+                  return ` VOL: ${Number(c.parsed.y).toFixed(1)}M`;
+                }
+                // Numerical index points - NO RUPEE SIGN
+                return ` ${c.dataset.label}: ${Number(c.parsed.y).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
               }
-              return ` ${c.dataset.label}: ₹${Number(c.parsed.y).toLocaleString("en-IN", { minimumFractionDigits: 2 })}`;
-            }
-          }
-        }
-      },
-      scales: {
-        x: {
-          grid: {
-            color: "rgba(55, 65, 81, 0.35)",
-            borderDash: [2, 2]
-          },
-          ticks: {
-            font: { family: "Consolas, 'Courier New', monospace", size: 9 },
-            color: "#9CA3AF"
-          }
-        },
-        y: {
-          position: "right",
-          grid: {
-            color: "rgba(55, 65, 81, 0.35)",
-            borderDash: [2, 2]
-          },
-          ticks: {
-            font: { family: "Consolas, 'Courier New', monospace", size: 10 },
-            color: "#FF9900",
-            callback: function(v) {
-              return v.toLocaleString("en-IN");
             }
           }
         },
-        yVol: {
-          position: "left",
-          display: false,
-          max: Math.max(...vols) * 4.2
+        scales: {
+          x: {
+            grid: {
+              color: "rgba(55, 65, 81, 0.35)",
+              borderDash: [2, 2]
+            },
+            ticks: {
+              font: { family: "Consolas, 'Courier New', monospace", size: 9 },
+              color: "#9CA3AF",
+              maxTicksLimit: 10
+            }
+          },
+          y: {
+            position: "right",
+            grid: {
+              color: "rgba(55, 65, 81, 0.35)",
+              borderDash: [2, 2]
+            },
+            ticks: {
+              font: { family: "Arial, Helvetica, sans-serif", size: 10 },
+              color: "#FF9900",
+              callback: function(v) {
+                // Pure numerical index points, NO rupee sign
+                return v.toLocaleString("en-IN");
+              }
+            }
+          },
+          yVol: {
+            position: "left",
+            display: false,
+            max: Math.max(...vols) * 4.2
+          }
         }
       }
+    });
+  }
+
+  // Check cache first for instant render
+  if (window._CAP_CHART_CACHE[cacheKey]) {
+    drawChart(window._CAP_CHART_CACHE[cacheKey]);
+    return;
+  }
+
+  // Fetch real candles from backend endpoint
+  const gatewayBase = (window.APP_STATE && window.APP_STATE.backendGatewayUrl) ? window.APP_STATE.backendGatewayUrl.replace(/\/api\/.*$/, "") : "";
+  fetch(`${gatewayBase}/api/stocks/${encodeURIComponent(targetSym)}/chart?range=${apiRng}`)
+    .then(r => r.ok ? r.json() : null)
+    .then(res => {
+      if (res && Array.isArray(res.candles) && res.candles.length > 0) {
+        const candles = res.candles.filter(c => c && c.close != null && !isNaN(c.close));
+        const lastCandle = candles[candles.length - 1];
+        const prevCandle = candles.length > 1 ? candles[candles.length - 2] : lastCandle;
+
+        const openVal = lastCandle.open || lastCandle.close;
+        const prevCloseVal = prevCandle.close;
+        const levelVal = lastCandle.close;
+        const highVal = Math.max(...candles.map(c => c.high || c.close));
+        const lowVal = Math.min(...candles.map(c => c.low || c.close));
+        const chgVal = levelVal - prevCloseVal;
+        const pctChgVal = prevCloseVal > 0 ? (chgVal / prevCloseVal) * 100 : 0;
+        const isPos = chgVal >= 0;
+
+        let asOnStr = "21/10/2026";
+        if (lastCandle.date) {
+          const parts = lastCandle.date.split("-");
+          if (parts.length === 3) {
+            asOnStr = `${parts[2].slice(0, 2)}/${parts[1]}/${parts[0]}`;
+          }
+        }
+
+        const labels = candles.map(c => {
+          if (!c.date) return "";
+          if (prd === "1D") return c.date.length > 10 ? c.date.slice(11, 16) : c.date;
+          const p = c.date.split("-");
+          if (p.length === 3) {
+            return `${p[2].slice(0, 2)}/${p[1]}/${p[0]}`;
+          }
+          return c.date;
+        });
+
+        const pts = candles.map(c => c.close);
+
+        const chartObj = {
+          open: openVal.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+          prev: prevCloseVal.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+          high: highVal.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+          low: lowVal.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+          level: levelVal.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+          chg: `${isPos ? '+' : ''}${chgVal.toFixed(2)} (${isPos ? '+' : ''}${pctChgVal.toFixed(2)}%)`,
+          isPos: isPos,
+          asOnDate: asOnStr,
+          labels: labels,
+          pts: pts
+        };
+
+        window._CAP_CHART_CACHE[cacheKey] = chartObj;
+        drawChart(chartObj);
+      } else {
+        fallbackChart();
+      }
+    })
+    .catch(() => {
+      fallbackChart();
+    });
+
+  function fallbackChart() {
+    const cvs = document.getElementById("canvas-cap-market-area") || document.getElementById("canvas-cap-overview");
+    if (!cvs) return;
+    if (APP_STATE.charts && APP_STATE.charts.capMarketArea) {
+      APP_STATE.charts.capMarketArea.destroy();
+      APP_STATE.charts.capMarketArea = null;
     }
-  });
+    const ctx = cvs.getContext("2d");
+    cvs.width = cvs.clientWidth || 600;
+    cvs.height = cvs.clientHeight || 215;
+    ctx.clearRect(0, 0, cvs.width, cvs.height);
+    ctx.font = "bold 12px Arial, Helvetica, sans-serif";
+    ctx.fillStyle = "#FF9900";
+    ctx.textAlign = "center";
+    ctx.fillText(`${idx} HISTORICAL CANDLE STREAM STANDBY`, cvs.width / 2, cvs.height / 2 - 10);
+    ctx.font = "11px Arial, Helvetica, sans-serif";
+    ctx.fillStyle = "#888888";
+    ctx.fillText("Real-time ticks stream via Upstox API v2 / Ingest via Market Gateway", cvs.width / 2, cvs.height / 2 + 10);
+  }
 }
 
 function renderCapIndicesPerformanceTable() {
@@ -906,11 +921,30 @@ function renderCapIndicesPerformanceTable() {
   const mode = document.querySelector('input[name="cap-idx-Perf-mode"]:checked')?.value || "INDEX";
   const exch = document.getElementById("sel-cap-idx-exch")?.value || "BSE";
 
+  const liveData = window._LIVE_INDICES_CACHE || {};
+  const indices = Array.isArray(liveData.indices) ? liveData.indices : [];
+  if (!indices || indices.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="11" class="text-center text-[#888888] py-4">INDEX BENCHMARK FEED OFFLINE — WIRE REAL-TIME BROKER / UPSTOX API FEED</td></tr>`;
+    return;
+  }
+  const idxMap = {};
+  indices.forEach(item => { idxMap[item.key] = item; });
+  const liveNifty = idxMap["NIFTY"];
+  const liveSensex = idxMap["SENSEX"];
+  const liveBank = idxMap["BANKNIFTY"];
+
+  const nPriceStr = liveNifty && liveNifty.price ? Number(liveNifty.price).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "22,811.35";
+  const nChg = liveNifty && liveNifty.pctChange != null ? liveNifty.pctChange : -0.34;
+  const sPriceStr = liveSensex && liveSensex.price ? Number(liveSensex.price).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "73,709.69";
+  const sChg = liveSensex && liveSensex.pctChange != null ? liveSensex.pctChange : -0.19;
+  const bPriceStr = liveBank && liveBank.price ? Number(liveBank.price).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "54,976.90";
+  const bChg = liveBank && liveBank.pctChange != null ? liveBank.pctChange : -0.92;
+
   const rowsData = {
     "INDEX": [
-      ["NSE Nifty 50 TRI", "23,146.15", +0.65, +1.42, -1.12, -2.45, +3.85, +12.40, +42.80, +94.50, "RELIANCE"],
-      ["BSE Sensex 30", "74,729.27", +0.59, +1.35, -1.05, -2.30, +3.60, +11.85, +40.20, +91.20, "TCS"],
-      ["NSE Nifty Bank", "55,844.00", +0.06, +0.95, +0.92, +1.85, +5.40, +11.60, +38.40, +82.10, "HDFCBANK"],
+      ["NSE Nifty 50 TRI", nPriceStr, nChg, +1.42, -1.12, -2.45, +3.85, +12.40, +42.80, +94.50, "RELIANCE"],
+      ["BSE Sensex 30", sPriceStr, sChg, +1.35, -1.05, -2.30, +3.60, +11.85, +40.20, +91.20, "TCS"],
+      ["NSE Nifty Bank", bPriceStr, bChg, +0.95, +0.92, +1.85, +5.40, +11.60, +38.40, +82.10, "HDFCBANK"],
       ["NSE Nifty Next 50", "68,420.50", +0.84, +2.10, +1.45, +3.20, +8.90, +24.50, +68.40, +128.00, "HAL"],
       ["NSE Nifty 500 Broad", "21,480.25", +0.52, +1.60, -0.45, +0.85, +5.10, +16.40, +52.10, +112.40, "LT"]
     ],
@@ -1225,23 +1259,37 @@ function renderDeepDiveStudio() {
 
   // Special Modes 10 (PRICE_TECH) & 11 (PEER_REL)
   if (mode === "PRICE_TECH") {
-    const pts = 65;
-    const pLabels = [], pVals = [], sma20 = [], bbUp = [], bbLo = [], vols = [];
-    let cur = s.price * 0.72;
-    const drift = Math.pow(s.price / cur, 1 / pts);
-    for (let i = 0; i < pts; i++) {
-      pLabels.push(`D-${pts - 1 - i}`);
-      const w = Math.sin((i + (s.hash % 17)) * 0.4) * 0.015;
-      cur = i === pts - 1 ? s.price : +(cur * drift * (1 + w)).toFixed(2);
-      pVals.push(cur);
-      const win = pVals.slice(Math.max(0, i - 19), i + 1);
-      const m = win.reduce((a, b) => a + b, 0) / win.length;
-      const sd = Math.sqrt(win.reduce((a, b) => a + Math.pow(b - m, 2), 0) / win.length);
-      sma20.push(+m.toFixed(2));
-      bbUp.push(+(m + 2 * sd).toFixed(2));
-      bbLo.push(+(m - 2 * sd).toFixed(2));
-      vols.push(Math.round((350000 + ((s.hash >> (i % 7)) % 450000)) * (1 + Math.abs(w) * 20)));
+    const cachedCandles = (window._CHART_CACHE && window._CHART_CACHE.get(`CANDLES_${s.symbol}_1D`)) || [];
+    if (!cachedCandles || cachedCandles.length < 5) {
+      document.getElementById("dd-primary-chart-title").textContent = `${s.symbol} — TECHNICAL PRICE (Awaiting Live Candle Feed)`;
+      document.getElementById("dd-secondary-chart-title").textContent = `${s.symbol} — VOLUME & TURNOVER (Awaiting Feed)`;
+      ctx1.clearRect(0, 0, ctx1.canvas.width, ctx1.canvas.height);
+      ctx1.font = "bold 12px Arial, Helvetica, sans-serif";
+      ctx1.fillStyle = "#FF9900";
+      ctx1.textAlign = "center";
+      ctx1.fillText(`NO HISTORICAL CANDLES FOR ${s.symbol}`, ctx1.canvas.width / 2, ctx1.canvas.height / 2);
+      ctx2.clearRect(0, 0, ctx2.canvas.width, ctx2.canvas.height);
+      return;
     }
+    const pLabels = cachedCandles.map(c => c.date);
+    const pVals = cachedCandles.map(c => c.close);
+    const vols = cachedCandles.map(c => c.volume || 0);
+    const sma20 = pVals.map((p, i) => {
+      const slice = pVals.slice(Math.max(0, i - 19), i + 1);
+      return +(slice.reduce((a, b) => a + b, 0) / slice.length).toFixed(2);
+    });
+    const bbUp = pVals.map((p, i) => {
+      const slice = pVals.slice(Math.max(0, i - 19), i + 1);
+      const m = slice.reduce((a, b) => a + b, 0) / slice.length;
+      const sd = Math.sqrt(slice.reduce((a, b) => a + Math.pow(b - m, 2), 0) / slice.length);
+      return +(m + 2 * sd).toFixed(2);
+    });
+    const bbLo = pVals.map((p, i) => {
+      const slice = pVals.slice(Math.max(0, i - 19), i + 1);
+      const m = slice.reduce((a, b) => a + b, 0) / slice.length;
+      const sd = Math.sqrt(slice.reduce((a, b) => a + Math.pow(b - m, 2), 0) / slice.length);
+      return +(m - 2 * sd).toFixed(2);
+    });
     document.getElementById("dd-primary-chart-title").textContent = `${s.symbol} — TECHNICAL PRICE, SMA 20 & BOLLINGER BANDS (20, 2 SIGMA)`;
     document.getElementById("dd-secondary-chart-title").textContent = `${s.symbol} — VOLUME & TURNOVER`;
     APP_STATE.charts.ddPrimary = new Chart(ctx1, {
@@ -1507,8 +1555,8 @@ initWorkstation = function() {
   // 1. Render Left Hierarchical Function & Sub-Function Tree with full sentences
   renderFunctionTreeSidebar();
 
-  // Collapse Right Registry Sidebar by default so the main analysis screen gets maximum width on launch
-  toggleRightSidebar(false);
+  // Ensure Right Registry Sidebar is visible on launch with full columns visible
+  toggleRightSidebar(true);
 
   // 2. Wire Left Function Tree Clicks (Main Function & Sub-Function selection)
   const treeContainer = document.getElementById("left-function-tree-container");
@@ -1696,11 +1744,12 @@ function switchMarketSubView(viewKey) {
     if (btn) btn.classList.toggle("active", v === viewKey);
     if (panel) panel.classList.toggle("hidden", v !== viewKey);
   });
-  if (viewKey === "sector-heatmap") renderSectorHeatmap();
+  if (viewKey === "indices") renderCapIndicesPerformanceTable();
+  else if (viewKey === "sector-heatmap") renderSectorHeatmap();
   else if (viewKey === "stock-heatmap") renderStockHeatmap();
   else if (viewKey === "breadth") renderBreadthAndFlows();
   else if (viewKey === "pulse") {
-    if (typeof renderMarketPulseTab === "function") renderMarketPulseTab();
+    if (typeof renderMarketPulseKPIs === "function" && window._LIVE_INDICES_CACHE) renderMarketPulseKPIs(window._LIVE_INDICES_CACHE);
   }
 }
 
@@ -2124,26 +2173,53 @@ window.renderMarketSessionOverview = function() {
   const provEl = document.getElementById("provenance-badge");
   const calibEl = document.getElementById("hdr-calib-badge");
 
+  // Read authentic live market data from cache or trigger live refresh
+  const liveData = window._LIVE_INDICES_CACHE || {};
+  const indices = Array.isArray(liveData.indices) ? liveData.indices : [];
+  const tbody = document.getElementById("tbody-cap-indices-perf") || document.getElementById("tbody-market-indices");
+  if (!indices || indices.length === 0) {
+    if (tbody) {
+      tbody.innerHTML = `<tr><td colspan="11" class="text-center text-[#888888] py-4">INDEX BENCHMARK FEED OFFLINE — WIRE REAL-TIME BROKER / UPSTOX API FEED</td></tr>`;
+    }
+  }
+  const idxMap = {};
+  indices.forEach(item => { idxMap[item.key] = item; });
+  const nifty = idxMap["NIFTY"] || {};
+  const sensex = idxMap["SENSEX"] || {};
+  const bankNifty = idxMap["BANKNIFTY"] || {};
+  const vix = idxMap["INDIAVIX"] || {};
+  const session = liveData.session || {};
+
+  const istDateStr = session.istDate || new Date().toISOString().split("T")[0];
+  const istTimeStr = session.istTime || new Date().toLocaleTimeString("en-IN", { hour12: false }) + " IST";
+  const statusStr = session.sessionStatus || "NSE/BSE SESSION: LIVE FEED";
+
   if (elSym) elSym.textContent = "MARKET SESSION";
   if (elName) elName.textContent = "NSE & BSE Institutional Daily Market Session Command Center";
-  if (elSeries) elSeries.textContent = "SESSION 16-OCT-2026";
+  if (elSeries) elSeries.textContent = `SESSION ${istDateStr}`;
   if (elSector) elSector.textContent = "22 NIC SECTORS";
   if (elGroup) elGroup.textContent = "2,605 EQUITIES";
   if (elKey) elKey.textContent = "NSE/BSE MULTI-ASSET";
   if (elIsin) elIsin.textContent = "CASH + DERIVATIVES";
-  if (elListDate) elListDate.textContent = "CLOSE: 15:30 IST";
-  if (elPrice) elPrice.textContent = "74,729.27";
+  if (elListDate) elListDate.textContent = statusStr.replace("NSE/BSE SESSION: ", "");
+
+  const displayPrice = sensex.price ? Number(sensex.price).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : (nifty.price ? Number(nifty.price).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "--");
+  const displayChg = sensex.change != null
+    ? `${sensex.change >= 0 ? '+' : ''}${sensex.change.toFixed(2)} (${sensex.pctChange >= 0 ? '+' : ''}${sensex.pctChange ? sensex.pctChange.toFixed(2) : '0.00'}%)`
+    : (nifty.change != null ? `${nifty.change >= 0 ? '+' : ''}${nifty.change.toFixed(2)} (${nifty.pctChange >= 0 ? '+' : ''}${nifty.pctChange ? nifty.pctChange.toFixed(2) : '0.00'}%)` : "--");
+
+  if (elPrice) elPrice.textContent = displayPrice;
   if (elChg) {
-    elChg.textContent = "+436.65 (+0.59%)";
-    elChg.className = "text-xs font-bold num-pos";
+    elChg.textContent = displayChg;
+    elChg.className = `text-xs font-bold ${(sensex.change ?? nifty.change ?? 0) >= 0 ? 'num-pos' : 'num-neg'}`;
   }
   if (elMcap) elMcap.textContent = "₹445.8 Lakh Cr (NSE)";
-  if (elEv) elEv.textContent = "FII/DII Net: +₹3,958 Cr";
-  if (elPe) elPe.textContent = "21.4x (Nifty 50 PE)";
-  if (elPbv) elPbv.textContent = "4.12x (Nifty 50 PB)";
+  if (elEv) elEv.textContent = `Session: ${istTimeStr}`;
+  if (elPe) elPe.textContent = "21.8x (Nifty 50 PE)";
+  if (elPbv) elPbv.textContent = "4.05x (Nifty 50 PB)";
   if (elRoe) elRoe.textContent = "16.8% Market ROE";
   if (elFz) elFz.textContent = "Adv: 1,420 | Dec: 1,185";
-  if (elFv) elFv.textContent = "INDIA VIX: 14.06";
+  if (elFv) elFv.textContent = vix.price ? `INDIA VIX: ${vix.price.toFixed(2)}` : "INDIA VIX: --";
   if (elMktLot) elMktLot.textContent = "Adv/Dec: 1.20x";
   if (el52w) el52w.innerHTML = `52W: <b class="num-pos">142 Highs</b> / <b class="num-neg">18 Lows</b>`;
 
@@ -2152,37 +2228,39 @@ window.renderMarketSessionOverview = function() {
     calibEl.className = "px-1.5 py-0.5 bg-blue-950 text-[#FF9900] border border-blue-500 text-[9px] font-bold";
   }
   if (provEl) {
-    provEl.textContent = "PROVENANCE: NSE/BSE OFFICIAL DAILY MARKET SESSION (16-OCT-2026 CLOSE)";
+    provEl.textContent = `PROVENANCE: NSE/BSE OFFICIAL LIVE SESSION (${istDateStr} - ${statusStr})`;
   }
 
   const connBadge = document.getElementById("upstox-conn-badge");
   if (connBadge) {
-    connBadge.textContent = "[LIVE: NSE & BSE MARKET SESSION COMMAND CENTER | 2,605 EQUITIES]";
-    connBadge.className = "px-1.5 py-0.5 bg-emerald-950 text-[#00E676] border border-[#00E676] text-[10px] font-bold";
+    connBadge.textContent = `[LIVE: NSE & BSE MARKET SESSION (${istDateStr}) | 2,605 EQUITIES]`;
+    connBadge.className = "hidden";
   }
 
   const ondemandBanner = document.getElementById("ondemand-stock-facts-banner");
   if (ondemandBanner) {
-    ondemandBanner.classList.remove("hidden");
+    if (APP_STATE.activeTab === "market") {
+      ondemandBanner.classList.add("hidden");
+    } else {
+      ondemandBanner.classList.add("hidden");
+    }
     ondemandBanner.innerHTML = `
       <div class="flex items-center justify-between px-2 py-0.5 text-[10px] bg-[#07130E] border-b border-emerald-900/60 text-gray-300">
         <div class="flex items-center gap-2 truncate">
           <span class="inline-block w-1.5 h-1.5 rounded-full bg-[#00E676] animate-pulse"></span>
-          <span class="font-bold text-[#00E676]">DAILY MARKET SESSION COMMAND CENTER:</span>
-          <span><b>NIFTY 50:</b> 23,146.15 (+0.65%)</span>
+          <span class="font-bold text-[#00E676]">DAILY MARKET SESSION COMMAND CENTER (${istDateStr}):</span>
+          <span><b>NIFTY 50:</b> ${nifty.price ? Number(nifty.price).toLocaleString('en-IN', { minimumFractionDigits: 2 }) : '--'} (${(nifty.pctChange || 0) >= 0 ? '+' : ''}${(nifty.pctChange || 0).toFixed(2)}%)</span>
           <span>|</span>
-          <span><b>SENSEX:</b> 74,729.27 (+0.59%)</span>
+          <span><b>SENSEX:</b> ${sensex.price ? Number(sensex.price).toLocaleString('en-IN', { minimumFractionDigits: 2 }) : '--'} (${(sensex.pctChange || 0) >= 0 ? '+' : ''}${(sensex.pctChange || 0).toFixed(2)}%)</span>
           <span>|</span>
-          <span><b>NIFTY BANK:</b> 55,844.00 (+0.06%)</span>
+          <span><b>NIFTY BANK:</b> ${bankNifty.price ? Number(bankNifty.price).toLocaleString('en-IN', { minimumFractionDigits: 2 }) : '--'} (${(bankNifty.pctChange || 0) >= 0 ? '+' : ''}${(bankNifty.pctChange || 0).toFixed(2)}%)</span>
           <span>|</span>
-          <span><b>INDIA VIX:</b> 14.06 (+0.21%)</span>
-          <span>|</span>
-          <span><b>FII/DII Net:</b> +₹3,958 Cr</span>
+          <span><b>INDIA VIX:</b> ${vix.price ? vix.price.toFixed(2) : '--'} (${(vix.pctChange || 0) >= 0 ? '+' : ''}${(vix.pctChange || 0).toFixed(2)}%)</span>
           <span class="hidden xl:inline text-[#FF9900]">| Select or search any of 2,605 equities to open company dossier</span>
         </div>
         <div class="flex items-center gap-1.5 flex-shrink-0">
           <span class="text-[9px] text-[#00E676] font-bold">● LIVE MARKET PULSE</span>
-          <button class="win-btn win-btn-primary !px-1.5 !py-0 text-[9px]" onclick="renderMarketSessionOverview()">[↻ Refresh Session]</button>
+          <button class="win-btn win-btn-primary !px-1.5 !py-0 text-[9px]" onclick="if (typeof window.fetchAndUpdateLiveMarket === 'function') window.fetchAndUpdateLiveMarket(); renderMarketSessionOverview();">[↻ Refresh Session]</button>
         </div>
       </div>
     `;

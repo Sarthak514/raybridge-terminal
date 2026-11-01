@@ -1,124 +1,151 @@
-    /* STRICT SYSTEM-WIDE ARIAL TYPOGRAPHY */
-    *, *::before, *::after, html, body, table, thead, tbody, tfoot, tr, th, td,
-    input, select, button, textarea, label, span, div, p, h1, h2, h3, h4, h5, h6,
-    code, pre, a, ul, li, svg, text {
-      font-family: Arial, Helvetica, sans-serif !important;
-      box-sizing: border-box;
-    }
+/* ============================================================================
+   RAYBRIDGE INSTITUTIONAL TERMINAL — BLOOMBERG PROFESSIONAL DESIGN SYSTEM
+   STRICT REQUIREMENT: UNIVERSAL ARIAL TYPOGRAPHY (ONLY ARIAL ALLOWED)
+   ============================================================================ */
 
-    /* DEFAULT: BLOOMBERG PROFESSIONAL TERMINAL + CAPITALINE AWS HYBRID DARK PALETTE */
-    :root {
-      --win-bg: #000000;
-      --win-surface: #0A0E17;
-      --win-panel: #0E131B;
-      --win-white: #06090F;
-      --win-border-light: #212836;
-      --win-border-mid: #161D28;
-      --win-border-dark: #000000;
-      --win-title-start: #000000;
-      --win-title-end: #0A0E17;
-      --win-title-text: #FF9900;
-      --win-text: #FFFFFF;
-      --win-muted: #8B949E;
-      --win-accent: #FF9900;
-      --win-cyan: #FF9900;
-      --win-row-alt: #080C13;
-      --win-row-hover: #141C2B;
-      --win-row-sel: #1C2B42;
-      --win-row-sel-text: #FF9900;
-      --win-grid: #1A2230;
-      --win-up: #00E676;
-      --win-down: #FF3B30;
-      --win-header-bg: #0E131B;
-      --win-subbar-start: #141B28;
-      --win-subbar-end: #0A0E17;
-      --win-subbar-text: #FF9900;
-    }
+/* 1. UNIVERSAL STRICT ARIAL ENFORCEMENT ACROSS ALL DOM ELEMENTS & MONO CLASSES */
+*, *::before, *::after,
+html, body, table, thead, tbody, tfoot, tr, th, td,
+input, select, button, textarea, label, span, div, p,
+h1, h2, h3, h4, h5, h6, code, pre, kbd, a, ul, ol, li,
+svg, text, .font-mono, .terminal-font, [class*="font-mono"],
+.font-sans, .font-serif, monospace {
+  font-family: Arial, Helvetica, sans-serif !important;
+  box-sizing: border-box;
+}
 
-    /* CAPITALINE AWS CORPORATE LIGHT-BLUE / HIGH-DENSITY GRID SKIN */
-    body.theme-capitaline {
-      --win-bg: #C6D1E0;
-      --win-surface: #DCE4EF;
-      --win-panel: #EDF2F8;
-      --win-white: #FFFFFF;
-      --win-border-light: #FFFFFF;
-      --win-border-mid: #7A8B9E;
-      --win-border-dark: #2C3E50;
-      --win-title-start: #001F5B;
-      --win-title-end: #1E5799;
-      --win-title-text: #FFFFFF;
-      --win-text: #000000;
-      --win-muted: #334155;
-      --win-accent: #002B7F;
-      --win-cyan: #003399;
-      --win-header-bg: #CBD6E6;
-      --win-row-alt: #F0F5FA;
-      --win-row-hover: #C9DCF2;
-      --win-row-sel: #002B7F;
-      --win-row-sel-text: #FFFFFF;
-      --win-grid: #B0C0D6;
-      --win-up: #006600;
-      --win-down: #CC0000;
-      --win-subbar-start: #002B7F;
-      --win-subbar-end: #1E5799;
-      --win-subbar-text: #FFFFFF;
-    }
+/* Tabular figures for numerical digit stacking in Arial */
+.inst-table td,
+.inst-table th,
+.font-mono,
+[class*="font-mono"],
+input[type="number"],
+.tabular-nums {
+  font-variant-numeric: tabular-nums !important;
+}
 
-    /* CMIE PROWESS 4.0 CLASSIC WIN32 GREY SKIN */
-    body.theme-prowess {
-      --win-bg: #D4D0C8;
-      --win-surface: #ECE9D8;
-      --win-panel: #F5F4F0;
-      --win-white: #FFFFFF;
-      --win-border-light: #FFFFFF;
-      --win-border-mid: #808080;
-      --win-border-dark: #404040;
-      --win-title-start: #0A246A;
-      --win-title-end: #3A6EA5;
-      --win-title-text: #FFFFFF;
-      --win-text: #000000;
-      --win-muted: #4A4A4A;
-      --win-accent: #003399;
-      --win-cyan: #003399;
-      --win-row-alt: #F0F4F8;
-      --win-row-hover: #D6E4F0;
-      --win-row-sel: #0A246A;
-      --win-row-sel-text: #FFFFFF;
-      --win-grid: #C0C0C0;
-      --win-up: #006600;
-      --win-down: #CC0000;
-      --win-header-bg: #DBD8D1;
-      --win-subbar-start: #0A246A;
-      --win-subbar-end: #2A5298;
-      --win-subbar-text: #FFFFFF;
-    }
+/* 2. ROOT THEME: BLOOMBERG PROFESSIONAL TERMINAL (HIGH-CONTRAST AMBER/BLACK PALETTE) */
+:root {
+  --win-bg: #000000;
+  --win-surface: #080C12;
+  --win-panel: #0C1018;
+  --win-white: #000000;
+  --win-border-light: #1E2838;
+  --win-border-mid: #141C2A;
+  --win-border-dark: #000000;
+  
+  --win-title-start: #000000;
+  --win-title-end: #0B1019;
+  --win-title-text: #FF9900;
+  
+  --win-text: #FFFFFF;
+  --win-text-bright: #FFFFFF;
+  --win-muted: #8B949E;
+  --win-dim: #5C6778;
+  
+  --win-accent: #FF9900;      /* Signature Bloomberg Amber */
+  --win-amber: #FF9900;
+  --win-yellow: #FFEE00;     /* System / Prompt Yellow */
+  --win-cyan: #00E5FF;       /* Telemetry / Metadata Cyan */
+  --win-up: #00FF66;         /* Neon Terminal Uptick Green */
+  --win-down: #FF3333;       /* Terminal Downtick Crimson */
+  
+  --win-header-bg: #101724;
+  --win-header-border: #1E2B3D;
+  --win-row-alt: #05080E;
+  --win-row-hover: #152233;
+  --win-row-sel: #17263B;
+  --win-row-sel-text: #FF9900;
+  --win-grid: #182232;
+  
+  --win-subbar-start: #101724;
+  --win-subbar-end: #080C14;
+  --win-subbar-text: #FF9900;
+}
 
-    /* INSTITUTIONAL SLATE NIGHT SKIN */
-    body.theme-dark {
-      --win-bg: #12161F;
-      --win-surface: #181E29;
-      --win-panel: #10141D;
-      --win-white: #0C0F17;
-      --win-border-light: #334155;
-      --win-border-mid: #1E293B;
-      --win-border-dark: #06080C;
-      --win-title-start: #0F2942;
-      --win-title-end: #1C4B78;
-      --win-title-text: #FFFFFF;
-      --win-text: #E2E8F0;
-      --win-muted: #94A3B8;
-      --win-accent: #38BDF8;
-      --win-cyan: #38BDF8;
-      --win-row-alt: #141A24;
-      --win-row-hover: #1E293B;
-      --win-row-sel: #0284C7;
-      --win-row-sel-text: #FFFFFF;
-      --win-grid: #263244;
-      --win-up: #22C55E;
-      --win-down: #EF4444;
-      --win-header-bg: #1E2636;
-      --win-subbar-start: #0F2942;
-      --win-subbar-end: #1E3A5F;
-      --win-subbar-text: #38BDF8;
-    }
+/* CAPITALINE AWS CORPORATE HIGH-DENSITY GRID SKIN */
+body.theme-capitaline {
+  --win-bg: #C6D1E0;
+  --win-surface: #DCE4EF;
+  --win-panel: #EDF2F8;
+  --win-white: #FFFFFF;
+  --win-border-light: #FFFFFF;
+  --win-border-mid: #7A8B9E;
+  --win-border-dark: #2C3E50;
+  --win-title-start: #001F5B;
+  --win-title-end: #1E5799;
+  --win-title-text: #FFFFFF;
+  --win-text: #000000;
+  --win-muted: #334155;
+  --win-accent: #002B7F;
+  --win-cyan: #003399;
+  --win-header-bg: #CBD6E6;
+  --win-row-alt: #F0F5FA;
+  --win-row-hover: #C9DCF2;
+  --win-row-sel: #002B7F;
+  --win-row-sel-text: #FFFFFF;
+  --win-grid: #B0C0D6;
+  --win-up: #008000;
+  --win-down: #CC0000;
+  --win-subbar-start: #002B7F;
+  --win-subbar-end: #1E5799;
+  --win-subbar-text: #FFFFFF;
+}
 
+/* CMIE PROWESS 4.0 CLASSIC WIN32 GREY SKIN */
+body.theme-prowess {
+  --win-bg: #D4D0C8;
+  --win-surface: #ECE9D8;
+  --win-panel: #F5F4F0;
+  --win-white: #FFFFFF;
+  --win-border-light: #FFFFFF;
+  --win-border-mid: #808080;
+  --win-border-dark: #404040;
+  --win-title-start: #0A246A;
+  --win-title-end: #3A6EA5;
+  --win-title-text: #FFFFFF;
+  --win-text: #000000;
+  --win-muted: #4A4A4A;
+  --win-accent: #003399;
+  --win-cyan: #003399;
+  --win-row-alt: #F0F4F8;
+  --win-row-hover: #D6E4F0;
+  --win-row-sel: #0A246A;
+  --win-row-sel-text: #FFFFFF;
+  --win-grid: #C0C0C0;
+  --win-up: #008000;
+  --win-down: #CC0000;
+  --win-header-bg: #DBD8D1;
+  --win-subbar-start: #0A246A;
+  --win-subbar-end: #2A5298;
+  --win-subbar-text: #FFFFFF;
+}
+
+/* INSTITUTIONAL SLATE NIGHT SKIN */
+body.theme-dark {
+  --win-bg: #090C10;
+  --win-surface: #0E131A;
+  --win-panel: #0A0F15;
+  --win-white: #040609;
+  --win-border-light: #243042;
+  --win-border-mid: #182230;
+  --win-border-dark: #000000;
+  --win-title-start: #0F1D2C;
+  --win-title-end: #182A3E;
+  --win-title-text: #FF9900;
+  --win-text: #F1F5F9;
+  --win-muted: #94A3B8;
+  --win-accent: #FF9900;
+  --win-cyan: #00E5FF;
+  --win-row-alt: #080D14;
+  --win-row-hover: #172436;
+  --win-row-sel: #1D304A;
+  --win-row-sel-text: #FF9900;
+  --win-grid: #1F2C3E;
+  --win-up: #00FF66;
+  --win-down: #FF3333;
+  --win-header-bg: #141E2D;
+  --win-subbar-start: #0F1D2C;
+  --win-subbar-end: #182A3E;
+  --win-subbar-text: #FF9900;
+}

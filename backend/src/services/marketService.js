@@ -43,8 +43,8 @@ export async function getMarketIndices() {
   return {
     timestamp: new Date().toISOString(),
     session,
-    source: "Live Exchange Feed (NSE/BSE/Yahoo Gateway)",
-    isRealtime: true,
+    source: "Live Exchange Feed (Upstox / NSE / BSE)",
+    isRealtime: indices.some((i) => i.isLive),
     indices,
     macroCommodities,
   };

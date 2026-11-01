@@ -2,6 +2,19 @@
 
 // Determine Industry Supply Chain Archetype from NIC Sector Code — MINIMUM 10 UPSTREAM SELLERS & 10 DOWNSTREAM BUYERS
 function getSectorSupplyChainModel(s, d) {
+  const mode = APP_STATE.splcCounterpartyMode || 'NAMED';
+  if (mode === 'NAMED') {
+    if (APP_STATE.activeSplcModel && APP_STATE.activeSplcModel.symbol === s.symbol) {
+      return APP_STATE.activeSplcModel;
+    }
+    return {
+      archetype: `${s.symbol} — Statutory Disclosures (Live Neon DB)`,
+      isNamedCounterparties: true,
+      suppliers: [],
+      customers: [],
+      geos: []
+    };
+  }
   const sec = s.sectorCode;
   const rev = d.pl[9].totalRev;
   const totalOpCost = d.pl[9].totalOpExp;
@@ -1108,10 +1121,13 @@ function filterSplcNodes(val) {
   });
 }
 
-function renderSplcTab() {
+async function renderSplcTab() {
   const s = APP_STATE.activeStock;
   const d = APP_STATE.activeDossier;
   if (!s || !d) return;
+
+  const reqSymbol = s.symbol;
+  APP_STATE._currentSplcTicker = reqSymbol;
 
   const cpMode = APP_STATE.splcCounterpartyMode || 'NAMED';
   const btnNamed = document.getElementById('btn-splc-mode-named');
@@ -1120,13 +1136,6 @@ function renderSplcTab() {
     btnNamed.classList.toggle('active', cpMode === 'NAMED');
     btnBom.classList.toggle('active', cpMode === 'BOM');
   }
-
-  const model = getSectorSupplyChainModel(s, d);
-  APP_STATE.activeSplcModel = model;
-  const rev = d.pl[9].totalRev;
-  const opExp = d.pl[9].totalOpExp;
-  const ebitda = d.pl[9].ebitda;
-  const h = s.hash || 12345;
 
   // 1. Top Header & Badges
   const tickBadge = document.getElementById("splc-ticker-badge");
@@ -1138,238 +1147,554 @@ function renderSplcTab() {
   const thRev = document.getElementById("th-splc-rev-col");
   if (thRev) thRev.textContent = `${s.symbol}'s Rev % ↓`;
 
-  // 2. PIC 1: FIVE HORIZONTAL ANALYTICAL INSIGHT CARDS
-  // Card 1: Top Geographies »
+  // Geographies, Risks, Commodity & Sustainability Cards
   const tbodyGeo = document.getElementById("tbody-splc-top-geos");
+  const rev = d.pl[9] ? d.pl[9].totalRev : 1000;
   if (tbodyGeo) {
-    const geos = (model.geos && model.geos.length > 0) ? model.geos : [
-      ["India", rev * 0.74, 74.0, 14.2, "INR"],
-      ["USA & Europe", rev * 0.16, 16.0, 11.5, "USD"],
-      ["Asia-Pacific", rev * 0.07, 7.0, 9.8, "USD"],
-      ["Middle East & ROW", rev * 0.03, 3.0, 8.4, "USD"]
-    ];
-    tbodyGeo.innerHTML = geos.map((g, idx) => {
-      const suppFac = (g[2] * (0.8 + ((h + idx * 7) % 5) * 0.1)).toFixed(1);
-      return `
-        <tr class="border-b border-gray-900/40 hover:bg-[#161F2C]">
-          <td class="py-0.5 text-gray-200 truncate font-medium">${g[0].split("—")[0].trim()}</td>
-          <td class="text-right py-0.5 text-white font-mono font-bold">${g[2].toFixed(1)}%</td>
-          <td class="text-right py-0.5 text-[#8B949E] font-mono">${suppFac}%</td>
-        </tr>
-      `;
-    }).join("");
-  }
-
-  // Card 2: Risks »
-  const riskBox = document.getElementById("splc-risk-indicators");
-  if (riskBox) {
-    const supSanc = (h % 3 === 0) ? 2 : ((h % 5 === 0) ? 1 : 0);
-    const custSanc = (h % 4 === 0) ? 1 : 0;
-    const supDist = 3 + (h % 8);
-    const custDist = 2 + ((h >> 2) % 6);
-    riskBox.innerHTML = `
-      <div class="flex items-center gap-1.5 ${supSanc > 0 ? 'text-[#FF3B30] font-bold' : 'text-gray-400'}">
-        <span class="text-[9px]">◆</span>
-        <span>${supSanc} Suppliers have sanctions</span>
-      </div>
-      <div class="flex items-center gap-1.5 ${custSanc > 0 ? 'text-[#FF3B30] font-bold' : 'text-gray-400'}">
-        <span class="text-[9px]">◆</span>
-        <span>${custSanc} Customers have sanctions</span>
-      </div>
-      <div class="flex items-center gap-1.5 text-[#FF9900]">
-        <span class="text-[9px]">◆</span>
-        <span>${supDist} Suppliers are Distressed</span>
-      </div>
-      <div class="flex items-center gap-1.5 text-[#FF9900]">
-        <span class="text-[9px]">◆</span>
-        <span>${custDist} Customers are Distressed</span>
-      </div>
+    tbodyGeo.innerHTML = `
+      <tr class="border-b border-gray-900/40">
+        <td class="py-1 text-gray-200 font-medium">India (Domestic Corporate)</td>
+        <td class="text-right py-1 text-white font-mono font-bold">100.0%</td>
+        <td class="text-right py-1 text-[#8B949E] font-mono">100.0%</td>
+      </tr>
     `;
   }
 
-  // Card 3: Commodity Exposures »
   const tbodyCmdty = document.getElementById("tbody-splc-cmdty-exp");
   if (tbodyCmdty) {
     const defaultCmdties = [
       { name: "Brent Crude Oil", chg: +3.72 },
       { name: "HRC Steel (India)", chg: -1.85 },
       { name: "LME Copper Cathodes", chg: +4.10 },
-      { name: "Polymer HDPE / PVC", chg: -2.40 },
       { name: "Natural Gas (HH)", chg: -3.71 }
     ];
-    tbodyCmdty.innerHTML = defaultCmdties.slice(0, 4).map(c => {
-      const cls = c.chg >= 0 ? "num-pos" : "num-neg";
-      const sign = c.chg >= 0 ? "+" : "";
-      return `
-        <tr class="border-b border-gray-900/40 hover:bg-[#161F2C]">
-          <td class="py-0.5 text-gray-200 truncate font-medium">${c.name}</td>
-          <td class="text-right py-0.5 font-bold font-mono ${cls}">${sign}${c.chg.toFixed(2)}%</td>
-        </tr>
-      `;
-    }).join("");
-  }
-
-  // Card 4: Sustainability Insights »
-  const tbodySustain = document.getElementById("tbody-splc-sustain");
-  if (tbodySustain) {
-    const sustainItems = [
-      { indicator: "ESG Score Laggards", pct: 9.46, count: 24 },
-      { indicator: "High GHG vs. Peers", pct: 24.50, count: 58 },
-      { indicator: "Controversy Risk", pct: 8.30, count: 18 },
-      { indicator: "High Physical Risk", pct: 4.87, count: 12 },
-      { indicator: "High Water Stress", pct: 14.04, count: 32 }
-    ];
-    tbodySustain.innerHTML = sustainItems.map(item => `
+    tbodyCmdty.innerHTML = defaultCmdties.map(c => `
       <tr class="border-b border-gray-900/40 hover:bg-[#161F2C]">
-        <td class="py-0.5 text-gray-200 truncate font-medium">${item.indicator}</td>
-        <td class="text-right py-0.5 text-[#FF9900] font-mono">${item.pct.toFixed(1)}%</td>
-        <td class="text-right py-0.5 text-gray-400 font-mono">${item.count}</td>
+        <td class="py-0.5 text-gray-200 truncate font-medium">${c.name}</td>
+        <td class="text-right py-0.5 font-bold font-mono ${c.chg >= 0 ? "num-pos" : "num-neg"}">${c.chg >= 0 ? "+" : ""}${c.chg.toFixed(2)}%</td>
       </tr>
     `).join("");
   }
 
-  // Card 5: Competitor Analysis | RV »
   const tbodyComp = document.getElementById("tbody-splc-competitors");
   if (tbodyComp) {
     const peers = APP_STATE.universe
       .filter(u => u.sectorCode === s.sectorCode && u.symbol !== s.symbol)
       .slice(0, 5);
-    const comps = peers.length > 0 ? peers : [
-      { name: "L&T Limited", chgPct: +2.15 },
-      { name: "Bharat Electronics", chgPct: +4.80 },
-      { name: "Tata Motors Ltd", chgPct: -1.20 },
-      { name: "Tata Steel Ltd", chgPct: +0.65 }
-    ];
-    tbodyComp.innerHTML = comps.map(c => {
-      const cls = (c.chgPct || 0) >= 0 ? "num-pos" : "num-neg";
-      const sign = (c.chgPct || 0) >= 0 ? "+" : "";
-      return `
-        <tr class="border-b border-gray-900/40 hover:bg-[#161F2C] cursor-pointer" onclick="selectStock('${c.symbol || s.symbol}')">
-          <td class="py-0.5 text-gray-200 truncate font-medium">${c.name}</td>
-          <td class="text-right py-0.5 font-bold font-mono ${cls}">${sign}${(c.chgPct || 0).toFixed(2)}%</td>
-        </tr>
-      `;
-    }).join("");
+    tbodyComp.innerHTML = peers.map(c => `
+      <tr class="border-b border-gray-900/40 hover:bg-[#161F2C] cursor-pointer" onclick="selectStock('${c.symbol}')">
+        <td class="py-0.5 text-gray-200 truncate font-medium">${c.name}</td>
+        <td class="text-right py-0.5 font-bold font-mono ${(c.chgPct || 0) >= 0 ? "num-pos" : "num-neg"}">${(c.chgPct || 0) >= 0 ? "+" : ""}${(c.chgPct || 0).toFixed(2)}%</td>
+      </tr>
+    `).join("");
   }
 
-  // 3. MASTER SIDE-BY-SIDE EQUAL-WIDTH TABLES (PIC 1)
-  // Left Master Table: Suppliers (N) »
   const supCountEl = document.getElementById("splc-hdr-suppliers-count");
-  if (supCountEl) supCountEl.textContent = (model.isNamedCounterparties ? `Suppliers (${model.suppliers.length} Verified Entities)` : `Suppliers (${model.suppliers.length})`) + " \u25be";
+  const custCountEl = document.getElementById("splc-hdr-customers-count");
   const tbodyMasterSup = document.getElementById("tbody-splc-master-suppliers");
-  if (tbodyMasterSup) {
-    tbodyMasterSup.innerHTML = model.suppliers.map((sup, idx) => {
-      const suppRevPct = +(15 + ((h + idx * 11) % 55) + ((idx % 3) * 4.2)).toFixed(2);
-      const chg3m = +((((h >> (idx % 7)) & 31) - 14) * 1.85).toFixed(2);
-      const chgPillCls = chg3m >= 0 ? "bg-[#0A2616] text-[#00E676] border border-[#00E676]/60" : "bg-[#2A0F11] text-[#FF3B30] border border-[#FF3B30]/60";
-      const sign = chg3m >= 0 ? "+" : "";
-      return `
-        <tr class="border-b border-gray-800 hover:bg-[#162030] cursor-pointer" onclick="inspectSplcNode('SUP', ${idx})">
+  const tbodyMasterCust = document.getElementById("tbody-splc-master-customers");
+  const chartSupStack = document.getElementById("splc-chart-suppliers-stack");
+  const chartCustStack = document.getElementById("splc-chart-customers-stack");
+  const chartHub = document.getElementById("splc-chart-hub");
+  const chartComps = document.getElementById("splc-chart-comps-bar");
+  const riskBox = document.getElementById("splc-risk-indicators");
+  const tbodySustain = document.getElementById("tbody-splc-sustain");
+
+  // If user selected BOM Mode explicitly
+  if (cpMode === 'BOM') {
+    const bomModel = getSectorSupplyChainModel(s, d);
+    APP_STATE.activeSplcModel = bomModel;
+    if (supCountEl) supCountEl.textContent = `Suppliers (${bomModel.suppliers.length}) ▾`;
+    if (custCountEl) custCountEl.textContent = `Customers (${bomModel.customers.length}) ▾`;
+    if (tbodyMasterSup) {
+      tbodyMasterSup.innerHTML = bomModel.suppliers.map((sup, idx) => `
+        <tr class="border-b border-gray-800 hover:bg-[#162030]">
           <td class="py-1.5 px-2.5 font-semibold text-gray-100 truncate flex items-center gap-1.5">
             <span class="text-[#FF9900] text-[9px] font-mono">[${idx + 1}]</span>
             <span class="truncate">${sup.name}</span>
-            ${sup.ticker ? `<span class="px-1 bg-[#1E293B] text-[#00E676] text-[9px] font-bold border border-emerald-700/50">${sup.ticker}</span>` : ""}
           </td>
-          <td class="py-1.5 px-2.5 text-right font-mono text-gray-300">${suppRevPct.toFixed(2)}%</td>
+          <td class="py-1.5 px-2.5 text-right font-mono text-gray-400">N/A</td>
           <td class="py-1.5 px-2.5 text-right font-mono font-bold text-[#FF9900]">${sup.share.toFixed(2)}%</td>
-          <td class="py-1.5 px-2.5 text-right">
-            <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold inline-block min-w-[55px] text-right ${chgPillCls}">${sign}${chg3m.toFixed(2)}%</span>
-          </td>
+          <td class="py-1.5 px-2.5 text-right font-mono text-gray-400">N/A</td>
         </tr>
-      `;
-    }).join("");
-  }
-
-  // Right Master Table: Customers (N) »
-  const custCountEl = document.getElementById("splc-hdr-customers-count");
-  if (custCountEl) custCountEl.textContent = (model.isNamedCounterparties ? `Customers (${model.customers.length} Verified Entities)` : `Customers (${model.customers.length})`) + " \u25be";
-  const tbodyMasterCust = document.getElementById("tbody-splc-master-customers");
-  if (tbodyMasterCust) {
-    tbodyMasterCust.innerHTML = model.customers.map((cust, idx) => {
-      const custCostPct = +(8 + ((h + idx * 13) % 35) + ((idx % 2) * 3.5)).toFixed(2);
-      const chg3m = +((((h >> (idx % 8)) & 31) - 13) * 1.6).toFixed(2);
-      const chgPillCls = chg3m >= 0 ? "bg-[#0A2616] text-[#00E676] border border-[#00E676]/60" : "bg-[#2A0F11] text-[#FF3B30] border border-[#FF3B30]/60";
-      const sign = chg3m >= 0 ? "+" : "";
-      return `
-        <tr class="border-b border-gray-800 hover:bg-[#162030] cursor-pointer" onclick="inspectSplcNode('CUST', ${idx})">
+      `).join("");
+    }
+    if (tbodyMasterCust) {
+      tbodyMasterCust.innerHTML = bomModel.customers.map((cust, idx) => `
+        <tr class="border-b border-gray-800 hover:bg-[#162030]">
           <td class="py-1.5 px-2.5 font-semibold text-gray-100 truncate flex items-center gap-1.5">
             <span class="text-[#00E676] text-[9px] font-mono">[${idx + 1}]</span>
             <span class="truncate">${cust.name}</span>
-            ${cust.ticker ? `<span class="px-1 bg-[#1E293B] text-[#FF9900] text-[9px] font-bold border border-amber-700/50">${cust.ticker}</span>` : ""}
           </td>
           <td class="py-1.5 px-2.5 text-right font-mono font-bold text-[#00E676]">${cust.share.toFixed(2)}%</td>
-          <td class="py-1.5 px-2.5 text-right font-mono text-gray-300">${custCostPct.toFixed(2)}%</td>
-          <td class="py-1.5 px-2.5 text-right">
-            <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold inline-block min-w-[55px] text-right ${chgPillCls}">${sign}${chg3m.toFixed(2)}%</span>
-          </td>
+          <td class="py-1.5 px-2.5 text-right font-mono text-gray-400">N/A</td>
+          <td class="py-1.5 px-2.5 text-right font-mono text-gray-400">N/A</td>
         </tr>
-      `;
-    }).join("");
+      `).join("");
+    }
+    setSplcViewMode(APP_STATE.splcViewMode || "TABLE");
+    return;
   }
 
-  // 4. PIC 2: CLEAN BIPARTITE NETWORK CHART VIEW
-  const chartSupStack = document.getElementById("splc-chart-suppliers-stack");
+  // --- SKELETON LOADER IN FLIGHT (STEP 3.2) ---
+  if (supCountEl) supCountEl.textContent = "Suppliers (Fetching live disclosures...) ▾";
+  if (custCountEl) custCountEl.textContent = "Customers (Fetching live disclosures...) ▾";
+  if (tbodyMasterSup) {
+    tbodyMasterSup.innerHTML = `
+      <tr>
+        <td colspan="4" class="py-8 text-center text-gray-400 font-mono text-xs animate-pulse">
+          <div class="inline-block w-4 h-4 border-2 border-[#FF9900] border-t-transparent rounded-full animate-spin mr-2 align-middle"></div>
+          Querying Neon Database for ${s.symbol} statutory suppliers...
+        </td>
+      </tr>
+    `;
+  }
+  if (tbodyMasterCust) {
+    tbodyMasterCust.innerHTML = `
+      <tr>
+        <td colspan="4" class="py-8 text-center text-gray-400 font-mono text-xs animate-pulse">
+          <div class="inline-block w-4 h-4 border-2 border-[#00E676] border-t-transparent rounded-full animate-spin mr-2 align-middle"></div>
+          Querying Neon Database for ${s.symbol} statutory customers...
+        </td>
+      </tr>
+    `;
+  }
   if (chartSupStack) {
-    chartSupStack.innerHTML = model.suppliers.map((sup, idx) => {
-      const suppRev = +(14 + ((h + idx * 7) % 40)).toFixed(2);
-      return `
-        <div class="splc-node p-1.5 bg-[#0F1522] border border-[#2A3648] hover:border-[#FF9900] cursor-pointer rounded text-[11px] flex justify-between items-center" onclick="inspectSplcNode('SUP', ${idx})">
-          <div class="truncate pr-1">
-            <div class="font-bold text-gray-100 truncate">${sup.name}</div>
-            <div class="text-[9.5px] text-[#8B949E] font-mono">Rev: <b class="text-white">${suppRev}%</b> | COGS: <b class="text-[#FF9900]">${sup.share.toFixed(1)}%</b></div>
-          </div>
-          <span class="text-gray-500 hover:text-white text-xs">ⓘ</span>
-        </div>
-      `;
-    }).join("");
+    chartSupStack.innerHTML = `<div class="p-4 bg-[#0F1522] border border-[#2A3648] rounded text-center text-xs text-gray-400 font-mono animate-pulse">Querying Neon DB for suppliers...</div>`;
   }
-
-  const chartHub = document.getElementById("splc-chart-hub");
+  if (chartCustStack) {
+    chartCustStack.innerHTML = `<div class="p-4 bg-[#0F1522] border border-[#2A3648] rounded text-center text-xs text-gray-400 font-mono animate-pulse">Querying Neon DB for customers...</div>`;
+  }
   if (chartHub) {
-    const isNamed = model.isNamedCounterparties;
     chartHub.innerHTML = `
       <div class="text-sm font-bold text-white">${s.name}</div>
       <div class="text-xs font-bold text-[#FF9900] font-mono">${s.symbol} IN Equity</div>
-      <div class="text-[9.5px] px-1 py-0.5 bg-[#142032] border border-[#2B4060] text-[#00E676] font-bold mt-1">
-        ${isNamed ? `VERIFIED STATUTORY ENTITIES (${model.suppliers.length} SELLERS x ${model.customers.length} BUYERS)` : `B.O.M. & CHANNEL FLOW STRUCTURE`}
-      </div>
-      <div class="text-[10px] space-y-0.5 pt-1 text-left font-mono border-t border-gray-800 mt-1">
-        <div class="flex justify-between"><span>Disclosed Sellers:</span> <b class="text-[#FF9900]">${model.suppliers.length} Corporate / Govt Entities</b></div>
-        <div class="flex justify-between"><span>Disclosed Buyers:</span> <b class="text-[#00E676]">${model.customers.length} Institutional Off-Takers</b></div>
-        <div class="flex justify-between"><span>Compliance Standard:</span> <b class="text-white">MCA Ind-AS 108 / Ind-AS 24</b></div>
-        <div class="flex justify-between"><span>Validation Rule:</span> <b class="text-gray-300">100% Zero-Fake Disclosures</b></div>
+      <div class="text-[9.5px] px-2 py-0.5 bg-[#142032] border border-[#2B4060] text-amber-400 font-bold mt-1 animate-pulse">
+        Fetching Neon Disclosures...
       </div>
     `;
   }
 
-  const chartComps = document.getElementById("splc-chart-comps-bar");
-  if (chartComps) {
-    const compsList = APP_STATE.universe
-      .filter(u => u.sectorCode === s.sectorCode && u.symbol !== s.symbol)
-      .slice(0, 6);
-    chartComps.innerHTML = compsList.map(c => `
-      <button class="win-btn !px-2 !py-0.5 text-[10px] font-bold" onclick="selectStock('${c.symbol}')">${c.symbol}</button>
-    `).join("");
-  }
+  // Fetch live API data from Neon Database
+  try {
+    const resp = await fetch(`/api/terminal/corporate-links?ticker=${encodeURIComponent(s.symbol)}`);
+    if (!resp.ok) {
+      throw new Error(`HTTP ${resp.status}`);
+    }
+    const apiData = await resp.json();
 
-  const chartCustStack = document.getElementById("splc-chart-customers-stack");
-  if (chartCustStack) {
-    chartCustStack.innerHTML = model.customers.map((cust, idx) => {
-      const custCost = +(12 + ((h + idx * 5) % 30)).toFixed(2);
-      return `
-        <div class="splc-node p-1.5 bg-[#0F1522] border border-[#2A3648] hover:border-[#00E676] cursor-pointer rounded text-[11px] flex justify-between items-center" onclick="inspectSplcNode('CUST', ${idx})">
-          <div class="truncate pr-1">
-            <div class="font-bold text-gray-100 truncate">${cust.name}</div>
-            <div class="text-[9.5px] text-[#8B949E] font-mono">Rev: <b class="text-[#00E676]">${cust.share.toFixed(1)}%</b> | Cust Cost: <b class="text-white">${custCost}%</b></div>
+    // Guard against race conditions when user switches ticker quickly
+    if (APP_STATE._currentSplcTicker !== reqSymbol) return;
+
+    const suppliers = Array.isArray(apiData.suppliers) ? apiData.suppliers : [];
+    const customers = Array.isArray(apiData.customers) ? apiData.customers : [];
+    const totalCount = apiData.count !== undefined ? apiData.count : (apiData.summary ? apiData.summary.total_links : (suppliers.length + customers.length));
+
+    // Helper to format numeric dependency percentages or return "Not Disclosed" / "N/A" (STEP 3.3)
+    function fmtPct(val) {
+      if (val === null || val === undefined || isNaN(Number(val))) return "Not Disclosed";
+      return `${Number(val).toFixed(2)}%`;
+    }
+
+    function fmtPctShort(val) {
+      if (val === null || val === undefined || isNaN(Number(val))) return "Not Disclosed";
+      return `${Number(val).toFixed(1)}%`;
+    }
+
+    // --- STRICT NULL / EMPTY STATE HANDLING (STEP 3.1) ---
+    if (totalCount === 0 || (suppliers.length === 0 && customers.length === 0)) {
+      if (supCountEl) supCountEl.textContent = "Suppliers (0 Disclosed Entities) ▾";
+      if (custCountEl) custCountEl.textContent = "Customers (0 Disclosed Entities) ▾";
+
+      const tbodyChartUnderInit = document.getElementById("tbody-splc-chart-under-table");
+      const underTitleInit = document.getElementById("splc-under-chart-table-title");
+      const underBadgeInit = document.getElementById("splc-under-chart-counts-badge");
+      if (underTitleInit) underTitleInit.textContent = "ALL DISCLOSED STATUTORY COUNTERPARTIES (0 DISCLOSED ENTITIES)";
+      if (underBadgeInit) underBadgeInit.textContent = "Disclosed: 0 Sellers · 0 Buyers";
+      if (tbodyChartUnderInit) {
+        tbodyChartUnderInit.innerHTML = `
+          <tr>
+            <td colspan="8" class="py-8 text-center text-gray-400 font-mono text-xs">
+              <div class="inline-block px-2.5 py-1 bg-[#142032] border border-[#2B4060] text-[#FF9900] font-bold text-xs mb-2">
+                Statutory Disclosures: 0 Disclosed Counterparties
+              </div>
+              <div class="text-gray-300 text-xs">No statutory counterparties recorded in Neon Database for ${s.symbol}. Awaiting ingestion.</div>
+            </td>
+          </tr>
+        `;
+      }
+
+      const emptyNoticeHtml = `
+        <tr>
+          <td colspan="4" class="py-8 text-center text-gray-400 font-mono text-xs">
+            <div class="inline-block px-2.5 py-1 bg-[#142032] border border-[#2B4060] text-[#FF9900] font-bold text-xs mb-2">
+              Statutory Disclosures: 0 Disclosed Counterparties
+            </div>
+            <div class="text-gray-300 text-xs">No statutory counterparties recorded in Neon Database for ${s.symbol}. Awaiting ingestion.</div>
+          </td>
+        </tr>
+      `;
+
+      if (tbodyMasterSup) tbodyMasterSup.innerHTML = emptyNoticeHtml;
+      if (tbodyMasterCust) tbodyMasterCust.innerHTML = emptyNoticeHtml;
+
+      if (chartSupStack) {
+        chartSupStack.innerHTML = `<div class="p-4 bg-[#0F1522] border border-[#2A3648] rounded text-center text-xs text-gray-400 font-mono">0 Disclosed Suppliers in Neon Database</div>`;
+      }
+      if (chartCustStack) {
+        chartCustStack.innerHTML = `<div class="p-4 bg-[#0F1522] border border-[#2A3648] rounded text-center text-xs text-gray-400 font-mono">0 Disclosed Customers in Neon Database</div>`;
+      }
+
+      if (chartHub) {
+        chartHub.innerHTML = `
+          <div class="text-sm font-bold text-white">${s.name}</div>
+          <div class="text-xs font-bold text-[#FF9900] font-mono">${s.symbol} IN Equity</div>
+          <div class="text-[9.5px] px-2 py-0.5 bg-[#142032] border border-[#2B4060] text-[#FF9900] font-bold mt-1">
+            Statutory Disclosures: 0 Disclosed Counterparties
           </div>
-          <span class="text-gray-500 hover:text-white text-xs">ⓘ</span>
+          <div class="text-[10px] space-y-0.5 pt-1 text-left font-mono border-t border-gray-800 mt-1">
+            <div class="flex justify-between"><span>Disclosed Sellers:</span> <b class="text-[#FF9900]">0 Corporate / Govt Entities</b></div>
+            <div class="flex justify-between"><span>Disclosed Buyers:</span> <b class="text-[#00E676]">0 Institutional Off-Takers</b></div>
+            <div class="flex justify-between"><span>Compliance Standard:</span> <b class="text-white">MCA Ind-AS 108 / Ind-AS 24</b></div>
+            <div class="flex justify-between"><span>Database Status:</span> <b class="text-amber-400 font-bold">Awaiting Ingestion</b></div>
+          </div>
+          <div class="text-[10px] p-2 mt-2 bg-black/60 border border-gray-800 text-gray-300 font-mono rounded text-center">
+            No statutory counterparties recorded in Neon Database for ${s.symbol}. Awaiting ingestion.
+          </div>
+        `;
+      }
+
+      if (riskBox) {
+        riskBox.innerHTML = `<div class="text-gray-400 text-[10px] font-mono py-1">Statutory Disclosures: 0 Disclosed Counterparties</div>`;
+      }
+      if (tbodySustain) {
+        tbodySustain.innerHTML = `<tr><td colspan="3" class="text-center py-2 text-gray-500 font-mono text-[10px]">No statutory counterparties indexed</td></tr>`;
+      }
+
+      APP_STATE.activeSplcModel = {
+        symbol: s.symbol,
+        isNamedCounterparties: true,
+        suppliers: [],
+        customers: [],
+        total_links: 0
+      };
+      setSplcViewMode(APP_STATE.splcViewMode || "TABLE");
+      return;
+    }
+
+    // --- POPULATED LIVE DATABASE STATE (VARIABLE COUNT, NO MINIMUM 5, EXACT REAL DATA) ---
+    if (supCountEl) supCountEl.textContent = `Suppliers (${suppliers.length} Verified Entities) ▾`;
+    if (custCountEl) custCountEl.textContent = `Customers (${customers.length} Verified Entities) ▾`;
+
+    // 1. MASTER TABLE VIEW (Suppliers and Customers)
+    if (tbodyMasterSup) {
+      tbodyMasterSup.innerHTML = suppliers.map((sup, idx) => {
+        const name = sup.target_company_name || sup.name;
+        const ticker = sup.counterparty_ticker || sup.ticker || "";
+        const revPct = fmtPct(sup.revenue_dependency_pct);
+        const cogsPct = fmtPct(sup.cogs_dependency_pct);
+        return `
+          <tr class="border-b border-gray-800 hover:bg-[#162030] cursor-pointer" onclick="inspectSplcNode('SUP', ${idx})">
+            <td class="py-2 px-2.5 font-semibold text-gray-100 truncate flex items-center gap-1.5">
+              <span class="text-[#FF9900] text-[9.5px] font-mono font-bold">[${idx + 1}]</span>
+              <span class="truncate">${name}</span>
+              ${ticker ? `<span class="px-1.5 py-0.5 bg-[#1E293B] text-[#00E676] text-[9px] font-bold border border-emerald-700/50 rounded">${ticker}</span>` : ""}
+            </td>
+            <td class="py-2 px-2.5 text-right font-mono text-gray-300">${revPct}</td>
+            <td class="py-2 px-2.5 text-right font-mono font-bold text-[#FF9900]">${cogsPct}</td>
+            <td class="py-2 px-2.5 text-right font-mono text-gray-400">N/A</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    if (tbodyMasterCust) {
+      tbodyMasterCust.innerHTML = customers.map((cust, idx) => {
+        const name = cust.target_company_name || cust.name;
+        const ticker = cust.counterparty_ticker || cust.ticker || "";
+        const revPct = fmtPct(cust.revenue_dependency_pct);
+        const custCostPct = fmtPct(cust.cogs_dependency_pct);
+        return `
+          <tr class="border-b border-gray-800 hover:bg-[#162030] cursor-pointer" onclick="inspectSplcNode('CUST', ${idx})">
+            <td class="py-2 px-2.5 font-semibold text-gray-100 truncate flex items-center gap-1.5">
+              <span class="text-[#00E676] text-[9.5px] font-mono font-bold">[${idx + 1}]</span>
+              <span class="truncate">${name}</span>
+              ${ticker ? `<span class="px-1.5 py-0.5 bg-[#1E293B] text-[#FF9900] text-[9px] font-bold border border-amber-700/50 rounded">${ticker}</span>` : ""}
+            </td>
+            <td class="py-2 px-2.5 text-right font-mono font-bold text-[#00E676]">${revPct}</td>
+            <td class="py-2 px-2.5 text-right font-mono text-gray-300">${custCostPct}</td>
+            <td class="py-2 px-2.5 text-right font-mono text-gray-400">N/A</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    // 2. CHART VIEW: FILTER TO ONLY CORE ENTITIES THAT ACCOUNT FOR AT LEAST 10% SHARE IN COSTS OR REVENUE
+    const matSuppliers = suppliers.filter(sup => {
+      const cogsVal = parseFloat(sup.cogs_dependency_pct || sup.revenue_dependency_pct || sup.share || 0);
+      return !isNaN(cogsVal) && cogsVal >= 10.0;
+    });
+
+    const matCustomers = customers.filter(cust => {
+      const revVal = parseFloat(cust.revenue_dependency_pct || cust.cogs_dependency_pct || cust.share || 0);
+      return !isNaN(revVal) && revVal >= 10.0;
+    });
+
+    // Render Material Suppliers in Chart Stack
+    if (chartSupStack) {
+      if (matSuppliers.length === 0) {
+        chartSupStack.innerHTML = `
+          <div class="p-3.5 bg-[#0F1522] border border-[#2A3648] rounded text-center text-xs text-gray-400 font-mono">
+            <div class="text-[#FF9900] font-bold mb-1">0 Suppliers &ge;10% Cost Share</div>
+            <div class="text-[10px] text-gray-400">${suppliers.length > 0 ? `${suppliers.length} sub-10% supplier(s) disclosed in table below ↓` : 'No suppliers recorded in database'}</div>
+          </div>
+        `;
+      } else {
+        const matSupHtml = matSuppliers.map((sup, idx) => {
+          const name = sup.target_company_name || sup.name;
+          const ticker = sup.counterparty_ticker || sup.ticker || "";
+          const revPct = fmtPctShort(sup.revenue_dependency_pct);
+          const cogsPct = fmtPctShort(sup.cogs_dependency_pct);
+          const origIdx = suppliers.indexOf(sup);
+          return `
+            <div class="splc-node p-2 bg-[#121B29] border-2 border-[#FF9900] hover:border-[#FFAA33] cursor-pointer rounded text-[11px] shadow-md flex justify-between items-center transition-all" onclick="inspectSplcNode('SUP', ${origIdx !== -1 ? origIdx : idx})">
+              <div class="truncate pr-1">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-bold text-gray-100 truncate">${name}</span>
+                  ${ticker ? `<span class="px-1 bg-[#1E293B] text-[#FF9900] text-[8.5px] font-bold border border-amber-600/50 rounded">${ticker}</span>` : ""}
+                </div>
+                <div class="text-[9.5px] text-[#8B949E] font-mono mt-0.5">
+                  COGS Share: <b class="text-[#FF9900]">${cogsPct}</b> | Rev: <b class="text-white">${revPct}</b>
+                </div>
+              </div>
+              <span class="px-1.5 py-0.5 bg-[#FF9900]/20 text-[#FF9900] text-[8.5px] font-bold border border-[#FF9900]/40 rounded flex-shrink-0">&ge;10%</span>
+            </div>
+          `;
+        }).join("");
+
+        const subCount = suppliers.length - matSuppliers.length;
+        const subBanner = subCount > 0 ? `
+          <div class="p-1.5 bg-[#0A0F18] border border-dashed border-[#2A3648] rounded text-[10px] text-gray-400 font-mono text-center flex items-center justify-center gap-1">
+            <span class="text-[#FF9900] font-bold">&darr;</span>
+            <span>+${subCount} additional supplier(s) (&lt;10% share) detailed in table below</span>
+          </div>
+        ` : "";
+
+        chartSupStack.innerHTML = matSupHtml + subBanner;
+      }
+    }
+
+    // Render Material Customers in Chart Stack
+    if (chartCustStack) {
+      if (matCustomers.length === 0) {
+        chartCustStack.innerHTML = `
+          <div class="p-3.5 bg-[#0F1522] border border-[#2A3648] rounded text-center text-xs text-gray-400 font-mono">
+            <div class="text-[#00E676] font-bold mb-1">0 Buyers &ge;10% Revenue Share</div>
+            <div class="text-[10px] text-gray-400">${customers.length > 0 ? `${customers.length} sub-10% buyer(s) disclosed in table below ↓` : 'No buyers recorded in database'}</div>
+          </div>
+        `;
+      } else {
+        const matCustHtml = matCustomers.map((cust, idx) => {
+          const name = cust.target_company_name || cust.name;
+          const ticker = cust.counterparty_ticker || cust.ticker || "";
+          const revPct = fmtPctShort(cust.revenue_dependency_pct);
+          const custCostPct = fmtPctShort(cust.cogs_dependency_pct);
+          const origIdx = customers.indexOf(cust);
+          return `
+            <div class="splc-node p-2 bg-[#0E1F1A] border-2 border-[#00E676] hover:border-[#33FF99] cursor-pointer rounded text-[11px] shadow-md flex justify-between items-center transition-all" onclick="inspectSplcNode('CUST', ${origIdx !== -1 ? origIdx : idx})">
+              <div class="truncate pr-1">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-bold text-gray-100 truncate">${name}</span>
+                  ${ticker ? `<span class="px-1 bg-[#1E293B] text-[#00E676] text-[8.5px] font-bold border border-emerald-600/50 rounded">${ticker}</span>` : ""}
+                </div>
+                <div class="text-[9.5px] text-[#8B949E] font-mono mt-0.5">
+                  Rev Share: <b class="text-[#00E676]">${revPct}</b> | Buyer Cost: <b class="text-white">${custCostPct}</b>
+                </div>
+              </div>
+              <span class="px-1.5 py-0.5 bg-[#00E676]/20 text-[#00E676] text-[8.5px] font-bold border border-[#00E676]/40 rounded flex-shrink-0">&ge;10%</span>
+            </div>
+          `;
+        }).join("");
+
+        const subCount = customers.length - matCustomers.length;
+        const subBanner = subCount > 0 ? `
+          <div class="p-1.5 bg-[#0A0F18] border border-dashed border-[#2A3648] rounded text-[10px] text-gray-400 font-mono text-center flex items-center justify-center gap-1">
+            <span class="text-[#00E676] font-bold">&darr;</span>
+            <span>+${subCount} additional buyer(s) (&lt;10% share) detailed in table below</span>
+          </div>
+        ` : "";
+
+        chartCustStack.innerHTML = matCustHtml + subBanner;
+      }
+    }
+
+    // Render Central Hub
+    if (chartHub) {
+      chartHub.innerHTML = `
+        <div class="text-sm font-bold text-white">${s.name}</div>
+        <div class="text-xs font-bold text-[#FF9900] font-mono">${s.symbol} IN Equity</div>
+        <div class="text-[9.5px] px-2 py-0.5 bg-[#142032] border border-[#2B4060] text-[#00E676] font-bold mt-1">
+          CORE MATERIAL NODES (&ge;10% SHARE): ${matSuppliers.length} SELLERS | ${matCustomers.length} BUYERS
+        </div>
+        <div class="text-[10px] space-y-0.5 pt-1.5 text-left font-mono border-t border-gray-800 mt-1.5">
+          <div class="flex justify-between"><span>Disclosed Sellers (All):</span> <b class="text-[#FF9900]">${suppliers.length} Verified Entities</b></div>
+          <div class="flex justify-between"><span>Disclosed Buyers (All):</span> <b class="text-[#00E676]">${customers.length} Verified Off-Takers</b></div>
+          <div class="flex justify-between"><span>Materiality Filter:</span> <b class="text-amber-300 font-bold">&ge;10.0% Cost / Rev Share</b></div>
+          <div class="flex justify-between"><span>Compliance Standard:</span> <b class="text-white">MCA Ind-AS 108 / Schedule III</b></div>
+          <div class="flex justify-between"><span>Audit Source:</span> <b class="text-gray-300">Neon Serverless Postgres</b></div>
         </div>
       `;
-    }).join("");
-  }
+    }
 
-  // Ensure default view mode is active
-  setSplcViewMode(APP_STATE.splcViewMode || "TABLE");
+    // 3. SEPARATE COMPREHENSIVE DISCLOSURES TABLE UNDER SPLC CHART (ALL ENTITIES, VARIABLE COUNT)
+    const tbodyChartUnder = document.getElementById("tbody-splc-chart-under-table");
+    const underTitle = document.getElementById("splc-under-chart-table-title");
+    const underBadge = document.getElementById("splc-under-chart-counts-badge");
+
+    if (underTitle) {
+      underTitle.textContent = `ALL DISCLOSED STATUTORY COUNTERPARTIES (${suppliers.length + customers.length} ENTITIES &mdash; EXACT FILINGS)`;
+    }
+    if (underBadge) {
+      underBadge.textContent = `Disclosed: ${suppliers.length} Sellers · ${customers.length} Buyers`;
+    }
+
+    if (tbodyChartUnder) {
+      if (suppliers.length === 0 && customers.length === 0) {
+        tbodyChartUnder.innerHTML = `
+          <tr>
+            <td colspan="8" class="py-6 text-center text-gray-400 font-mono text-xs">
+              <div class="text-amber-400 font-bold mb-1">0 Disclosed Statutory Counterparties</div>
+              <div>No statutory counterparties recorded in Neon Database for ${s.symbol}. Awaiting ingestion.</div>
+            </td>
+          </tr>
+        `;
+      } else {
+        const combined = [
+          ...suppliers.map((sup, i) => ({ ...sup, relType: 'SUPPLIER', origIdx: i })),
+          ...customers.map((cust, i) => ({ ...cust, relType: 'CUSTOMER', origIdx: i }))
+        ];
+
+        tbodyChartUnder.innerHTML = combined.map((item, idx) => {
+          const name = item.target_company_name || item.name;
+          const ticker = item.counterparty_ticker || item.ticker || "";
+          const isSupplier = item.relType === 'SUPPLIER';
+          const cogsVal = parseFloat(item.cogs_dependency_pct || (isSupplier ? item.share : 0));
+          const revVal = parseFloat(item.revenue_dependency_pct || (!isSupplier ? item.share : 0));
+          const isMat = (!isNaN(cogsVal) && cogsVal >= 10.0) || (!isNaN(revVal) && revVal >= 10.0);
+
+          const materialsList = item.raw_materials_profile?.materials || [];
+          const materialsStr = materialsList.length > 0 ? materialsList.slice(0, 3).join(', ') : (item.role_description || 'Contracted Infrastructure / Services');
+          const citation = item.verification_source || item.filing_citation || 'Statutory Annual Report / SEBI Reg 33';
+          const region = item.origin_region || 'India';
+
+          return `
+            <tr class="border-b border-[#1E293B] hover:bg-[#162030] cursor-pointer transition-colors" onclick="inspectSplcNode('${isSupplier ? 'SUP' : 'CUST'}', ${item.origIdx})">
+              <td class="py-2.5 px-3 font-mono text-gray-400 text-center font-bold">${idx + 1}</td>
+              <td class="py-2.5 px-3 font-semibold text-white">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span>${name}</span>
+                  ${ticker ? `<span class="px-1.5 py-0.5 bg-[#1E293B] ${isSupplier ? 'text-[#FF9900] border-amber-700/50' : 'text-[#00E676] border-emerald-700/50'} text-[9px] font-bold border rounded">${ticker}</span>` : ""}
+                </div>
+              </td>
+              <td class="py-2.5 px-3">
+                <span class="px-2 py-0.5 text-[9.5px] font-bold rounded ${isSupplier ? 'bg-amber-950/60 text-amber-300 border border-amber-700/50' : 'bg-emerald-950/60 text-emerald-300 border border-emerald-700/50'}">
+                  ${isSupplier ? '▲ UPSTREAM SELLER' : '▼ DOWNSTREAM BUYER'}
+                </span>
+              </td>
+              <td class="py-2.5 px-3 text-center">
+                ${isMat ? `<span class="px-2 py-0.5 bg-[#FF9900]/20 text-[#FF9900] text-[9.5px] font-bold border border-[#FF9900]/60 rounded">&ge;10% CORE NODE</span>` : `<span class="px-2 py-0.5 bg-gray-800/60 text-gray-400 text-[9.5px] font-mono border border-gray-700 rounded">&lt;10% DISCLOSED</span>`}
+              </td>
+              <td class="py-2.5 px-3 text-right font-mono font-bold ${!isNaN(cogsVal) && cogsVal >= 10.0 ? 'text-[#FF9900]' : 'text-gray-300'}">
+                ${!isNaN(cogsVal) && cogsVal > 0 ? `${cogsVal.toFixed(2)}%` : '<span class="text-gray-600">&mdash;</span>'}
+              </td>
+              <td class="py-2.5 px-3 text-right font-mono font-bold ${!isNaN(revVal) && revVal >= 10.0 ? 'text-[#00E676]' : 'text-gray-300'}">
+                ${!isNaN(revVal) && revVal > 0 ? `${revVal.toFixed(2)}%` : '<span class="text-gray-600">&mdash;</span>'}
+              </td>
+              <td class="py-2.5 px-3 text-gray-300 text-[10.5px]">
+                <span class="truncate max-w-xs block" title="${materialsStr}">${materialsStr}</span>
+              </td>
+              <td class="py-2.5 px-3 text-gray-400 text-[10px] font-mono">
+                <div class="truncate max-w-xs" title="${citation}">${citation}</div>
+                <div class="text-[9px] text-gray-500">${region}</div>
+              </td>
+            </tr>
+          `;
+        }).join("");
+      }
+    }
+
+    if (chartComps) {
+      const compsList = APP_STATE.universe
+        .filter(u => u.sectorCode === s.sectorCode && u.symbol !== s.symbol)
+        .slice(0, 6);
+      chartComps.innerHTML = compsList.map(c => `
+        <button class="win-btn !px-2 !py-0.5 text-[10px] font-bold" onclick="selectStock('${c.symbol}')">${c.symbol}</button>
+      `).join("");
+    }
+
+    if (riskBox) {
+      riskBox.innerHTML = `
+        <div class="flex items-center gap-1.5 text-gray-400">
+          <span class="text-[9px]">◆</span>
+          <span>${suppliers.length} Disclosed statutory suppliers</span>
+        </div>
+        <div class="flex items-center gap-1.5 text-gray-400">
+          <span class="text-[9px]">◆</span>
+          <span>${customers.length} Disclosed statutory customers</span>
+        </div>
+        <div class="flex items-center gap-1.5 text-[#00E676]">
+          <span class="text-[9px]">◆</span>
+          <span>Zero Synthetic Contaminants</span>
+        </div>
+      `;
+    }
+
+    APP_STATE.activeSplcModel = {
+      symbol: s.symbol,
+      isNamedCounterparties: true,
+      suppliers,
+      customers,
+      total_links: totalCount
+    };
+
+    setSplcViewMode(APP_STATE.splcViewMode || "TABLE");
+  } catch (err) {
+    if (APP_STATE._currentSplcTicker !== reqSymbol) return;
+    const errMsg = `Database fetch failed for ${s.symbol}`;
+    console.error("[SPLC UI]", errMsg, err);
+
+    if (supCountEl) supCountEl.textContent = "Suppliers (Database Error) ▾";
+    if (custCountEl) custCountEl.textContent = "Customers (Database Error) ▾";
+
+    const errHtml = `
+      <tr>
+        <td colspan="4" class="py-8 text-center text-[#FF3B30] font-mono text-xs font-bold bg-[#1C0F13] border border-[#FF3B30]/40">
+          ${errMsg}
+        </td>
+      </tr>
+    `;
+    if (tbodyMasterSup) tbodyMasterSup.innerHTML = errHtml;
+    if (tbodyMasterCust) tbodyMasterCust.innerHTML = errHtml;
+
+    if (chartHub) {
+      chartHub.innerHTML = `
+        <div class="text-sm font-bold text-white">${s.name}</div>
+        <div class="text-xs font-bold text-[#FF9900] font-mono">${s.symbol} IN Equity</div>
+        <div class="text-xs p-2 text-center text-[#FF3B30] font-bold font-mono border-t border-gray-800 mt-2">
+          ${errMsg}
+        </div>
+      `;
+    }
+
+    APP_STATE.activeSplcModel = {
+      symbol: s.symbol,
+      isNamedCounterparties: true,
+      suppliers: [],
+      customers: [],
+      total_links: 0
+    };
+    setSplcViewMode(APP_STATE.splcViewMode || "TABLE");
+  }
 }
 
 function inspectSplcNode(side, idx) {

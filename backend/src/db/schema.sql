@@ -31,8 +31,8 @@ CREATE INDEX IF NOT EXISTS idx_companies_ticker ON companies(ticker);
 CREATE INDEX IF NOT EXISTS idx_companies_sector ON companies(sector);
 CREATE INDEX IF NOT EXISTS idx_companies_mcap ON companies(mcap_cr DESC);
 
--- 3. Granular Financial Statements Hypertable (10-Year Annual & Quarterly)
--- Partitioned by 'fiscal_date' (and tracking 'period_date')
+-- 3. Bi-Temporal Granular Financial Statements Hypertable (Point-In-Time Audit Trailing)
+-- Partitioned by 'fiscal_date' with 'knowledge_date' for restatement lineage
 CREATE TABLE IF NOT EXISTS financial_statements (
     symbol VARCHAR(30) NOT NULL REFERENCES companies(symbol) ON DELETE CASCADE,
     ticker VARCHAR(30) NOT NULL,
@@ -41,6 +41,9 @@ CREATE TABLE IF NOT EXISTS financial_statements (
     period_date TIMESTAMPTZ NOT NULL,
     period_type VARCHAR(20) DEFAULT 'annual', -- 'quarterly' or 'annual'
     period VARCHAR(20) DEFAULT 'annual',
+
+    -- Temporal Auditing Dimension (Point-in-Time Accounting Lineage)
+    knowledge_date TIMESTAMPTZ DEFAULT NOW(),
 
     -- Income Statement Items (in INR Crores)
     total_revenue NUMERIC(16, 2) DEFAULT 0,
@@ -80,47 +83,35 @@ CREATE TABLE IF NOT EXISTS financial_statements (
     roce_pct NUMERIC(8, 2) DEFAULT 0,
     de_ratio NUMERIC(8, 2) DEFAULT 0,
 
-    -- Detailed line-item JSON payload for deep dive Schedule III audits
-    line_items JSONB DEFAULT '{}'::jsonb,
+    -- Detailed line-item JSON payload for deep dive Schedule III audits (Never empty '{}')
+    line_items JSONB NOT NULL DEFAULT '{}'::jsonb,
     raw_payload JSONB DEFAULT '{}'::jsonb,
     created_at TIMESTAMPTZ DEFAULT NOW(),
 
-    PRIMARY KEY (symbol, fiscal_year, period_type, fiscal_date)
+    PRIMARY KEY (symbol, fiscal_year, period_type, fiscal_date, knowledge_date)
 );
 
--- Efficient indexes on (ticker, fiscal_date DESC) and (symbol, fiscal_date DESC)
-CREATE INDEX IF NOT EXISTS idx_fin_statements_ticker_date ON financial_statements (ticker, fiscal_date DESC);
-CREATE INDEX IF NOT EXISTS idx_fin_statements_symbol_date ON financial_statements (symbol, fiscal_date DESC);
+-- Efficient bi-temporal indexes
+CREATE INDEX IF NOT EXISTS idx_fin_statements_bitemporal ON financial_statements (symbol, fiscal_year, period_type, knowledge_date DESC);
+CREATE INDEX IF NOT EXISTS idx_fin_statements_ticker_bitemporal ON financial_statements (ticker, fiscal_year, period_type, knowledge_date DESC);
 CREATE INDEX IF NOT EXISTS idx_fin_statements_period_date ON financial_statements (symbol, period_date DESC);
 
--- Convert to TimescaleDB Hypertable partitioned by 'fiscal_date' if TimescaleDB extension is available
-DO $$
-BEGIN
-    IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'timescaledb') THEN
-        PERFORM create_hypertable('financial_statements', 'fiscal_date', if_not_exists => TRUE);
-        
-        -- Configure TimescaleDB chunk compression
-        ALTER TABLE financial_statements SET (
-            timescaledb.compress,
-            timescaledb.compress_segmentby = 'symbol, period_type',
-            timescaledb.compress_orderby = 'fiscal_date DESC'
-        );
-        PERFORM add_compression_policy('financial_statements', INTERVAL '2 years', if_not_exists => TRUE);
-    END IF;
-EXCEPTION
-    WHEN OTHERS THEN
-        RAISE NOTICE 'Notice: TimescaleDB hypertable conversion deferred: %', SQLERRM;
-END $$;
--- 4. Corporate SPLC Counterparties Relational Table
+-- 4. Corporate SPLC Counterparties Relational Table (Explicit Real-World Corporate Linkages)
 CREATE TABLE IF NOT EXISTS corporate_counterparties_splc (
     id SERIAL PRIMARY KEY,
-    symbol VARCHAR(30) NOT NULL REFERENCES companies(symbol) ON DELETE CASCADE,
+    source_symbol VARCHAR(30) NOT NULL REFERENCES companies(symbol) ON DELETE CASCADE,
+    target_company_name TEXT NOT NULL,
+    counterparty_type VARCHAR(20) NOT NULL, -- 'supplier', 'customer', or 'competitor'
+    revenue_dependency_pct NUMERIC(6, 2),   -- NULL if undisclosed in statutory text narratives
+    raw_materials_profile JSONB DEFAULT '{}'::jsonb,
+    verification_source TEXT NOT NULL,
+    -- Legacy compatibility columns
+    symbol VARCHAR(30),
     ticker VARCHAR(30),
-    counterparty_type VARCHAR(20) NOT NULL, -- 'SUPPLIER' or 'CUSTOMER'
-    rank_num INT NOT NULL,
-    counterparty_name VARCHAR(255) NOT NULL,
+    rank_num INT DEFAULT 1,
+    counterparty_name VARCHAR(255),
     role_description TEXT,
-    share_pct NUMERIC(5, 2) DEFAULT 0,
+    share_pct NUMERIC(5, 2),
     contract_terms VARCHAR(255),
     counterparty_ticker VARCHAR(30),
     filing_citation TEXT,
@@ -130,7 +121,9 @@ CREATE TABLE IF NOT EXISTS corporate_counterparties_splc (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX IF NOT EXISTS idx_splc_sym_type ON corporate_counterparties_splc(symbol, counterparty_type, rank_num);
+-- High-performance relational indexes
+CREATE INDEX IF NOT EXISTS idx_splc_source_type ON corporate_counterparties_splc(source_symbol, counterparty_type);
+CREATE INDEX IF NOT EXISTS idx_splc_target_company ON corporate_counterparties_splc(target_company_name);
 
 -- 5. Market Ticks & Real-time Trades Hypertable
 CREATE TABLE IF NOT EXISTS market_ticks_history (
@@ -151,12 +144,32 @@ CREATE TABLE IF NOT EXISTS market_ticks_history (
 
 CREATE INDEX IF NOT EXISTS idx_ticks_sym_time ON market_ticks_history(symbol, time DESC);
 
-DO $$
-BEGIN
-    IF EXISTS (SELECT 1 FROM pg_extension WHERE extname = 'timescaledb') THEN
-        PERFORM create_hypertable('market_ticks_history', 'time', if_not_exists => TRUE);
-    END IF;
-EXCEPTION
-    WHEN OTHERS THEN
-        RAISE NOTICE 'Notice: TimescaleDB market ticks conversion deferred: %', SQLERRM;
-END $$;
+
+-- 6. Institutional Valuation DAG Evaluations Relational Table
+-- Persists normalized valuation models, WACC, DCF, and edge-case resolutions
+CREATE TABLE IF NOT EXISTS financial_dag_evaluations (
+    id SERIAL PRIMARY KEY,
+    symbol VARCHAR(30) NOT NULL REFERENCES companies(symbol) ON DELETE CASCADE,
+    ticker VARCHAR(30) NOT NULL,
+    fiscal_year VARCHAR(10) NOT NULL,
+    valuation_model VARCHAR(60) NOT NULL,
+    sector_regime VARCHAR(50) NOT NULL,
+    currency VARCHAR(10) DEFAULT 'INR',
+    unit_scale VARCHAR(20) DEFAULT 'CRORES',
+    market_cap NUMERIC(18, 4) CHECK (market_cap >= 0),
+    enterprise_value NUMERIC(18, 4),
+    cost_of_equity NUMERIC(10, 6) CHECK (cost_of_equity >= 0 AND cost_of_equity <= 1.0),
+    cost_of_debt_after_tax NUMERIC(10, 6) CHECK (cost_of_debt_after_tax >= 0 AND cost_of_debt_after_tax <= 1.0),
+    wacc NUMERIC(10, 6) CHECK (wacc > 0 AND wacc <= 1.0),
+    terminal_growth_rate NUMERIC(10, 6) CHECK (terminal_growth_rate >= -0.10 AND terminal_growth_rate <= 0.20),
+    intrinsic_value_per_share NUMERIC(14, 4),
+    live_price NUMERIC(14, 4) CHECK (live_price >= 0),
+    implied_upside_pct NUMERIC(10, 4),
+    dag_status VARCHAR(30) NOT NULL,
+    missing_dependency VARCHAR(100),
+    lineage_metadata JSONB DEFAULT '{}'::jsonb,
+    edge_cases_applied JSONB DEFAULT '[]'::jsonb,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_dag_evaluations_sym ON financial_dag_evaluations(symbol, fiscal_year, created_at DESC);
