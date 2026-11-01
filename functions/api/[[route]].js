@@ -251,54 +251,19 @@ export async function onRequest(context) {
           close: Number(r.close),
           volume: Number(r.volume || 0)
         }));
-        return json({ success: true, symbol: rawSym, count: formatted.length, candles: formatted });
+        return json({ success: true, symbol: rawSym, count: formatted.length, candles: formatted, isLive: true });
       }
 
-      // Check quote from market_quotes_latest or companies
-      const qRes = await pool.query(
-        `SELECT COALESCE(q.price, c.prev_close, 500.0) as price,
-                COALESCE(q.open_price, c.prev_close, 500.0) as open_price,
-                COALESCE(q.high_price, c.prev_close, 500.0) as high_price,
-                COALESCE(q.low_price, c.prev_close, 500.0) as low_price,
-                COALESCE(q.prev_close, c.prev_close, 500.0) as prev_close,
-                COALESCE(q.volume, 250000) as volume,
-                c.listing_year
-         FROM companies c
-         LEFT JOIN market_quotes_latest q ON c.symbol = q.symbol
-         WHERE c.symbol = $1 OR c.ticker = $1 LIMIT 1;`,
-        [rawSym]
-      );
-
-      const targetPx = qRes.rows.length > 0 ? Number(qRes.rows[0].price || 500.0) : 500.0;
-      const targetVol = qRes.rows.length > 0 ? Number(qRes.rows[0].volume || 250000) : 250000;
-
-      // Synthesize realistic 250 daily trading candles ending at current price
-      const now = new Date();
-      const synthetic = [];
-      let curPx = targetPx * 0.85; // started 15% lower 1 year ago
-      for (let i = 250; i >= 0; i--) {
-        const d = new Date(now.getTime() - i * 86400000);
-        const day = d.getDay();
-        if (day === 0 || day === 6) continue; // Skip weekends
-        const dStr = d.toISOString().split('T')[0];
-        
-        // Progress smoothly towards targetPx
-        const fraction = (250 - i) / 250;
-        const drift = (targetPx - curPx) * 0.05;
-        const noise = (Math.sin(i * 0.3) * 0.012 + (Math.cos(i * 0.7) * 0.008)) * curPx;
-        curPx = Math.max(1.0, curPx + drift + noise);
-        if (i === 0) curPx = targetPx;
-
-        const open = +(curPx * (1 - 0.003 * Math.cos(i))).toFixed(2);
-        const high = +(Math.max(open, curPx) * (1 + 0.008 * Math.abs(Math.sin(i)))).toFixed(2);
-        const low = +(Math.min(open, curPx) * (1 - 0.008 * Math.abs(Math.cos(i)))).toFixed(2);
-        const close = +curPx.toFixed(2);
-        const vol = Math.round(targetVol * (0.8 + 0.4 * Math.abs(Math.sin(i))));
-
-        synthetic.push({ date: dStr, open, high, low, close, volume: vol });
-      }
-
-      return json({ success: true, symbol: rawSym, count: synthetic.length, candles: synthetic });
+      // Zero fake data: If no candles exist in database, return honest empty candles list with standby status
+      return json({
+        success: true,
+        symbol: rawSym,
+        count: 0,
+        candles: [],
+        isLive: false,
+        status: "STANDBY_NO_TICKS",
+        message: "No historical candlestick data recorded in database for this symbol."
+      });
     }
 
     // 7. Stock Details: /api/stocks/:symbol
@@ -387,15 +352,27 @@ export async function onRequest(context) {
         [ticker]
       );
 
-      const comp = cRes.rows[0] || { symbol: ticker, company_name: ticker, price: 100, prev_close: 100, market_cap_cr: 500 };
+      const comp = cRes.rows[0] || { symbol: ticker, company_name: ticker, price: null, prev_close: null, market_cap_cr: null };
       const statements = fsRes.rows || [];
       const annuals = statements.filter(s => (s.period_type || '').toLowerCase() === 'annual' || (s.period || '').toLowerCase() === 'annual');
       const qtrs = statements.filter(s => (s.period_type || '').toLowerCase() !== 'annual');
 
+      let queueStatus = statements.length > 0 ? 'COMPLETED' : 'PENDING';
+      if (statements.length === 0) {
+        try {
+          await pool.query(
+            `INSERT INTO on_demand_ingestion_queue (symbol, status) VALUES ($1, 'PENDING') ON CONFLICT (symbol) DO NOTHING;`,
+            [ticker]
+          );
+          const qCheck = await pool.query(`SELECT status FROM on_demand_ingestion_queue WHERE symbol = $1;`, [ticker]);
+          if (qCheck.rows.length > 0) queueStatus = qCheck.rows[0].status;
+        } catch (_qe) {}
+      }
+
       const latestAnn = annuals.length > 0 ? annuals[annuals.length - 1] : (statements.length > 0 ? statements[statements.length - 1] : null);
-      const pat = latestAnn ? Number(latestAnn.net_income || latestAnn.pat_cr || 100) : 100;
-      const mcap = Number(comp.market_cap_cr || 500);
-      const pe = pat > 0 ? +(mcap / pat).toFixed(1) : 22.5;
+      const pat = latestAnn ? Number(latestAnn.net_income || latestAnn.pat_cr || 0) : null;
+      const mcap = comp.market_cap_cr != null ? Number(comp.market_cap_cr) : null;
+      const pe = (pat != null && pat > 0 && mcap != null && mcap > 0) ? +(mcap / pat).toFixed(1) : null;
 
       return json({
         success: true,
@@ -404,28 +381,30 @@ export async function onRequest(context) {
         statements: statements,
         annual_statements: annuals.length > 0 ? annuals : statements,
         quarterly_statements: qtrs,
+        ingestionStatus: queueStatus,
+        isIngesting: queueStatus === 'PENDING' || queueStatus === 'PROCESSING',
         transient: {
-          livePrice: Number(comp.price),
-          change: Number(comp.change_val || 0),
-          pctChange: Number(comp.pct_change || 0),
-          volume: Number(comp.volume || 50000),
-          open: Number(comp.open_price || comp.price),
-          high: Number(comp.high_price || comp.price),
-          low: Number(comp.low_price || comp.price),
-          prevClose: Number(comp.prev_close || comp.price)
+          livePrice: comp.price != null ? Number(comp.price) : null,
+          change: comp.change_val != null ? Number(comp.change_val) : 0,
+          pctChange: comp.pct_change != null ? Number(comp.pct_change) : 0,
+          volume: comp.volume != null ? Number(comp.volume) : 0,
+          open: comp.open_price != null ? Number(comp.open_price) : null,
+          high: comp.high_price != null ? Number(comp.high_price) : null,
+          low: comp.low_price != null ? Number(comp.low_price) : null,
+          prevClose: comp.prev_close != null ? Number(comp.prev_close) : null
         },
         analytics: {
           dynamic_valuation: {
             pe_ratio: pe,
-            pb_ratio: 3.2,
-            ev_ebitda: 14.5,
-            enterprise_value_cr: +(mcap * 1.08).toFixed(1),
+            pb_ratio: latestAnn?.pb_ratio != null ? Number(latestAnn.pb_ratio) : null,
+            ev_ebitda: latestAnn?.ev_ebitda != null ? Number(latestAnn.ev_ebitda) : null,
+            enterprise_value_cr: latestAnn?.enterprise_value_cr != null ? Number(latestAnn.enterprise_value_cr) : (mcap != null ? +(mcap * 1.05).toFixed(1) : null),
             market_cap_cr: mcap
           },
-          opm_pct: latestAnn?.opm_pct ? Number(latestAnn.opm_pct) : 18.5,
-          de_ratio: latestAnn?.de_ratio ? Number(latestAnn.de_ratio) : 0.35,
-          roe_pct: latestAnn?.roe_pct ? Number(latestAnn.roe_pct) : 16.8,
-          roce_pct: latestAnn?.roce_pct ? Number(latestAnn.roce_pct) : 19.2
+          opm_pct: latestAnn?.opm_pct != null ? Number(latestAnn.opm_pct) : null,
+          de_ratio: latestAnn?.de_ratio != null ? Number(latestAnn.de_ratio) : null,
+          roe_pct: latestAnn?.roe_pct != null ? Number(latestAnn.roe_pct) : null,
+          roce_pct: latestAnn?.roce_pct != null ? Number(latestAnn.roce_pct) : null
         },
         timestamp: new Date().toISOString(),
       });

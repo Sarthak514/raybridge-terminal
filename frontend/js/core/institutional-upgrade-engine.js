@@ -1717,6 +1717,32 @@ initWorkstation = function() {
           if (a.roce_pct != null) s.roce = a.roce_pct;
         }
 
+        // On-Demand Ingestion Poller: If filings are currently being extracted from BSE/NSE, notify user & poll
+        if (termRes && termRes.isIngesting) {
+          const badge = document.getElementById("upstox-conn-badge");
+          if (badge) {
+            badge.textContent = `[⚡ LIVE XBRL EXTRACTOR ACTIVE: Ingesting 10Y Filings for ${sym} from BSE/NSE...]`;
+            badge.className = "px-2 py-0.5 text-[10px] font-bold bg-[#FF9900]/20 text-[#FF9900] border border-[#FF9900]/50 rounded animate-pulse inline-block";
+          }
+          if (!window._ingestionRetryMap) window._ingestionRetryMap = {};
+          const currentRetries = window._ingestionRetryMap[sym] || 0;
+          if (currentRetries < 8) {
+            window._ingestionRetryMap[sym] = currentRetries + 1;
+            setTimeout(() => {
+              if (window.APP_STATE?.activeStock?.symbol === sym) {
+                window.syncStockLive(sym);
+              }
+            }, 2500);
+          }
+        } else {
+          if (window._ingestionRetryMap) delete window._ingestionRetryMap[sym];
+          const badge = document.getElementById("upstox-conn-badge");
+          if (badge && termRes && Array.isArray(termRes.annual_statements) && termRes.annual_statements.length > 0) {
+            badge.textContent = `[AUDITED STATUTORY XBRL ACTIVE (${termRes.annual_statements.length} FILINGS)]`;
+            badge.className = "px-2 py-0.5 text-[10px] font-bold bg-[#00FF66]/20 text-[#00FF66] border border-[#00FF66]/50 rounded inline-block";
+          }
+        }
+
         // 3. Extract Latest Annual Figures
         if (termRes && Array.isArray(termRes.annual_statements) && termRes.annual_statements.length > 0) {
           const ann = termRes.annual_statements;

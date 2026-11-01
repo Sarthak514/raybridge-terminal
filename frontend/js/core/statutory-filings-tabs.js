@@ -3,42 +3,8 @@
 //         ZERO-FABRICATION SPLC REGISTRY, 4-CHART MACRO MATRIX & F20-F28 PRO DESK
 // ============================================================================
 
-// --- A. EXACT STATUTORY FILINGS OVERRIDE FOR AUDITED SCHEDULE III SERIES (HAL, BEL, RELIANCE, TCS) ---
-const STATUTORY_10Y_OVERRIDES = {
-  "HAL": {
-    filingSource: "HAL FY26 Audited Consolidated Financial Statements (MCA Schedule III / SEBI Reg. 33, 31-Mar-2026) & Oct-2026 Reg. 30 Filings",
-    sales:    [17951, 18519, 20009, 21445, 22882, 24620, 26928, 30381, 30981, 33089],
-    ebitda:   [3229,  3566,  4581,  4936,  5409,  5441,  6729,  9768,  9610,  9788],
-    opmPct:   [18.0,  19.3,  22.9,  23.0,  23.6,  22.1,  25.0,  32.2,  31.0,  29.6],
-    otherInc: [1048,  797,   363,   423,   556,   985,   1670,  1897,  2555,  3743],
-    interest: [104,   52,    188,   349,   260,   58,    58,    32,    9,     34],
-    dep:      [665,   995,   1028,  1000,  1158,  1110,  1785,  1406,  1321,  1355],
-    pbt:      [3583,  3323,  3728,  4005,  4315,  5257,  6555,  10226, 10836, 12152],
-    pat:      [2625,  1993,  2346,  2890,  3246,  5080,  5828,  7621,  8364,  9116],
-    eps:      [36.30, 29.81, 35.08, 43.21, 48.54, 75.96, 87.14, 113.95, 125.06, 136.30],
-    eqCap:    [362,   334,   334,   334,   334,   334,   334,   334,   334,   334],
-    reserves: [12299, 9177,  11761, 12915, 15078, 18981, 23241, 28781, 34663, 40707],
-    debt:     [1103,  948,   4159,  5875,  44,    46,    50,    50,    0,     66],
-    totLiab:  [51435, 53506, 54021, 56522, 54203, 59153, 66798, 79565, 102975, 134395],
-    cfo:      [1318,  764,   -1834, 1522,  15022, 10186, 8851,  8226,  16493, 10906],
-    capex:    [-1417, -1291, -1359, -1336, -1280, -1635, -1819, -1899, -2200, -2468],
-    fcff:     [-99,   -527,  -3193, 186,   13742, 8551,  7032,  6327,  14293, 8438],
-    invDays:  [364,   344,   325,   359,   331,   273,   227,   246,   372,   548],
-    debDays:  [97,    151,   226,   197,   90,    69,    64,    55,    53,    71],
-    payDays:  [199,   196,   216,   202,   195,   159,   190,   201,   252,   258],
-    cccDays:  [262,   299,   335,   354,   226,   183,   101,   100,   173,   361],
-    qtrs: [
-      { name: "Q1 FY25", sales: 4348, ebitda: 990,  opm: 22.8, dep: 150, interest: 1, otherInc: 736,  pbt: 1575, tax: 138,  pat: 1437, npm: 33.1, eps: 21.49 },
-      { name: "Q2 FY25", sales: 5976, ebitda: 1636, opm: 27.4, dep: 180, interest: 0, otherInc: 542,  pbt: 1998, tax: 488,  pat: 1510, npm: 25.3, eps: 22.58 },
-      { name: "Q3 FY25", sales: 6957, ebitda: 1683, opm: 24.2, dep: 277, interest: 1, otherInc: 635,  pbt: 2040, tax: 600,  pat: 1440, npm: 20.7, eps: 21.53 },
-      { name: "Q4 FY25", sales: 13700, ebitda: 5292, opm: 38.6, dep: 713, interest: 7, otherInc: 651, pbt: 5223, tax: 1246, pat: 3977, npm: 29.0, eps: 59.46 },
-      { name: "Q1 FY26", sales: 4819, ebitda: 1282, opm: 26.6, dep: 171, interest: 0, otherInc: 749,  pbt: 1860, tax: 476,  pat: 1384, npm: 28.7, eps: 20.69 },
-      { name: "Q2 FY26", sales: 6629, ebitda: 1558, opm: 23.5, dep: 222, interest: 0, otherInc: 888,  pbt: 2224, tax: 555,  pat: 1669, npm: 25.2, eps: 24.96 },
-      { name: "Q3 FY26", sales: 7699, ebitda: 1871, opm: 24.3, dep: 256, interest: 1, otherInc: 892,  pbt: 2506, tax: 639,  pat: 1867, npm: 24.2, eps: 27.91 },
-      { name: "Q4 FY26", sales: 13942, ebitda: 5077, opm: 36.4, dep: 706, interest: 32, otherInc: 1223, pbt: 5562, tax: 1366, pat: 4196, npm: 30.1, eps: 62.74 }
-    ]
-  }
-};
+// ZERO HARDCODED OVERRIDES: All corporate filings and 10Y Schedule III line items are sourced purely from Neon DB.
+const STATUTORY_10Y_OVERRIDES = {};
 
 const _origGenerateFullCompanyDossier = generateFullCompanyDossier;
 generateFullCompanyDossier = function(stock, consolMode) {
