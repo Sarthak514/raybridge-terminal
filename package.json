@@ -23,7 +23,7 @@
     "db:seed": "node -e \"import('./backend/src/db/seeder.js').then(m=>m.seedAllData()).then(console.log).catch(console.error)\""
   },
   "devDependencies": {
-    "chart.js": "4.4.1",
+    "chart.js": "4.6.1",
     "playwright": "1.56.0"
   },
   "dependencies": {
