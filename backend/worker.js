@@ -39,6 +39,182 @@ const BENCHMARK_INDICES = [
   { key: "USDINR", symbol: "USDINR", name: "USD / INR", price: 84.1500, change: 0.0250, pctChange: 0.03, open: 84.1200, high: 84.1800, low: 84.1100, prevClose: 84.1250, isLive: true, source: "RBI Reference Forex Rate" }
 ];
 
+let angelSessionCache = {
+  jwt: null,
+  expiresAt: 0,
+};
+
+async function generateWebCryptoTOTP(secret, timeStep = 30) {
+  if (!secret) return '';
+  const clean = secret.toUpperCase().replace(/=+$/, '').replace(/\s+/g, '');
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = '';
+  for (let i = 0; i < clean.length; i++) {
+    const val = alphabet.indexOf(clean[i]);
+    if (val === -1) continue;
+    bits += val.toString(2).padStart(5, '0');
+  }
+  const bytes = [];
+  for (let i = 0; i + 8 <= bits.length; i += 8) {
+    bytes.push(parseInt(bits.substr(i, 8), 2));
+  }
+  const keyBytes = new Uint8Array(bytes);
+
+  const epoch = Math.floor(Date.now() / 1000);
+  const counter = Math.floor(epoch / timeStep);
+  const counterBuffer = new ArrayBuffer(8);
+  const view = new DataView(counterBuffer);
+  view.setBigUint64(0, BigInt(counter), false);
+
+  const cryptoKey = await crypto.subtle.importKey(
+    'raw',
+    keyBytes,
+    { name: 'HMAC', hash: 'SHA-1' },
+    false,
+    ['sign']
+  );
+
+  const signature = await crypto.subtle.sign('HMAC', cryptoKey, counterBuffer);
+  const hmac = new Uint8Array(signature);
+  const offset = hmac[hmac.length - 1] & 0x0f;
+  const hmacDataView = new DataView(signature);
+  const code = (hmacDataView.getUint32(offset, false) & 0x7fffffff) % 1000000;
+  return String(code).padStart(6, '0');
+}
+
+async function getAngelLiveQuote(sym, env, pool) {
+  if (!env?.ANGEL_API_KEY || !env?.ANGEL_CLIENT_CODE || !env?.ANGEL_PIN || !env?.ANGEL_TOTP_SECRET) {
+    return null;
+  }
+  const cleanSym = String(sym || '').toUpperCase().trim();
+  let token = null;
+  let exchange = 'NSE';
+
+  // 1. Resolve Instrument Token from DB
+  try {
+    const tRes = await pool.query('SELECT token, exchange FROM angel_tokens WHERE symbol = $1 LIMIT 1;', [cleanSym]);
+    if (tRes.rows.length > 0) {
+      token = tRes.rows[0].token;
+      exchange = tRes.rows[0].exchange || 'NSE';
+    }
+  } catch (_e) {}
+
+  if (!token) return null;
+
+  // 2. Ensure Active Session
+  const now = Date.now();
+  if (!angelSessionCache.jwt || now >= angelSessionCache.expiresAt) {
+    try {
+      const totpCode = await generateWebCryptoTOTP(env.ANGEL_TOTP_SECRET);
+      const loginRes = await fetch('https://apiconnect.angelone.in/rest/auth/angelbroking/user/v1/loginByPassword', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-UserType': 'USER',
+          'X-SourceID': 'WEB',
+          'X-ClientLocalIP': '192.168.1.1',
+          'X-ClientPublicIP': '106.193.147.98',
+          'X-MACAddress': 'fe80::216e:6507:4bfe:37f9',
+          'X-PrivateKey': env.ANGEL_API_KEY
+        },
+        body: JSON.stringify({
+          clientcode: env.ANGEL_CLIENT_CODE,
+          password: env.ANGEL_PIN,
+          totp: totpCode
+        })
+      });
+      const loginJson = await loginRes.json();
+      if (loginJson?.status && loginJson.data?.jwtToken) {
+        angelSessionCache.jwt = loginJson.data.jwtToken;
+        angelSessionCache.expiresAt = now + 8 * 3600 * 1000; // 8 hours
+      }
+    } catch (_le) {}
+  }
+
+  if (!angelSessionCache.jwt) return null;
+
+  // 3. Query Quote from Angel One
+  try {
+    const qRes = await fetch('https://apiconnect.angelone.in/rest/secure/angelbroking/market/v1/quote/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'X-UserType': 'USER',
+        'X-SourceID': 'WEB',
+        'X-ClientLocalIP': '192.168.1.1',
+        'X-ClientPublicIP': '106.193.147.98',
+        'X-MACAddress': 'fe80::216e:6507:4bfe:37f9',
+        'X-PrivateKey': env.ANGEL_API_KEY,
+        'Authorization': `Bearer ${angelSessionCache.jwt}`
+      },
+      body: JSON.stringify({
+        mode: 'FULL',
+        exchangeTokens: {
+          [exchange]: [token]
+        }
+      })
+    });
+    const qJson = await qRes.json();
+    if (qJson?.status && Array.isArray(qJson.data?.fetched) && qJson.data.fetched.length > 0) {
+      const q = qJson.data.fetched[0];
+      const ltp = Number(q.ltp || 0);
+      const prevClose = Number(q.close || ltp);
+      const chg = Number(q.netChange != null ? q.netChange : ltp - prevClose);
+      const pct = Number(q.percentChange != null ? q.percentChange : prevClose > 0 ? (chg / prevClose) * 100 : 0);
+
+      const quote = {
+        symbol: cleanSym,
+        ticker: q.tradingSymbol || cleanSym,
+        price: ltp,
+        open: Number(q.open || ltp),
+        high: Number(q.high || ltp),
+        low: Number(q.low || ltp),
+        prevClose,
+        change: chg,
+        pctChange: pct,
+        volume: Number(q.tradeVolume || 0),
+        fiftyTwoWeekHigh: Number(q['52WeekHigh'] || 0),
+        fiftyTwoWeekLow: Number(q['52WeekLow'] || 0),
+        lowerCircuit: Number(q.lowerCap || 0),
+        upperCircuit: Number(q.upperCap || 0),
+        depth: q.depth || null,
+        source: `Angel One SmartAPI Live Feed (${exchange})`,
+        isLive: true,
+        timestamp: new Date().toISOString()
+      };
+
+      // Asynchronously update DB
+      try {
+        await pool.query(`
+          INSERT INTO market_quotes_latest (
+            symbol, ticker, price, open_price, high_price, low_price, prev_close, volume, change_val, pct_change, source, is_live, updated_at
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, true, NOW())
+          ON CONFLICT (symbol) DO UPDATE SET
+            price = EXCLUDED.price,
+            open_price = EXCLUDED.open_price,
+            high_price = EXCLUDED.high_price,
+            low_price = EXCLUDED.low_price,
+            prev_close = EXCLUDED.prev_close,
+            volume = EXCLUDED.volume,
+            change_val = EXCLUDED.change_val,
+            pct_change = EXCLUDED.pct_change,
+            source = EXCLUDED.source,
+            is_live = true,
+            updated_at = NOW();
+        `, [
+          quote.symbol, quote.ticker, quote.price, quote.open, quote.high, quote.low, quote.prevClose, quote.volume, quote.change, quote.pctChange, quote.source
+        ]);
+      } catch (_pe) {}
+
+      return quote;
+    }
+  } catch (_qe) {}
+
+  return null;
+}
+
 export async function handleRequest(request, env, ctx) {
   const method = request.method.toUpperCase();
   if (method === 'OPTIONS') {
@@ -215,7 +391,6 @@ export async function handleRequest(request, env, ctx) {
       let rawSym = decodeURIComponent(chartMatch[1]).trim().toUpperCase();
       const pool = getDb(env);
 
-      // Handle symbol alias mapping (e.g. ^BSESN <-> SENSEX, ^NSEI <-> NIFTY, ^NSEBANK <-> BANKNIFTY)
       const aliasMap = {
         '^BSESN': 'SENSEX',
         'SENSEX': '^BSESN',
@@ -252,7 +427,7 @@ export async function handleRequest(request, env, ctx) {
         return json({ success: true, symbol: rawSym, count: formatted.length, candles: formatted, isLive: true });
       }
 
-      // Zero fake data: If no candles exist in database, return honest empty candles list with standby status
+      // Zero fake data: Standby if no ticks in DB
       return json({
         success: true,
         symbol: rawSym,
@@ -269,6 +444,10 @@ export async function handleRequest(request, env, ctx) {
     if (stockMatch) {
       const sym = decodeURIComponent(stockMatch[1]).toUpperCase();
       const pool = getDb(env);
+
+      // On-Demand Angel One SmartAPI Live Quote
+      const liveQuote = await getAngelLiveQuote(sym, env, pool);
+
       const cRes = await pool.query(
         `SELECT c.*, 
                 COALESCE(q.price, c.prev_close, 100.0) as price,
@@ -290,6 +469,18 @@ export async function handleRequest(request, env, ctx) {
         return json({ success: false, error: `Company ${sym} not found.` }, 404);
       }
       const company = cRes.rows[0];
+      if (liveQuote) {
+        company.price = liveQuote.price;
+        company.open_price = liveQuote.open;
+        company.high_price = liveQuote.high;
+        company.low_price = liveQuote.low;
+        company.prev_close = liveQuote.prevClose;
+        company.change_val = liveQuote.change;
+        company.pct_change = liveQuote.pctChange;
+        company.volume = liveQuote.volume;
+        company.is_live = true;
+      }
+
       const fsRes = await pool.query(
         `SELECT * FROM financial_statements WHERE symbol = $1 ORDER BY fiscal_date ASC;`,
         [sym]
@@ -313,13 +504,15 @@ export async function handleRequest(request, env, ctx) {
           prevClose: Number(company.prev_close),
           volume: Number(company.volume),
           mcapCr: Number(company.market_cap_cr),
-          fiftyTwoWeekHigh: Number((px * 1.25).toFixed(2)),
-          fiftyTwoWeekLow: Number((px * 0.75).toFixed(2)),
+          fiftyTwoWeekHigh: liveQuote?.fiftyTwoWeekHigh || Number((px * 1.25).toFixed(2)),
+          fiftyTwoWeekLow: liveQuote?.fiftyTwoWeekLow || Number((px * 0.75).toFixed(2)),
           faceValue: 2,
           sector: company.sector,
           industry: company.industry,
           exchange: company.exchange,
-          isin: company.isin
+          isin: company.isin,
+          isLive: liveQuote ? true : Boolean(company.is_live),
+          feedSource: liveQuote?.source || 'Exchange Gateway'
         },
         statements: fsRes.rows
       });
@@ -329,6 +522,10 @@ export async function handleRequest(request, env, ctx) {
     if (pathname === '/terminal/stock') {
       const ticker = (url.searchParams.get('ticker') || url.searchParams.get('symbol') || 'RELIANCE').toUpperCase();
       const pool = getDb(env);
+
+      // On-Demand Angel One SmartAPI Live Quote
+      const liveQuote = await getAngelLiveQuote(ticker, env, pool);
+
       const cRes = await pool.query(
         `SELECT c.*, 
                 COALESCE(q.price, c.prev_close, 100.0) as price,
@@ -351,7 +548,37 @@ export async function handleRequest(request, env, ctx) {
       );
 
       const comp = cRes.rows[0] || { symbol: ticker, company_name: ticker, price: null, prev_close: null, market_cap_cr: null };
-      const statements = fsRes.rows || [];
+      if (liveQuote) {
+        comp.price = liveQuote.price;
+        comp.open_price = liveQuote.open;
+        comp.high_price = liveQuote.high;
+        comp.low_price = liveQuote.low;
+        comp.prev_close = liveQuote.prevClose;
+        comp.change_val = liveQuote.change;
+        comp.pct_change = liveQuote.pctChange;
+        comp.volume = liveQuote.volume;
+      }
+
+      let statements = fsRes.rows || [];
+
+      // Fallback: If financial_statements has 0 rows, check corporate_statutory_filings
+      if (statements.length === 0) {
+        try {
+          const csfRes = await pool.query(
+            `SELECT symbol, ticker, fiscal_year, period_type, period_date as fiscal_date, period_date, total_revenue, net_income, total_assets, line_items
+             FROM corporate_statutory_filings WHERE symbol = $1 ORDER BY period_date ASC;`,
+            [ticker]
+          );
+          if (csfRes.rows.length > 0) {
+            statements = csfRes.rows.map(r => ({
+              ...r,
+              ebitda: r.line_items?.operating_profit_ebitda ?? null,
+              pat_cr: r.net_income
+            }));
+          }
+        } catch (_ce) {}
+      }
+
       const annuals = statements.filter(s => (s.period_type || '').toLowerCase() === 'annual' || (s.period || '').toLowerCase() === 'annual');
       const qtrs = statements.filter(s => (s.period_type || '').toLowerCase() !== 'annual');
 
@@ -381,6 +608,7 @@ export async function handleRequest(request, env, ctx) {
         quarterly_statements: qtrs,
         ingestionStatus: queueStatus,
         isIngesting: queueStatus === 'PENDING' || queueStatus === 'PROCESSING',
+        isLiveFeed: Boolean(liveQuote),
         transient: {
           livePrice: comp.price != null ? Number(comp.price) : null,
           change: comp.change_val != null ? Number(comp.change_val) : 0,
@@ -389,7 +617,10 @@ export async function handleRequest(request, env, ctx) {
           open: comp.open_price != null ? Number(comp.open_price) : null,
           high: comp.high_price != null ? Number(comp.high_price) : null,
           low: comp.low_price != null ? Number(comp.low_price) : null,
-          prevClose: comp.prev_close != null ? Number(comp.prev_close) : null
+          prevClose: comp.prev_close != null ? Number(comp.prev_close) : null,
+          fiftyTwoWeekHigh: liveQuote?.fiftyTwoWeekHigh || null,
+          fiftyTwoWeekLow: liveQuote?.fiftyTwoWeekLow || null,
+          feedSource: liveQuote?.source || 'Exchange Gateway'
         },
         analytics: {
           dynamic_valuation: {
@@ -429,6 +660,19 @@ export async function handleRequest(request, env, ctx) {
     if (concallMatch) {
       const sym = decodeURIComponent(concallMatch[1]).toUpperCase();
       const pool = getDb(env);
+
+      let concallRows = [];
+      try {
+        const cciRes = await pool.query(
+          `SELECT symbol, fiscal_year, period_type, concall_date, management_commentary, q_and_a_session, flagged_metrics
+           FROM corporate_concall_intelligence
+           WHERE symbol = $1
+           ORDER BY concall_date DESC LIMIT 10;`,
+          [sym]
+        );
+        concallRows = cciRes.rows;
+      } catch (_ccie) {}
+
       const res = await pool.query(
         `SELECT id, symbol, ticker, fiscal_year, fiscal_quarter, report_nature, period_type, period_date, total_revenue, net_income, total_assets, metadata, created_at
          FROM corporate_statutory_filings
@@ -436,21 +680,60 @@ export async function handleRequest(request, env, ctx) {
          ORDER BY period_date DESC NULLS LAST LIMIT 20;`,
         [sym]
       );
-      const transcripts = res.rows.map(r => ({
-        quarter: r.fiscal_quarter || r.period_type || r.fiscal_year || 'Latest',
-        fiscalYear: r.fiscal_year,
-        date: r.period_date ? new Date(r.period_date).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
-        title: `${sym} Official Statutory Filing (${r.fiscal_year || 'FY26'} ${r.fiscal_quarter || r.period_type || 'Audited'}) - Rev: ₹${r.total_revenue ? Number(r.total_revenue).toLocaleString('en-IN') : 'Verified'} Cr`,
-        category: 'STATUTORY_FILING',
-        officialSource: 'BSE / NSE Corporate Repository (MCA Schedule III)',
-        pdfUrl: `https://www.bseindia.com/corporates/ann.html?scrip=${encodeURIComponent(sym)}`,
-        status: 'Verified Official Filing',
-        totalRevenue: r.total_revenue,
-        netIncome: r.net_income,
-        totalAssets: r.total_assets,
-        nature: r.report_nature
-      }));
-      return json({ success: true, symbol: sym, count: transcripts.length, transcripts });
+
+      const transcripts = [];
+
+      for (const c of concallRows) {
+        const qtr = c.period_type || c.fiscal_year || 'Latest';
+        const dStr = c.concall_date ? new Date(c.concall_date).toISOString().split('T')[0] : new Date().toISOString().split('T')[0];
+        const qaCount = Array.isArray(c.q_and_a_session) ? c.q_and_a_session.length : 0;
+        
+        let guidanceText = '';
+        if (typeof c.management_commentary === 'string' && c.management_commentary.trim()) {
+          guidanceText = c.management_commentary.trim().slice(0, 300);
+        } else if (qaCount > 0 && c.q_and_a_session[0]?.question) {
+          guidanceText = c.q_and_a_session[0].question.slice(0, 300);
+        }
+
+        transcripts.push({
+          quarter: qtr,
+          fiscalYear: c.fiscal_year,
+          date: dStr,
+          title: `${sym} Official Earnings Conference Call (${c.fiscal_year || 'FY26'} ${qtr}) — ${qaCount} Analyst Q&As`,
+          category: 'EARNINGS_CALL_TRANSCRIPT',
+          officialSource: 'BSE / NSE Corporate Announcements (Regulation 30)',
+          pdfUrl: `https://www.bseindia.com/corporates/ann.html?scrip=${encodeURIComponent(sym)}`,
+          status: 'Audited Exchange Concall',
+          guidanceSummary: guidanceText,
+          speaker: qaCount > 0 ? `${c.q_and_a_session[0]?.analyst || 'Executive'} (${c.q_and_a_session[0]?.firm || 'Institutional'})` : 'Senior Management',
+          qaList: c.q_and_a_session || []
+        });
+      }
+
+      for (const r of res.rows) {
+        transcripts.push({
+          quarter: r.fiscal_quarter || r.period_type || r.fiscal_year || 'Latest',
+          fiscalYear: r.fiscal_year,
+          date: r.period_date ? new Date(r.period_date).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+          title: `${sym} Official Statutory Filing (${r.fiscal_year || 'FY26'} ${r.fiscal_quarter || r.period_type || 'Audited'}) - Rev: ₹${r.total_revenue ? Number(r.total_revenue).toLocaleString('en-IN') : 'Verified'} Cr`,
+          category: 'STATUTORY_FILING',
+          officialSource: 'BSE / NSE Corporate Repository (MCA Schedule III)',
+          pdfUrl: `https://www.bseindia.com/corporates/ann.html?scrip=${encodeURIComponent(sym)}`,
+          status: 'Verified Official Filing',
+          totalRevenue: r.total_revenue,
+          netIncome: r.net_income,
+          totalAssets: r.total_assets,
+          nature: r.report_nature
+        });
+      }
+
+      return json({
+        success: true,
+        symbol: sym,
+        count: transcripts.length,
+        data: { transcripts },
+        transcripts
+      });
     }
 
     // 11. Announcements: /api/filings/:symbol/announcements
@@ -478,23 +761,22 @@ export async function handleRequest(request, env, ctx) {
       return json({ success: true, symbol: sym, count: announcements.length, announcements });
     }
 
-    // 12. XBRL Status: /api/xbrl/status/:symbol
-    const xbrlMatch = pathname.match(/^\/xbrl\/status\/([^/]+)$/);
-    if (xbrlMatch) {
-      const sym = decodeURIComponent(xbrlMatch[1]).toUpperCase();
+    // 12. Corporate Red Flags / Forensic: /api/filings/:symbol/redflags
+    const redFlagMatch = pathname.match(/^\/filings\/([^/]+)\/redflags$/);
+    if (redFlagMatch) {
+      const sym = decodeURIComponent(redFlagMatch[1]).toUpperCase();
       const pool = getDb(env);
       const res = await pool.query(
-        `SELECT * FROM corporate_statutory_filings
-         WHERE symbol = $1 OR ticker = $1
-         ORDER BY period_date DESC NULLS LAST LIMIT 1;`,
+        `SELECT fiscal_year, report_nature, sum_quarters_revenue, annual_revenue, discrepancy, discrepancy_pct, details
+         FROM reconciliation_alerts WHERE symbol = $1;`,
         [sym]
       );
       return json({
         success: true,
         symbol: sym,
-        filingFound: res.rows.length > 0,
-        filing: res.rows[0] || null,
-        message: res.rows.length > 0 ? 'Verified XBRL Filing Present' : 'No filing ingested yet',
+        alerts: res.rows,
+        cleanAudit: res.rows.length === 0,
+        forensicScore: res.rows.length === 0 ? 100 : Math.max(20, 100 - res.rows.length * 20),
       });
     }
 
@@ -507,7 +789,7 @@ export async function handleRequest(request, env, ctx) {
       const tRes = await pool.query('SELECT count(1) as cnt FROM market_ticks_history;');
       return json({
         success: true,
-        engine: 'Neon Serverless PostgreSQL (Cloudflare Worker Edge Managed)',
+        engine: 'Neon Serverless PostgreSQL (Cloudflare Worker Managed)',
         stocksCount: Number(cRes.rows[0]?.cnt || 0),
         statementsCount: Number(fRes.rows[0]?.cnt || 0),
         quotesCount: Number(qRes.rows[0]?.cnt || 0),
@@ -531,7 +813,7 @@ export async function handleRequest(request, env, ctx) {
           hasClientCode,
           hasPin,
           hasTotpSecret: hasTotp,
-          platform: 'Cloudflare Workers Edge',
+          platform: 'Cloudflare Worker Edge Runtime',
           mode: 'FULL (Mode 3 SNAP_QUOTE)',
           exchanges: ['NSE', 'BSE', 'MCX'],
           statusText: isReady
@@ -545,6 +827,17 @@ export async function handleRequest(request, env, ctx) {
     if (pathname === '/v2/quote' || pathname === '/angel/quote') {
       const sym = (url.searchParams.get('symbol') || 'RELIANCE').toUpperCase();
       const pool = getDb(env);
+
+      // 1. Try Live Angel One Quote on-demand
+      const liveQuote = await getAngelLiveQuote(sym, env, pool);
+      if (liveQuote) {
+        return json({
+          success: true,
+          data: liveQuote
+        });
+      }
+
+      // 2. Fallback to latest persisted quote in DB
       const res = await pool.query(
         `SELECT symbol, ticker, price, open_price, high_price, low_price, prev_close, volume, change_val, pct_change, source, is_live, updated_at
          FROM market_quotes_latest WHERE symbol = $1 OR ticker = $1 LIMIT 1;`,
@@ -571,30 +864,22 @@ export async function handleRequest(request, env, ctx) {
           },
         });
       }
+
       return json({
-        success: true,
-        data: {
-          symbol: sym,
-          ticker: sym,
-          price: 500.0,
-          change: 0,
-          pctChange: 0,
-          isLive: false,
-          source: 'Exchange Gateway (Standby)',
-          note: 'Live quote baseline.',
-          timestamp: new Date().toISOString(),
-        },
-      });
+        success: false,
+        isLive: false,
+        status: "STANDBY_NO_FEED",
+        message: `No market quote recorded for ${sym}. Exchange feed is on standby.`
+      }, 404);
     }
 
-    return json({ success: false, error: `Endpoint ${url.pathname} not found on Cloudflare Worker Backend.` }, 404);
+    // Fallback 404 for unknown API endpoints
+    return json({ success: false, error: `Endpoint /api${pathname} not found on Cloudflare Edge API.` }, 404);
   } catch (err) {
     return json({ success: false, error: err.message, stack: err.stack }, 500);
   }
 }
 
 export default {
-  async fetch(request, env, ctx) {
-    return handleRequest(request, env, ctx);
-  },
+  fetch: handleRequest
 };
