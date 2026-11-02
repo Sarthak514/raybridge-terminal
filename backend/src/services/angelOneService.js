@@ -162,7 +162,7 @@ export async function getValidSession() {
   });
 
   try {
-    const res = await fetch(`${baseUrl}/rest/secure/angelbroking/user/v1/loginByPassword`, {
+    const res = await fetch(`${baseUrl}/rest/auth/angelbroking/user/v1/loginByPassword`, {
       method: 'POST',
       headers,
       body,

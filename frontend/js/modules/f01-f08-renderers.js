@@ -369,6 +369,11 @@ function selectStock(symbol) {
 
   renderSidebarList();
   renderActiveModule();
+
+  // Autonomous On-Demand Activation: Trigger live market feed (Angel One) and statutory XBRL/concall sync for any searched stock
+  if (typeof window.syncStockLive === "function") {
+    window.syncStockLive(found.symbol);
+  }
 }
 
 function updateLiveHeaderPrice(stock) {
