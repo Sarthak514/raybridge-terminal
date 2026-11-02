@@ -2037,6 +2037,8 @@ function executeBloombergCommand(rawCmd) {
   }
   if (targetTab) {
     switchMdiTab(targetTab);
+  } else if (targetStock && (APP_STATE.activeTab === "market" || !document.getElementById("tab-market")?.classList.contains("hidden"))) {
+    switchMdiTab("dossier");
   }
 
   const stSym = APP_STATE.activeStock ? APP_STATE.activeStock.symbol : "";

@@ -703,13 +703,22 @@ function initWorkstation() {
   document.getElementById("sidebar-list-container").addEventListener("click", e => {
     const row = e.target.closest("tr[data-sym]");
     if (row) {
-      selectStock(row.getAttribute("data-sym"));
-      if (APP_STATE.activeTab === "market") switchMdiTab("dossier");
+      const sym = row.getAttribute("data-sym");
+      const curTab = APP_STATE.activeTab;
+      selectStock(sym);
+      if (curTab === "market" || !document.getElementById("tab-market")?.classList.contains("hidden")) {
+        switchMdiTab("dossier");
+      }
       return;
     }
     const treeItem = e.target.closest(".tree-stock-item");
     if (treeItem) {
-      selectStock(treeItem.getAttribute("data-sym"));
+      const sym = treeItem.getAttribute("data-sym");
+      const curTab = APP_STATE.activeTab;
+      selectStock(sym);
+      if (curTab === "market" || !document.getElementById("tab-market")?.classList.contains("hidden")) {
+        switchMdiTab("dossier");
+      }
       return;
     }
     const secHdr = e.target.closest(".tree-sec-hdr");

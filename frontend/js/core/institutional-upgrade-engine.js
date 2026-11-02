@@ -24,8 +24,10 @@ window.buildDossierFromStatutoryStatements = function(annualStatements, quarterl
   const annList = Array.isArray(annualStatements) ? annualStatements : [];
 
   annList.forEach((stmt, idx) => {
-    const fy = stmt.fiscal_year || ("FY" + (17 + idx));
-    let targetIdx = bs.findIndex(b => b.year === fy);
+    const rawFy = String(stmt.fiscal_year || ("FY" + (17 + idx))).trim();
+    const fyDigits = parseInt(rawFy.replace(/[^0-9]/g, ''), 10);
+    const fy = (fyDigits >= 2000 ? ("FY" + (fyDigits - 2000)) : (fyDigits > 0 && fyDigits < 100 ? ("FY" + fyDigits) : rawFy));
+    let targetIdx = bs.findIndex(b => b.year === fy || b.year === rawFy || (fyDigits && (b.year === ("FY" + fyDigits) || b.year === ("FY" + (fyDigits - 2000)))));
     if (targetIdx === -1) {
       targetIdx = idx < bs.length ? idx : bs.length;
     }
@@ -199,6 +201,74 @@ window.buildDossierFromStatutoryStatements = function(annualStatements, quarterl
     const roePct = resolver.get('roePct') !== null ? resolver.get('roePct') : (equity > 0 ? Number(((netInc / equity) * 100).toFixed(1)) : 0);
     const rocePct = resolver.get('rocePct') !== null ? resolver.get('rocePct') : ((equity + totalDebt) > 0 ? Number(((ebit / (equity + totalDebt)) * 100).toFixed(1)) : 0);
     const de = resolver.get('deRatio') !== null ? resolver.get('deRatio') : (equity > 0 ? Number((totalDebt / equity).toFixed(2)) : 0);
+
+    const plItem = {
+      year: fy, grossSales, excise, netSales: rev, otherOpInc, totalRev,
+      exactPdfUrl: stmt.source_url || stmt.pdf_url || (stock.filings?.annualReports?.[0]?.pdfUrl) || null,
+      filingTitle: `Audited Annual Report ${fy} (BSE/NSE Statutory Filing)`,
+      isAudited: true, isUnlisted: false, unlistedNote: null,
+      rawMat, tradedGoods, invChangeProd, powerFuel, empCost, rdExp, sellDistExp, sgaExp,
+      totalOpExp: opex, ebitda, dep, ebit, interest, otherInc, excepItems, pbt,
+      currTax, defTax, tax: taxVal, effTaxRate, pat: netInc, minInt, adjPat,
+      divPaid, retained, eps, ceps, dps, bvps
+    };
+
+    const bsItem = {
+      year: fy, authCap, eqCap, totalDebt,
+      exactPdfUrl: stmt.source_url || stmt.pdf_url || null,
+      filingTitle: `Audited Annual Report ${fy} (BSE/NSE Statutory Filing)`,
+      isAudited: true, secPrem, genRes, retEarnBal, reserves, netWorth: yrNw,
+      secLoans, ncdBonds, leaseLiab, unsecLoans, dtl,
+      msmePayables, tradePayables, custAdvances, stProvisions, otherCurrLiab, currLiab, totalLiab,
+      grossBlock, accDep, netBlock, cwip, rouAssets, intangibles, investments,
+      inventories, debtors, cashBank, loansAdv, currAssets,
+      netCurrAssets, nwcExCash, invCapital, capEmployed, totalAssets: totalLiab
+    };
+
+    const cfItem = {
+      year: fy, isUnlisted: false, unlistedNote: null, pbt, depAdd: dep,
+      chgInvCf, chgRecCf, chgPayCf, wcChange, taxPaid: -taxVal,
+      cfo, maintCapex, growthCapex, capex, invChange, cfi, debtFlow, intPaid: -interest, divPaid: -divPaid,
+      cff, netCf, fcff, fcfe, cfoEbitdaPct
+    };
+
+    const wcItem = {
+      year: fy, isUnlisted: false, unlistedNote: null, currAssets, currLiab, netCurrAssets, nwcExCash,
+      wcSalesPct: rev > 0 ? Number(((netCurrAssets / rev) * 100).toFixed(1)) : 0,
+      invDays, debDays, payDays, cccDays,
+      debtDue1Y, debtDue1to3Y, debtDue3to5Y, debtDueOver5Y, totalDebt, avgDebtCostPct, intCov, dscr
+    };
+
+    const taxItem = {
+      year: fy, pbt, statTaxRate, effTaxRate, currTax, defTax, taxTotal: taxVal,
+      rdExp, rdSalesPct: rev > 0 ? Number(((rdExp / rev) * 100).toFixed(2)) : 0,
+      maintCapex, growthCapex, totalCapex: capex,
+      exportFob, importCif, netForex, domRev, geoNa, geoEu, geoRow, expRev: exportFob, expSharePct, isUnlisted: false, unlistedNote: null
+    };
+
+    const ratioItem = {
+      year: fy, isUnlisted: false, unlistedNote: null,
+      gpmPct: gp > 0 && rev > 0 ? Number(((gp / rev) * 100).toFixed(1)) : opmPct,
+      opmPct, ebitPct: rev > 0 ? Number(((ebit / rev) * 100).toFixed(1)) : 0,
+      npmPct, roePct, rocePct, roicPct: rocePct,
+      roaPct: totalLiab > 0 ? Number(((netInc / totalLiab) * 100).toFixed(1)) : 0,
+      de, tolTnw: yrNw > 0 ? Number(((totalDebt + currLiab) / yrNw).toFixed(2)) : 0,
+      intCov, dscr,
+      netDebtEbitda: ebitda > 0 ? Number(((totalDebt - cashBank) / ebitda).toFixed(2)) : 0,
+      currRatio: currLiab > 0 ? Number((currAssets / currLiab).toFixed(2)) : 0,
+      quickRatio: currLiab > 0 ? Number(((currAssets - inventories) / currLiab).toFixed(2)) : 0,
+      invDays, debDays, payDays, cccDays,
+      faTurn: netBlock > 0 ? Number((rev / netBlock).toFixed(2)) : 0,
+      assetTurn: totalLiab > 0 ? Number((rev / totalLiab).toFixed(2)) : 0,
+      pe: netInc > 0 && stock.mcap ? Number((stock.mcap / netInc).toFixed(1)) : 0,
+      pbv: yrNw > 0 && stock.mcap ? Number((stock.mcap / yrNw).toFixed(2)) : 0,
+      evEbitda: ebitda > 0 && stock.ev ? Number((stock.ev / ebitda).toFixed(1)) : 0,
+      evSales: rev > 0 && stock.ev ? Number((stock.ev / rev).toFixed(2)) : 0,
+      taxBurden: pbt > 0 ? Number((netInc / pbt).toFixed(3)) : 0,
+      intBurden: ebit > 0 ? Number((pbt / ebit).toFixed(3)) : 1.0,
+      eqMult: yrNw > 0 ? Number((totalLiab / yrNw).toFixed(2)) : 1.0
+    };
+
     if (targetIdx < bs.length) {
       bs[targetIdx] = bsItem;
       pl[targetIdx] = plItem;
@@ -1674,7 +1744,7 @@ initWorkstation = function() {
     const connBadge = document.getElementById("upstox-conn-badge");
     if (connBadge) {
       connBadge.textContent = `[FETCHING CLEAN TIMESCALEDB HYPERTABLE DATA & AUDITED STATEMENTS FOR ${sym}...]`;
-      connBadge.className = "hidden";
+      connBadge.className = "px-2 py-0.5 text-[10px] font-bold bg-[#FF9900]/20 text-[#FF9900] border border-[#FF9900]/50 rounded inline-block";
     }
 
     Promise.all([
@@ -1822,10 +1892,19 @@ initWorkstation = function() {
         }
 
         // Ingest Authentic Statutory Dossier (TimescaleDB / SEC / MCA)
-        if (termRes && Array.isArray(termRes.annual_statements) && termRes.annual_statements.length > 0) {
-          window.APP_STATE.activeDossier = window.buildDossierFromStatutoryStatements(termRes.annual_statements, termRes.quarterly_statements, s);
-        } else if (typeof generateFullCompanyDossier === "function") {
-          window.APP_STATE.activeDossier = generateFullCompanyDossier(s, window.APP_STATE.consolMode);
+        try {
+          if (termRes && Array.isArray(termRes.annual_statements) && termRes.annual_statements.length > 0) {
+            s.auditedStatements = termRes.annual_statements;
+            s.isAudited = true;
+            window.APP_STATE.activeDossier = window.buildDossierFromStatutoryStatements(termRes.annual_statements, termRes.quarterly_statements, s);
+          } else if (typeof generateFullCompanyDossier === "function") {
+            window.APP_STATE.activeDossier = generateFullCompanyDossier(s, window.APP_STATE.consolMode);
+          }
+        } catch (dErr) {
+          console.warn("[Statutory Ingestion Engine]", dErr);
+          if (typeof generateFullCompanyDossier === "function") {
+            window.APP_STATE.activeDossier = generateFullCompanyDossier(s, window.APP_STATE.consolMode);
+          }
         }
         const d = window.APP_STATE.activeDossier;
         const sharesCr = Math.max(0.5, s.mcap / Math.max(1, s.price));
@@ -1925,7 +2004,7 @@ initWorkstation = function() {
 
         if (connBadge) {
           connBadge.textContent = `[100% CLEAN TIMESCALEDB HYPERTABLE DATA: ${s.symbol} ₹${s.price.toFixed(2)} | Cache: ${termRes?.cacheStatus || "HIT"}]`;
-          connBadge.className = "hidden";
+          connBadge.className = "px-2 py-0.5 text-[10px] font-bold bg-[#00FF66]/20 text-[#00FF66] border border-[#00FF66]/50 rounded inline-block";
         }
         const syncLbl = document.getElementById("api-sync-label");
         if (syncLbl) syncLbl.textContent = `[TIMESCALEDB: 100% VERIFIED IND-AS STATUTORY DATA]`;
@@ -1945,7 +2024,7 @@ initWorkstation = function() {
 
     // Hook selectStock to run live sync on every stock selection across the entire app
   const _origSelectStockForLiveSync = selectStock;
-  selectStock = function(symbol) {
+  selectStock = function(symbol, skipTabSwitch = false) {
     if (!symbol) return;
     const sym = symbol.trim().toUpperCase();
     const appState = (typeof APP_STATE !== "undefined") ? APP_STATE : window.APP_STATE;
@@ -1996,7 +2075,21 @@ initWorkstation = function() {
     }
     const finalSym = found ? found.symbol : sym;
     _origSelectStockForLiveSync(finalSym);
-    window.syncStockLive(finalSym);
+
+    // If currently on market overview (or tab-market is visible in DOM), seamlessly activate dossier
+    if (!skipTabSwitch) {
+      const mktPane = document.getElementById("tab-market");
+      const isMktVisible = mktPane && !mktPane.classList.contains("hidden");
+      if ((appState && (appState.activeTab === "market" || !appState.activeTab)) || isMktVisible) {
+        if (typeof switchMdiTab === "function") {
+          switchMdiTab("dossier");
+        }
+      }
+    }
+
+    if (typeof window.syncStockLive === "function") {
+      window.syncStockLive(finalSym);
+    }
   };
 
   // Attach live sync event listeners to ALL search bars in the terminal
@@ -2027,10 +2120,20 @@ initWorkstation = function() {
     }
   });
 
-  if (APP_STATE.activeStock) {
-    selectStock(APP_STATE.activeStock.symbol);
-  } else if (typeof renderMarketSessionOverview === "function") {
-    renderMarketSessionOverview();
+  const urlParams = (typeof window !== "undefined" && window.location) ? new URLSearchParams(window.location.search) : null;
+  const urlStock = urlParams ? (urlParams.get("stock") || urlParams.get("ticker") || urlParams.get("symbol") || (window.location.hash ? window.location.hash.replace("#", "") : null)) : null;
+  if (urlStock) {
+    selectStock(urlStock.trim().toUpperCase());
+    if (typeof switchMdiTab === "function") switchMdiTab("dossier");
+  } else {
+    // If no stock in URL, initialize default stock silently, and keep market overview visible
+    if (APP_STATE.activeStock) {
+      selectStock(APP_STATE.activeStock.symbol, true /* skipTabSwitch */);
+    }
+    if (typeof switchMdiTab === "function") switchMdiTab("market");
+    if (typeof renderMarketSessionOverview === "function") {
+      renderMarketSessionOverview();
+    }
   }
 };
 
