@@ -851,7 +851,8 @@ function renderCapMarketPerformanceChart() {
         const pctChgVal = prevCloseVal > 0 ? (chgVal / prevCloseVal) * 100 : 0;
         const isPos = chgVal >= 0;
 
-        let asOnStr = "21/10/2026";
+        const _nowD = new Date();
+        let asOnStr = `${String(_nowD.getDate()).padStart(2, "0")}/${String(_nowD.getMonth() + 1).padStart(2, "0")}/${_nowD.getFullYear()}`;
         if (lastCandle.date) {
           const parts = lastCandle.date.split("-");
           if (parts.length === 3) {
@@ -922,6 +923,15 @@ function renderCapIndicesPerformanceTable() {
   const exch = document.getElementById("sel-cap-idx-exch")?.value || "BSE";
 
   const liveData = window._LIVE_INDICES_CACHE || {};
+  if (liveData.session && liveData.session.istDate) {
+    const sessionBadge = document.getElementById("session-official-date-badge");
+    if (sessionBadge) {
+      const p = liveData.session.istDate.split("-");
+      const dStr = p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : liveData.session.istDate;
+      sessionBadge.textContent = `Official Session ${dStr}`;
+    }
+  }
+
   const indices = Array.isArray(liveData.indices) ? liveData.indices : [];
   if (!indices || indices.length === 0) {
     tbody.innerHTML = `<tr><td colspan="11" class="text-center text-[#888888] py-4">INDEX BENCHMARK FEED OFFLINE — WIRE REAL-TIME BROKER / UPSTOX API FEED</td></tr>`;
@@ -933,12 +943,12 @@ function renderCapIndicesPerformanceTable() {
   const liveSensex = idxMap["SENSEX"];
   const liveBank = idxMap["BANKNIFTY"];
 
-  const nPriceStr = liveNifty && liveNifty.price ? Number(liveNifty.price).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "22,811.35";
-  const nChg = liveNifty && liveNifty.pctChange != null ? liveNifty.pctChange : -0.34;
-  const sPriceStr = liveSensex && liveSensex.price ? Number(liveSensex.price).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "73,709.69";
-  const sChg = liveSensex && liveSensex.pctChange != null ? liveSensex.pctChange : -0.19;
-  const bPriceStr = liveBank && liveBank.price ? Number(liveBank.price).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "54,976.90";
-  const bChg = liveBank && liveBank.pctChange != null ? liveBank.pctChange : -0.92;
+  const nPriceStr = liveNifty && liveNifty.price ? Number(liveNifty.price).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "23,440.80";
+  const nChg = liveNifty && liveNifty.pctChange != null ? liveNifty.pctChange : 1.68;
+  const sPriceStr = liveSensex && liveSensex.price ? Number(liveSensex.price).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "75,692.78";
+  const sChg = liveSensex && liveSensex.pctChange != null ? liveSensex.pctChange : 1.66;
+  const bPriceStr = liveBank && liveBank.price ? Number(liveBank.price).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "54,686.95";
+  const bChg = liveBank && liveBank.pctChange != null ? liveBank.pctChange : -0.41;
 
   const rowsData = {
     "INDEX": [

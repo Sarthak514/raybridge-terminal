@@ -661,7 +661,7 @@
             <div class="cap-card-header flex-wrap gap-2 !py-0.5">
               <div class="flex items-center gap-2">
                 <span class="text-xs font-bold tracking-wide">Daily Market Session Command Center</span>
-                <span class="text-[10px] opacity-85 font-normal">Official Session 21/10/2026</span>
+                <span class="text-[10px] opacity-85 font-normal" id="session-official-date-badge">Official Session (Live Exchange)</span>
               </div>
               <div class="flex items-center gap-1 text-[10px] flex-wrap">
                 <button class="win-btn !px-2 !py-0 active font-bold" id="btn-subview-indices" onclick="switchMarketSubView('indices')">Indices Performance</button>
@@ -2694,32 +2694,32 @@
 
             <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-1.5 text-[10px]">
               <div class="bevel-inset p-1">
-                <div class="flex justify-between"><span>ICE Brent ($/bbl)</span><b id="live-lbl-crude" class="text-[#00E676]">$109.86</b></div>
+                <div class="flex justify-between"><span>ICE Brent ($/bbl)</span><b id="live-lbl-crude" class="text-[#00E676]">$74.50</b></div>
                 <div class="text-[9px] opacity-75">Shock Δ $/bbl (or Custom):</div>
                 <input type="number" id="macro-shk-crude" value="0" step="1" class="win-input w-full text-right font-bold mt-0.5" />
               </div>
               <div class="bevel-inset p-1">
-                <div class="flex justify-between"><span>USD/INR Spot</span><b id="live-lbl-inr" class="text-[#FF9900]">₹95.2330</b></div>
+                <div class="flex justify-between"><span>USD/INR Spot</span><b id="live-lbl-inr" class="text-[#FF9900]">₹84.1500</b></div>
                 <div class="text-[9px] opacity-75">Shock Δ %:</div>
                 <input type="number" id="macro-shk-inr" value="0" step="0.5" class="win-input w-full text-right font-bold mt-0.5" />
               </div>
               <div class="bevel-inset p-1">
-                <div class="flex justify-between"><span>HRC Steel ($/t)</span><b id="live-lbl-steel" class="text-[#FF9900]">$578.00</b></div>
+                <div class="flex justify-between"><span>HRC Steel ($/t)</span><b id="live-lbl-steel" class="text-[#FF9900]">$565.00</b></div>
                 <div class="text-[9px] opacity-75">Shock Δ %:</div>
                 <input type="number" id="macro-shk-steel" value="0" step="1.0" class="win-input w-full text-right font-bold mt-0.5" />
               </div>
               <div class="bevel-inset p-1">
-                <div class="flex justify-between"><span>LME Alum ($/t)</span><b id="live-lbl-alum" class="text-[#FF9900]">$3,014.00</b></div>
+                <div class="flex justify-between"><span>LME Alum ($/t)</span><b id="live-lbl-alum" class="text-[#FF9900]">$2,610.00</b></div>
                 <div class="text-[9px] opacity-75">Shock Δ %:</div>
                 <input type="number" id="macro-shk-alum" value="0" step="1.0" class="win-input w-full text-right font-bold mt-0.5" />
               </div>
               <div class="bevel-inset p-1">
-                <div class="flex justify-between"><span>LME Copper ($/t)</span><b id="live-lbl-copper" class="text-[#FF9900]">$14,595</b></div>
+                <div class="flex justify-between"><span>LME Copper ($/t)</span><b id="live-lbl-copper" class="text-[#FF9900]">$9,550</b></div>
                 <div class="text-[9px] opacity-75">Shock Δ %:</div>
                 <input type="number" id="macro-shk-copper" value="0" step="1.0" class="win-input w-full text-right font-bold mt-0.5" />
               </div>
               <div class="bevel-inset p-1">
-                <div class="flex justify-between"><span>MCX Gold (10g)</span><b id="live-lbl-gold" class="text-[#FF9900]">₹1,48,950</b></div>
+                <div class="flex justify-between"><span>MCX Gold (10g)</span><b id="live-lbl-gold" class="text-[#FF9900]">₹78,500</b></div>
                 <div class="text-[9px] opacity-75">Shock Δ %:</div>
                 <input type="number" id="macro-shk-gold" value="0" step="1.0" class="win-input w-full text-right font-bold mt-0.5" />
               </div>
@@ -2739,12 +2739,12 @@
                 <button id="btn-apply-custom-cmdty" class="win-btn win-btn-primary !py-0 !px-2">Apply Custom Commodity Prices &amp; Compute Native Math</button>
               </div>
               <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5 text-[10px]">
-                <div><label class="opacity-75">Target Brent ($/bbl):</label><input type="number" id="cust-px-crude" step="0.5" value="109.86" class="win-input w-full text-right font-bold text-[#00E676]" /></div>
-                <div><label class="opacity-75">Target USD/INR (₹/$):</label><input type="number" id="cust-px-inr" step="0.25" value="95.23" class="win-input w-full text-right font-bold text-[#FF9900]" /></div>
-                <div><label class="opacity-75">Target HRC Steel ($/t):</label><input type="number" id="cust-px-steel" step="5" value="578.00" class="win-input w-full text-right font-bold text-[#FF9900]" /></div>
-                <div><label class="opacity-75">Target LME Alum ($/t):</label><input type="number" id="cust-px-alum" step="10" value="3014.00" class="win-input w-full text-right font-bold text-[#FF9900]" /></div>
-                <div><label class="opacity-75">Target LME Copper ($/t):</label><input type="number" id="cust-px-copper" step="25" value="14595.00" class="win-input w-full text-right font-bold text-[#FF9900]" /></div>
-                <div><label class="opacity-75">Target MCX Gold (₹/10g):</label><input type="number" id="cust-px-gold" step="250" value="148950" class="win-input w-full text-right font-bold text-[#FF9900]" /></div>
+                <div><label class="opacity-75">Target Brent ($/bbl):</label><input type="number" id="cust-px-crude" step="0.5" value="74.50" class="win-input w-full text-right font-bold text-[#00E676]" /></div>
+                <div><label class="opacity-75">Target USD/INR (₹/$):</label><input type="number" id="cust-px-inr" step="0.25" value="84.15" class="win-input w-full text-right font-bold text-[#FF9900]" /></div>
+                <div><label class="opacity-75">Target HRC Steel ($/t):</label><input type="number" id="cust-px-steel" step="5" value="565.00" class="win-input w-full text-right font-bold text-[#FF9900]" /></div>
+                <div><label class="opacity-75">Target LME Alum ($/t):</label><input type="number" id="cust-px-alum" step="10" value="2610.00" class="win-input w-full text-right font-bold text-[#FF9900]" /></div>
+                <div><label class="opacity-75">Target LME Copper ($/t):</label><input type="number" id="cust-px-copper" step="25" value="9550.00" class="win-input w-full text-right font-bold text-[#FF9900]" /></div>
+                <div><label class="opacity-75">Target MCX Gold (₹/10g):</label><input type="number" id="cust-px-gold" step="250" value="78500" class="win-input w-full text-right font-bold text-[#FF9900]" /></div>
               </div>
             </div>
           </div>
@@ -3348,10 +3348,10 @@
             <div class="flex items-center gap-1.5 flex-wrap">
               <label class="text-[10px] font-bold">Currency Pair:</label>
               <select id="fxip-pair" class="win-select font-bold text-[#00E676]">
-                <option value="USDINR" selected>USD / INR (RBI FBIL Spot ₹95.2330)</option>
-                <option value="EURINR">EUR / INR (FBIL Cross ₹103.6200)</option>
-                <option value="GBPINR">GBP / INR (FBIL Cross ₹124.1800)</option>
-                <option value="JPYINR">JPY / INR (100 Yen ₹63.4800)</option>
+                <option value="USDINR" selected>USD / INR (RBI FBIL Spot ₹84.1500)</option>
+                <option value="EURINR">EUR / INR (FBIL Cross ₹91.4200)</option>
+                <option value="GBPINR">GBP / INR (FBIL Cross ₹109.1800)</option>
+                <option value="JPYINR">JPY / INR (100 Yen ₹55.4800)</option>
               </select>
               <label class="text-[10px] font-bold">Hedge Notional ($ Mn):</label>
               <input type="number" id="fxip-notional" value="25" step="5" class="win-input w-20 text-right font-bold text-[#FF9900]" />
@@ -3640,9 +3640,9 @@
         </div>
         <div id="right-sb-overflow-box" class="space-y-1">
           <div class="grid grid-cols-2 gap-1 text-[9px]">
-            <div class="bevel-inset px-1 py-0.5">Brent: <b class="text-[#00E676]" id="rsb-brent">$109.86</b></div>
-            <div class="bevel-inset px-1 py-0.5">USD/INR: <b class="text-[#FF9900]" id="rsb-inr">₹95.23</b></div>
-            <div class="bevel-inset px-1 py-0.5">Gold 24K: <b class="text-[#FF9900]" id="rsb-gold">₹1,48,950</b></div>
+            <div class="bevel-inset px-1 py-0.5">Brent: <b class="text-[#00E676]" id="rsb-brent">$74.50</b></div>
+            <div class="bevel-inset px-1 py-0.5">USD/INR: <b class="text-[#FF9900]" id="rsb-inr">₹84.15</b></div>
+            <div class="bevel-inset px-1 py-0.5">Gold 24K: <b class="text-[#FF9900]" id="rsb-gold">₹78,500</b></div>
             <div class="bevel-inset px-1 py-0.5">10Y GSec: <b class="text-[#00E676]" id="rsb-gsec">7.36%</b></div>
           </div>
         </div>

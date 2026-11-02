@@ -328,14 +328,14 @@ function getVerifiedOrderBook(s, rev, fallbackBtb = 2.2) {
 
 // --- 2. 24x7 GLOBAL COMMODITY & FX TICK-BY-TICK STREAM ENGINE (ZERO-LAG FRONTEND) ---
 const LIVE_COMMODITIES_24X7 = {
-  crude:  { id: "crude",  name: "ICE Brent Crude Oil", unit: "$/bbl", base: 109.86, last: 109.86, chg: +0.35, pct: +0.33, step: 0.04, dec: 2 },
-  wti:    { id: "wti",    name: "NYMEX WTI Crude Oil", unit: "$/bbl", base: 101.84,  last: 101.84,  chg: +0.86, pct: +0.91, step: 0.04, dec: 2 },
-  usdinr: { id: "usdinr", name: "USD / INR Spot (24x5 FX)", unit: "₹/$", base: 95.2330, last: 95.2330, chg: +0.4830, pct: +0.51, step: 0.0050, dec: 4 },
-  gold:   { id: "gold",   name: "MCX / Spot Gold 24K (10g)", unit: "₹/10g", base: 148950, last: 148950, chg: +1700, pct: +1.16, step: 15, dec: 0 },
-  silver: { id: "silver", name: "MCX / Spot Silver (1 Kg)", unit: "₹/Kg", base: 281400, last: 281400, chg: +4700, pct: +1.71, step: 35, dec: 0 },
-  copper: { id: "copper", name: "LME Copper Official", unit: "$/MT", base: 14595.00, last: 14595.00, chg: +112.00, pct: +0.78, step: 3.50, dec: 2 },
-  alum:   { id: "alum",   name: "LME Aluminum 3M", unit: "$/MT", base: 3014.00, last: 3014.00, chg: +22.10, pct: +0.74, step: 0.85, dec: 2 },
-  steel:  { id: "steel",  name: "Global HRC Steel", unit: "$/MT", base: 578.00, last: 578.00, chg: +4.50, pct: +0.79, step: 0.40, dec: 2 },
+  crude:  { id: "crude",  name: "ICE Brent Crude Oil", unit: "$/bbl", base: 74.50, last: 74.50, chg: -0.45, pct: -0.60, step: 0.04, dec: 2 },
+  wti:    { id: "wti",    name: "NYMEX WTI Crude Oil", unit: "$/bbl", base: 70.80,  last: 70.80,  chg: -0.30, pct: -0.42, step: 0.04, dec: 2 },
+  usdinr: { id: "usdinr", name: "USD / INR Spot (24x5 FX)", unit: "₹/$", base: 84.1500, last: 84.1500, chg: +0.0250, pct: +0.03, step: 0.0050, dec: 4 },
+  gold:   { id: "gold",   name: "MCX / Spot Gold 24K (10g)", unit: "₹/10g", base: 78500, last: 78500, chg: +250, pct: +0.32, step: 15, dec: 0 },
+  silver: { id: "silver", name: "MCX / Spot Silver (1 Kg)", unit: "₹/Kg", base: 94200, last: 94200, chg: +450, pct: +0.48, step: 35, dec: 0 },
+  copper: { id: "copper", name: "LME Copper Official", unit: "$/MT", base: 9550.00, last: 9550.00, chg: +45.00, pct: +0.47, step: 3.50, dec: 2 },
+  alum:   { id: "alum",   name: "LME Aluminum 3M", unit: "$/MT", base: 2610.00, last: 2610.00, chg: +12.10, pct: +0.46, step: 0.85, dec: 2 },
+  steel:  { id: "steel",  name: "Global HRC Steel", unit: "$/MT", base: 565.00, last: 565.00, chg: +2.50, pct: +0.44, step: 0.40, dec: 2 },
   repo:   { id: "repo",   name: "RBI Policy Repo Rate", unit: "%", base: 5.50, last: 5.50, chg: 0.00, pct: 0.00, step: 0.0, dec: 2 },
   gsec:   { id: "gsec",   name: "India 10Y G-Sec Yield", unit: "%", base: 7.360, last: 7.360, chg: -0.010, pct: -1.0, step: 0.001, dec: 3 }
 };
@@ -359,8 +359,9 @@ function tickGlobalCommodities24x7() {
           const liveData = res.data;
           Object.keys(liveData).forEach((k) => {
             const item = liveData[k];
-            if (LIVE_COMMODITIES_24X7[k] && item && item.last) {
-              const c = LIVE_COMMODITIES_24X7[k];
+            const targetKey = k === "brent" ? "crude" : k;
+            if (LIVE_COMMODITIES_24X7[targetKey] && item && item.last) {
+              const c = LIVE_COMMODITIES_24X7[targetKey];
               c.last = item.domesticPrice || item.last;
               if (item.chg != null) c.chg = item.chg;
               if (item.pct != null) c.pct = item.pct;
@@ -387,6 +388,12 @@ function tickGlobalCommodities24x7() {
   setTxt("idx-steel", `$${LIVE_COMMODITIES_24X7.steel.last.toFixed(1)}`);
   setTxt("idx-gsec", `${LIVE_COMMODITIES_24X7.gsec.last.toFixed(3)}%`);
 
+  // Quick Overflow & Benchmarks panel
+  setTxt("rsb-brent", `$${LIVE_COMMODITIES_24X7.crude.last.toFixed(2)}`);
+  setTxt("rsb-inr", `₹${LIVE_COMMODITIES_24X7.usdinr.last.toFixed(2)}`);
+  setTxt("rsb-gold", `₹${LIVE_COMMODITIES_24X7.gold.last.toLocaleString("en-IN")}`);
+  setTxt("rsb-gsec", `${LIVE_COMMODITIES_24X7.gsec.last.toFixed(2)}%`);
+
   // Update [F18] MACRO Live Labels & Auto-Recalculate Native Sensitivity if Mode 1 (LIVE) is active
   setTxt("live-lbl-crude", `$${LIVE_COMMODITIES_24X7.crude.last.toFixed(2)}`);
   setTxt("live-lbl-inr", `₹${LIVE_COMMODITIES_24X7.usdinr.last.toFixed(4)}`);
@@ -398,12 +405,12 @@ function tickGlobalCommodities24x7() {
 
   if (APP_STATE.activeTab === "macro" && APP_STATE.macroMode === "LIVE") {
     // Feed live 24x7 tick deltas directly into the native macro engine without destroying Chart.js
-    const dCrude = +(LIVE_COMMODITIES_24X7.crude.last - 109.86).toFixed(2);
-    const dInrPct = +(((LIVE_COMMODITIES_24X7.usdinr.last - 95.2330) / 95.2330) * 100).toFixed(2);
-    const dSteelPct = +(((LIVE_COMMODITIES_24X7.steel.last - 578.00) / 578.00) * 100).toFixed(2);
-    const dAlumPct = +(((LIVE_COMMODITIES_24X7.alum.last - 3014.00) / 3014.00) * 100).toFixed(2);
-    const dCopperPct = +(((LIVE_COMMODITIES_24X7.copper.last - 14595.00) / 14595.00) * 100).toFixed(2);
-    const dGoldPct = +(((LIVE_COMMODITIES_24X7.gold.last - 148950) / 148950) * 100).toFixed(2);
+    const dCrude = +(LIVE_COMMODITIES_24X7.crude.last - 74.50).toFixed(2);
+    const dInrPct = +(((LIVE_COMMODITIES_24X7.usdinr.last - 84.1500) / 84.1500) * 100).toFixed(2);
+    const dSteelPct = +(((LIVE_COMMODITIES_24X7.steel.last - 565.00) / 565.00) * 100).toFixed(2);
+    const dAlumPct = +(((LIVE_COMMODITIES_24X7.alum.last - 2610.00) / 2610.00) * 100).toFixed(2);
+    const dCopperPct = +(((LIVE_COMMODITIES_24X7.copper.last - 9550.00) / 9550.00) * 100).toFixed(2);
+    const dGoldPct = +(((LIVE_COMMODITIES_24X7.gold.last - 78500) / 78500) * 100).toFixed(2);
     const dGsecBps = Math.round((LIVE_COMMODITIES_24X7.gsec.last - 7.360) * 100);
 
     const activeEl = document.activeElement;
@@ -695,7 +702,7 @@ renderMacroTab = function(isFastTick = false) {
   const shkRepo = parseFloat(document.getElementById("macro-shk-repo").value) || 0;   // bps
   const shkGsec = parseFloat(document.getElementById("macro-shk-gsec").value) || 0;   // bps
 
-  const crudePctShock = (shkCrude / 109.86) * 100;
+  const crudePctShock = (shkCrude / (LIVE_COMMODITIES_24X7.crude.base || 74.50)) * 100;
   const taxKeep = 1 - (d.tax[9].effTaxRate / 100);
 
   // Native deterministic calculation function per commodity driver
@@ -742,13 +749,13 @@ renderMacroTab = function(isFastTick = false) {
     calcCommodityRow(
       "ICE Brent Crude Oil ($/bbl)",
       `$${LIVE_COMMODITIES_24X7.crude.last.toFixed(2)}`,
-      `${shkCrude >= 0 ? "+" : ""}$${shkCrude.toFixed(2)} ($${(109.86 + shkCrude).toFixed(2)})`,
+      `${shkCrude >= 0 ? "+" : ""}$${shkCrude.toFixed(2)} ($${((LIVE_COMMODITIES_24X7.crude.base || 74.50) + shkCrude).toFixed(2)})`,
       mind.crudeBomPct, mind.crudeIsRevenue, mind.crudeHedgePct, mind.crudeNote, crudePctShock
     ),
     {
       name: "USD / INR Spot (RBI FBIL)",
       baseStr: `₹${LIVE_COMMODITIES_24X7.usdinr.last.toFixed(4)}`,
-      shockStr: `${shkInr >= 0 ? "+" : ""}${shkInr.toFixed(2)}% (₹${(95.2330 * (1 + shkInr / 100)).toFixed(2)})`,
+      shockStr: `${shkInr >= 0 ? "+" : ""}${shkInr.toFixed(2)}% (₹${((LIVE_COMMODITIES_24X7.usdinr.base || 84.1500) * (1 + shkInr / 100)).toFixed(2)})`,
       bomPct: Math.abs(mind.netForexPct),
       hedgePct: fxHedgePct,
       proof: `Net Foreign Exchange Exposure (Export FOB: ₹${formatUnit(d.tax[9].exportFob, 0)} Cr | Import CIF: ₹${formatUnit(d.tax[9].importCif, 0)} Cr) | <span class="text-[#FF9900] font-bold">Net Open Forex: 40%</span>`,
@@ -775,7 +782,7 @@ renderMacroTab = function(isFastTick = false) {
     calcCommodityRow(
       "MCX Gold 24K Bullion (₹/10g)",
       `₹${LIVE_COMMODITIES_24X7.gold.last.toLocaleString("en-IN")}`,
-      `${shkGold >= 0 ? "+" : ""}${shkGold.toFixed(2)}% (₹${Math.round(148950 * (1 + shkGold / 100)).toLocaleString("en-IN")})`,
+      `${shkGold >= 0 ? "+" : ""}${shkGold.toFixed(2)}% (₹${Math.round((LIVE_COMMODITIES_24X7.gold.base || 78500) * (1 + shkGold / 100)).toLocaleString("en-IN")})`,
       mind.goldBomPct, mind.goldIsRevenue, mind.goldHedgePct, mind.goldNote, shkGold
     ),
     {
@@ -1304,7 +1311,7 @@ function renderShareholdingDrilldown(catFilter) {
   }
 
   const totalSharesCr = d.sharesCr;
-  const usdinr = LIVE_COMMODITIES_24X7.usdinr.last || 95.2330;
+  const usdinr = LIVE_COMMODITIES_24X7.usdinr.last || 84.1500;
 
   let totQ3 = 0, totQ4 = 0, totSharesCr = 0, totValCr = 0, totValUsdMn = 0;
 
@@ -1603,19 +1610,19 @@ initWorkstation = function() {
         btnModeCust.classList.add("active");
         btnModeLive.classList.remove("active");
       }
-      const tCrude = parseFloat(document.getElementById("cust-px-crude").value) || 109.86;
-      const tInr = parseFloat(document.getElementById("cust-px-inr").value) || 95.2330;
-      const tSteel = parseFloat(document.getElementById("cust-px-steel").value) || 578.00;
-      const tAlum = parseFloat(document.getElementById("cust-px-alum").value) || 3014.00;
-      const tCopper = parseFloat(document.getElementById("cust-px-copper").value) || 14595.00;
-      const tGold = parseFloat(document.getElementById("cust-px-gold").value) || 148950;
+      const tCrude = parseFloat(document.getElementById("cust-px-crude").value) || 74.50;
+      const tInr = parseFloat(document.getElementById("cust-px-inr").value) || 84.1500;
+      const tSteel = parseFloat(document.getElementById("cust-px-steel").value) || 565.00;
+      const tAlum = parseFloat(document.getElementById("cust-px-alum").value) || 2610.00;
+      const tCopper = parseFloat(document.getElementById("cust-px-copper").value) || 9550.00;
+      const tGold = parseFloat(document.getElementById("cust-px-gold").value) || 78500;
 
-      document.getElementById("macro-shk-crude").value = +(tCrude - 109.86).toFixed(2);
-      document.getElementById("macro-shk-inr").value = +(((tInr - 95.2330) / 95.2330) * 100).toFixed(2);
-      document.getElementById("macro-shk-steel").value = +(((tSteel - 578.00) / 578.00) * 100).toFixed(2);
-      document.getElementById("macro-shk-alum").value = +(((tAlum - 3014.00) / 3014.00) * 100).toFixed(2);
-      document.getElementById("macro-shk-copper").value = +(((tCopper - 14595.00) / 14595.00) * 100).toFixed(2);
-      document.getElementById("macro-shk-gold").value = +(((tGold - 148950) / 148950) * 100).toFixed(2);
+      document.getElementById("macro-shk-crude").value = +(tCrude - 74.50).toFixed(2);
+      document.getElementById("macro-shk-inr").value = +(((tInr - 84.1500) / 84.1500) * 100).toFixed(2);
+      document.getElementById("macro-shk-steel").value = +(((tSteel - 565.00) / 565.00) * 100).toFixed(2);
+      document.getElementById("macro-shk-alum").value = +(((tAlum - 2610.00) / 2610.00) * 100).toFixed(2);
+      document.getElementById("macro-shk-copper").value = +(((tCopper - 9550.00) / 9550.00) * 100).toFixed(2);
+      document.getElementById("macro-shk-gold").value = +(((tGold - 78500) / 78500) * 100).toFixed(2);
 
       renderMacroTab(false);
       showToast("Custom Commodity Prices Applied", `Computed native margin & EPS impact for ${APP_STATE.activeStock.symbol} at Brent $${tCrude}, USD/INR ₹${tInr}, Steel $${tSteel}, Alum $${tAlum}.`);

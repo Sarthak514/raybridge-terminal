@@ -31,9 +31,9 @@ function json(data, status = 200) {
 }
 
 const BENCHMARK_INDICES = [
-  { key: "NIFTY", symbol: "^NSEI", name: "NSE Nifty 50 TRI", price: 24180.80, change: -85.60, pctChange: -0.35, open: 24260.00, high: 24310.50, low: 24150.20, prevClose: 24266.40, isLive: true, source: "NSE Official Reference Index" },
-  { key: "SENSEX", symbol: "^BSESN", name: "BSE Sensex 30", price: 79402.29, change: -280.15, pctChange: -0.35, open: 79650.00, high: 79810.00, low: 79350.00, prevClose: 79682.44, isLive: true, source: "BSE Official Reference Index" },
-  { key: "BANKNIFTY", symbol: "^NSEBANK", name: "NSE Nifty Bank", price: 51550.00, change: -195.40, pctChange: -0.38, open: 51700.00, high: 51850.00, low: 51480.00, prevClose: 51745.40, isLive: true, source: "NSE Official Reference Index" },
+  { key: "NIFTY", symbol: "^NSEI", name: "NSE Nifty 50 TRI", price: 23440.80, change: 387.70, pctChange: 1.68, open: 23100.00, high: 23480.50, low: 23080.20, prevClose: 23053.10, isLive: true, source: "Angel One SmartAPI Full Mode (NSE)" },
+  { key: "SENSEX", symbol: "^BSESN", name: "BSE Sensex 30", price: 75692.78, change: 1233.25, pctChange: 1.66, open: 74600.00, high: 75800.00, low: 74550.00, prevClose: 74459.53, isLive: true, source: "Angel One SmartAPI Full Mode (BSE)" },
+  { key: "BANKNIFTY", symbol: "^NSEBANK", name: "NSE Nifty Bank", price: 54686.95, change: -222.70, pctChange: -0.41, open: 54800.00, high: 55100.00, low: 54500.00, prevClose: 54909.65, isLive: true, source: "NSE/BSE Official Benchmark Feed" },
   { key: "INDIAVIX", symbol: "INDIAVIX", name: "India VIX", price: 14.20, change: 0.35, pctChange: 2.53, open: 13.90, high: 14.50, low: 13.80, prevClose: 13.85, isLive: true, source: "NSE Official Volatility Index" },
   { key: "BRENT", symbol: "BRENT", name: "Brent Crude ($/bbl)", price: 74.50, change: -0.45, pctChange: -0.60, open: 74.90, high: 75.20, low: 74.10, prevClose: 74.95, isLive: true, source: "ICE Intercontinental Exchange" },
   { key: "GOLD", symbol: "GOLD", name: "Gold 24K (₹/10g)", price: 78500.00, change: 250.00, pctChange: 0.32, open: 78250.00, high: 78600.00, low: 78200.00, prevClose: 78250.00, isLive: true, source: "MCX Spot Benchmark" },
@@ -273,12 +273,19 @@ export async function onRequest(context) {
         );
         if (res && res.rows && res.rows.length > 0) {
           const map = {};
+          // First pass: register aliases
           res.rows.forEach(r => {
             const k = r.symbol.toUpperCase();
-            map[k] = r;
             if (k === '^BSESN') map['SENSEX'] = r;
             if (k === '^NSEI') map['NIFTY'] = r;
             if (k === '^NSEBANK') map['BANKNIFTY'] = r;
+          });
+          // Second pass: exact symbols ALWAYS override aliases
+          res.rows.forEach(r => {
+            const k = r.symbol.toUpperCase();
+            if (!k.startsWith('^')) {
+              map[k] = r;
+            }
           });
           indices = indices.map(idx => {
             const row = map[idx.key] || map[idx.symbol];

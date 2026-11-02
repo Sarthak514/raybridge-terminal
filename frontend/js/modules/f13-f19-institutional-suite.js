@@ -1040,10 +1040,10 @@ function renderMacroTab() {
   const shkGsec = parseFloat(document.getElementById("macro-shk-gsec").value) || 0;
 
   const drivers = [
-    { name: "ICE Brent Crude Oil ($/bbl)", base: "$109.86/bbl", shock: `${shkCrude >= 0 ? "+" : ""}$${shkCrude.toFixed(1)}/bbl ($${(109.86 + shkCrude).toFixed(2)})`, channel: "Energy, Refining, Packaging, Freight & Feedstock", opmBps: (shkCrude / 10) * betas[0] },
-    { name: "USD / INR Spot (RBI FBIL)", base: "₹95.2330/$", shock: `${shkInr >= 0 ? "+" : ""}${shkInr.toFixed(1)}% (₹${(95.2330 * (1 + shkInr / 100)).toFixed(2)})`, channel: `Net Forex (Exp ₹${formatUnit(d.tax[9].exportFob, 0)} vs Imp ₹${formatUnit(d.tax[9].importCif, 0)})`, opmBps: (shkInr / 5) * betas[1] },
-    { name: "Domestic HRC Steel ($/MT)", base: "$578.00/MT", shock: `${shkSteel >= 0 ? "+" : ""}${shkSteel.toFixed(1)}% ($${(575 * (1 + shkSteel / 100)).toFixed(0)}/MT)`, channel: "Structural / Auto / EPC BOM Input", opmBps: (shkSteel / 10) * betas[2] },
-    { name: "LME Aluminum Official ($/MT)", base: "$3,014.00/MT", shock: `${shkAlum >= 0 ? "+" : ""}${shkAlum.toFixed(1)}% ($${(3014.00 * (1 + shkAlum / 100)).toFixed(0)}/MT)`, channel: "Cables, Auto Die-Castings & Packaging Foil", opmBps: (shkAlum / 10) * betas[3] },
+    { name: "ICE Brent Crude Oil ($/bbl)", base: "$74.50/bbl", shock: `${shkCrude >= 0 ? "+" : ""}$${shkCrude.toFixed(1)}/bbl ($${(74.50 + shkCrude).toFixed(2)})`, channel: "Energy, Refining, Packaging, Freight & Feedstock", opmBps: (shkCrude / 10) * betas[0] },
+    { name: "USD / INR Spot (RBI FBIL)", base: "₹84.1500/$", shock: `${shkInr >= 0 ? "+" : ""}${shkInr.toFixed(1)}% (₹${(84.1500 * (1 + shkInr / 100)).toFixed(2)})`, channel: `Net Forex (Exp ₹${formatUnit(d.tax[9].exportFob, 0)} vs Imp ₹${formatUnit(d.tax[9].importCif, 0)})`, opmBps: (shkInr / 5) * betas[1] },
+    { name: "Domestic HRC Steel ($/MT)", base: "$565.00/MT", shock: `${shkSteel >= 0 ? "+" : ""}${shkSteel.toFixed(1)}% ($${(565 * (1 + shkSteel / 100)).toFixed(0)}/MT)`, channel: "Structural / Auto / EPC BOM Input", opmBps: (shkSteel / 10) * betas[2] },
+    { name: "LME Aluminum Official ($/MT)", base: "$2,610.00/MT", shock: `${shkAlum >= 0 ? "+" : ""}${shkAlum.toFixed(1)}% ($${(2610.00 * (1 + shkAlum / 100)).toFixed(0)}/MT)`, channel: "Cables, Auto Die-Castings & Packaging Foil", opmBps: (shkAlum / 10) * betas[3] },
     { name: "RBI MPC Policy Repo Rate", base: "5.50%", shock: `${shkRepo >= 0 ? "+" : ""}${shkRepo} bps (${(5.50 + shkRepo / 100).toFixed(2)}%)`, channel: `Floating Debt Cost (D/E ${s.de.toFixed(2)}x) & Credit Demand`, opmBps: (shkRepo / 100) * betas[4] },
     { name: "India 10Y G-Sec Yield (CCIL)", base: "7.36%", shock: `${shkGsec >= 0 ? "+" : ""}${shkGsec} bps (${(7.36 + shkGsec / 100).toFixed(2)}%)`, channel: "WACC Discount Rate & Valuation Multiple", opmBps: (shkGsec / 100) * betas[5] }
   ];

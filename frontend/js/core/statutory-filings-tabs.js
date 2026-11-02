@@ -163,8 +163,9 @@ renderMacroTab = function(isFastTick = false) {
   const shkGsec = parseFloat(document.getElementById("macro-shk-gsec").value) || 0;
 
   // Compute standard ±10% / ±100bps Bull vs Bear Tornado swings for Chart 2 (#canvas-macro-tornado)
+  const crudeBase = LIVE_COMMODITIES_24X7.crude.base || 74.50;
   const tornadoFactors = [
-    { label: "ICE Brent (±$15/bbl)", swingCr: rev * (mind.crudeBomPct / 100) * (15 / 109.86) * ((100 - mind.crudeHedgePct) / 100) * (mind.crudeIsRevenue ? 1 : -1) },
+    { label: "ICE Brent (±$15/bbl)", swingCr: rev * (mind.crudeBomPct / 100) * (15 / crudeBase) * ((100 - mind.crudeHedgePct) / 100) * (mind.crudeIsRevenue ? 1 : -1) },
     { label: "USD/INR (±5% Shift)", swingCr: (d.tax[9].exportFob - d.tax[9].importCif) * 0.05 * 0.40 },
     { label: "HRC Steel (±10%)", swingCr: rev * (mind.steelBomPct / 100) * 0.10 * ((100 - mind.steelHedgePct) / 100) * (mind.steelIsRevenue ? 1 : -1) },
     { label: "LME Alum (±10%)", swingCr: rev * (mind.alumBomPct / 100) * 0.10 * ((100 - mind.alumHedgePct) / 100) * (mind.alumIsRevenue ? 1 : -1) },
@@ -201,7 +202,7 @@ renderMacroTab = function(isFastTick = false) {
   const totalFoot = document.getElementById("tfoot-macro-active");
   let netPatShockCr = 0;
   tornadoFactors.forEach(f => { netPatShockCr += 0; });
-  const crudeEb = rev * (mind.crudeBomPct / 100) * ((shkCrude / 109.86)) * ((100 - mind.crudeHedgePct) / 100) * (mind.crudeIsRevenue ? 1 : -1);
+  const crudeEb = rev * (mind.crudeBomPct / 100) * ((shkCrude / crudeBase)) * ((100 - mind.crudeHedgePct) / 100) * (mind.crudeIsRevenue ? 1 : -1);
   const fxEb = (d.tax[9].exportFob - d.tax[9].importCif) * (shkInr / 100) * 0.40;
   const steelEb = rev * (mind.steelBomPct / 100) * (shkSteel / 100) * ((100 - mind.steelHedgePct) / 100) * (mind.steelIsRevenue ? 1 : -1);
   const alumEb = rev * (mind.alumBomPct / 100) * (shkAlum / 100) * ((100 - mind.alumHedgePct) / 100) * (mind.alumIsRevenue ? 1 : -1);
@@ -338,7 +339,7 @@ function renderFxipTab() {
   const notionalMn = parseFloat(document.getElementById("fxip-notional") ? document.getElementById("fxip-notional").value : 25) || 25;
 
   const pairMeta = {
-    "USDINR": { spot: LIVE_COMMODITIES_24X7.usdinr.last || 95.2330, rDom: 6.75, rFor: 4.35, sym: "₹/$" },
+    "USDINR": { spot: LIVE_COMMODITIES_24X7.usdinr.last || 84.1500, rDom: 6.75, rFor: 4.35, sym: "₹/$" },
     "EURINR": { spot: 103.6200, rDom: 6.75, rFor: 2.85, sym: "₹/€" },
     "GBPINR": { spot: 124.1800, rDom: 6.75, rFor: 4.50, sym: "₹/£" },
     "JPYINR": { spot: 63.4800,  rDom: 6.75, rFor: 0.55, sym: "₹/100¥" }

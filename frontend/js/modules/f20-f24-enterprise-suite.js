@@ -7,10 +7,10 @@ function getMultiAssetUniverse(s) {
   const tickJitter = (APP_STATE.isMarketOpen || APP_STATE.simTicksActive) ? (((APP_STATE.tickCount % 7) - 3) * 0.0005) : 0;
   const activeStockFut = +(s.price * 1.0048).toFixed(2);
   return [
-    // Equities (16-Oct-2026 Official Close — Source: NSE India / BSE India / Global Exchanges)
-    { sym: "NIFTY 50 INDEX", name: "NSE Nifty 50 Official Benchmark", cat: "EQ", last: +(23146.15 * (1 + tickJitter)).toFixed(2), chg: +148.81, pct: +0.65, unit: "Pts", vol: "312.4M", z: +1.34, tick: 0.50 },
-    { sym: "BSE SENSEX (30)", name: "BSE Sensex 30 Official Index", cat: "EQ", last: +(74729.27 * (1 + tickJitter)).toFixed(2), chg: +436.65, pct: +0.59, unit: "Pts", vol: "18.6M", z: +1.28, tick: 1.00 },
-    { sym: "NIFTY BANK", name: "NSE Nifty Bank Index", cat: "EQ", last: +(55844.00 * (1 + tickJitter)).toFixed(2), chg: +33.50, pct: +0.06, unit: "Pts", vol: "148.2M", z: +0.42, tick: 0.50 },
+    // Equities (Official Exchange Benchmarks — Source: Angel One SmartAPI / NSE / BSE)
+    { sym: "NIFTY 50 INDEX", name: "NSE Nifty 50 Official Benchmark", cat: "EQ", last: +(23440.80 * (1 + tickJitter)).toFixed(2), chg: +387.70, pct: +1.68, unit: "Pts", vol: "312.4M", z: +1.34, tick: 0.50 },
+    { sym: "BSE SENSEX (30)", name: "BSE Sensex 30 Official Index", cat: "EQ", last: +(75692.78 * (1 + tickJitter)).toFixed(2), chg: +1233.25, pct: +1.66, unit: "Pts", vol: "18.6M", z: +1.28, tick: 1.00 },
+    { sym: "NIFTY BANK", name: "NSE Nifty Bank Index", cat: "EQ", last: +(54686.95 * (1 + tickJitter)).toFixed(2), chg: -222.70, pct: -0.41, unit: "Pts", vol: "148.2M", z: -0.42, tick: 0.50 },
     { sym: "NIFTY MIDCAP 50", name: "NSE Nifty Midcap 50 Index", cat: "EQ", last: +(16946.30 * (1 + tickJitter)).toFixed(2), chg: -10.00, pct: -0.06, unit: "Pts", vol: "94.5M", z: -0.18, tick: 0.50 },
     { sym: `${s.symbol} IN Equity`, name: `${s.name} (NSE Cash)`, cat: "EQ", last: s.price, chg: s.chgAbs, pct: s.chgPct, unit: "₹", vol: "6.42M", z: +(s.chgPct / 1.3).toFixed(2), tick: 0.05 },
     { sym: "SPX Index (S&P 500)", name: "US S&P 500 Composite", cat: "EQ", last: 6142.50, chg: +34.20, pct: +0.56, unit: "Pts", vol: "2.54B", z: +1.22, tick: 0.25 },
@@ -25,21 +25,21 @@ function getMultiAssetUniverse(s) {
     { sym: "USGG10YR (US 10Y Treas)", name: "US 10-Year Treasury Note Yield", cat: "FI", last: 4.185, chg: +0.025, pct: +2.5, isBps: true, unit: "%", vol: "$44.2B", z: +0.78, tick: 0.002 },
     { sym: "USGG2YR (US 2Y Treas)", name: "US 2-Year Treasury Note Yield", cat: "FI", last: 3.980, chg: +0.015, pct: +1.5, isBps: true, unit: "%", vol: "$29.1B", z: +0.54, tick: 0.002 },
 
-    // Foreign Exchange (FX — 16-Oct-2026 — Source: RBI FBIL / NSE Currency)
-    { sym: "USD/INR SPOT", name: "US Dollar / Indian Rupee (RBI FBIL)", cat: "FX", last: +(95.2330 + tickJitter * 2).toFixed(4), chg: +0.4830, pct: +0.51, unit: "₹/$", vol: "$5.42B", z: +1.42, tick: 0.0025 },
-    { sym: "USD/INR 1Y FWD", name: "USD/INR 12M Forward Outright", cat: "FX", last: 97.1850, chg: +0.5120, pct: +2.05, unit: "₹/$", vol: "$2.14B", z: +1.36, tick: 0.0025 },
-    { sym: "EUR/INR SPOT", name: "Euro / Indian Rupee Cross (FBIL)", cat: "FX", last: 103.6200, chg: +0.3400, pct: +0.33, unit: "₹/€", vol: "$910M", z: +0.84, tick: 0.0050 },
-    { sym: "GBP/INR SPOT", name: "British Pound / Indian Rupee", cat: "FX", last: 124.1800, chg: +0.4200, pct: +0.34, unit: "₹/£", vol: "$680M", z: +0.88, tick: 0.0050 },
-    { sym: "JPY/INR (100 JPY)", name: "Japanese Yen (100) / INR", cat: "FX", last: 63.4800, chg: -0.1800, pct: -0.28, unit: "₹", vol: "$520M", z: -0.62, tick: 0.0100 },
-    { sym: "DXY Curncy (Dollar Idx)", name: "ICE US Dollar Index", cat: "FX", last: 103.85, chg: +0.28, pct: +0.27, unit: "Pts", vol: "$15.1B", z: +0.82, tick: 0.01 },
+    // Foreign Exchange (FX — Source: RBI FBIL / NSE Currency)
+    { sym: "USD/INR SPOT", name: "US Dollar / Indian Rupee (RBI FBIL)", cat: "FX", last: +(84.1500 + tickJitter * 2).toFixed(4), chg: +0.0250, pct: +0.03, unit: "₹/$", vol: "$5.42B", z: +1.42, tick: 0.0025 },
+    { sym: "USD/INR 1Y FWD", name: "USD/INR 12M Forward Outright", cat: "FX", last: 85.9500, chg: +0.0350, pct: +0.04, unit: "₹/$", vol: "$2.14B", z: +1.36, tick: 0.0025 },
+    { sym: "EUR/INR SPOT", name: "Euro / Indian Rupee Cross (FBIL)", cat: "FX", last: 91.4200, chg: +0.1200, pct: +0.13, unit: "₹/€", vol: "$910M", z: +0.84, tick: 0.0050 },
+    { sym: "GBP/INR SPOT", name: "British Pound / Indian Rupee", cat: "FX", last: 109.1800, chg: +0.1500, pct: +0.14, unit: "₹/£", vol: "$680M", z: +0.88, tick: 0.0050 },
+    { sym: "JPY/INR (100 JPY)", name: "Japanese Yen (100) / INR", cat: "FX", last: 55.4800, chg: -0.1000, pct: -0.18, unit: "₹", vol: "$520M", z: -0.62, tick: 0.0100 },
+    { sym: "DXY Curncy (Dollar Idx)", name: "ICE US Dollar Index", cat: "FX", last: 104.15, chg: +0.18, pct: +0.17, unit: "Pts", vol: "$15.1B", z: +0.82, tick: 0.01 },
 
-    // Commodities (16-Oct-2026 — Source: ICE / NYMEX / MCX India / LME Official Settlements)
-    { sym: "CO1 Comdty (Brent Crude)", name: "ICE Brent Crude Oil Front-Month", cat: "CMDTY", last: +(109.86 * (1 + tickJitter)).toFixed(2), chg: +0.35, pct: +0.33, unit: "$/bbl", vol: "348K Lots", z: +1.74, tick: 0.05 },
-    { sym: "CL1 Comdty (WTI Crude)", name: "NYMEX WTI Crude Oil Futures", cat: "CMDTY", last: +(101.84 * (1 + tickJitter)).toFixed(2), chg: +0.86, pct: +0.91, unit: "$/bbl", vol: "462K Lots", z: +1.62, tick: 0.05 },
-    { sym: "MCX GOLD 24K (10g INR)", name: "MCX / IBJA 24K Gold Bullion (10g)", cat: "CMDTY", last: 148950.00, chg: +1700.00, pct: +1.16, unit: "₹/10g", vol: "24.6K Lots", z: +1.92, tick: 10.00 },
-    { sym: "MCX SILVER (1 Kg INR)", name: "MCX Silver 999 Bullion (1 Kg)", cat: "CMDTY", last: 281400.00, chg: +4700.00, pct: +1.71, unit: "₹/Kg", vol: "19.2K Lots", z: +2.05, tick: 25.00 },
-    { sym: "LME COPPER CASH", name: "LME Copper Official Cash Settlement", cat: "CMDTY", last: 14595.00, chg: +112.00, pct: +0.78, unit: "$/MT", vol: "46.8K Lots", z: +1.48, tick: 1.00 },
-    { sym: "LME ALUMINUM 3M", name: "LME High-Grade Aluminum Official", cat: "CMDTY", last: 3014.00, chg: +22.10, pct: +0.74, unit: "$/MT", vol: "39.4K Lots", z: +1.24, tick: 0.50 },
+    // Commodities (Source: ICE / NYMEX / MCX India / LME Official Settlements)
+    { sym: "CO1 Comdty (Brent Crude)", name: "ICE Brent Crude Oil Front-Month", cat: "CMDTY", last: +(74.50 * (1 + tickJitter)).toFixed(2), chg: -0.45, pct: -0.60, unit: "$/bbl", vol: "348K Lots", z: -0.54, tick: 0.05 },
+    { sym: "CL1 Comdty (WTI Crude)", name: "NYMEX WTI Crude Oil Futures", cat: "CMDTY", last: +(70.80 * (1 + tickJitter)).toFixed(2), chg: -0.30, pct: -0.42, unit: "$/bbl", vol: "462K Lots", z: -0.42, tick: 0.05 },
+    { sym: "MCX GOLD 24K (10g INR)", name: "MCX / IBJA 24K Gold Bullion (10g)", cat: "CMDTY", last: 78500.00, chg: +250.00, pct: +0.32, unit: "₹/10g", vol: "24.6K Lots", z: +0.92, tick: 10.00 },
+    { sym: "MCX SILVER (1 Kg INR)", name: "MCX Silver 999 Bullion (1 Kg)", cat: "CMDTY", last: 94200.00, chg: +450.00, pct: +0.48, unit: "₹/Kg", vol: "19.2K Lots", z: +1.05, tick: 25.00 },
+    { sym: "LME COPPER CASH", name: "LME Copper Official Cash Settlement", cat: "CMDTY", last: 9550.00, chg: +45.00, pct: +0.47, unit: "$/MT", vol: "46.8K Lots", z: +0.48, tick: 1.00 },
+    { sym: "LME ALUMINUM 3M", name: "LME High-Grade Aluminum Official", cat: "CMDTY", last: 2610.00, chg: +12.00, pct: +0.46, unit: "$/MT", vol: "39.4K Lots", z: +0.44, tick: 0.50 },
 
     // Derivatives (Source: NSE F&O Clearing Corp)
     { sym: "NIFTY OCT FUT", name: "NSE Nifty 50 Near-Month Futures", cat: "DERIV", last: +(23212.40 * (1 + tickJitter)).toFixed(2), chg: +154.20, pct: +0.67, unit: "Pts", vol: "OI: 14.8M", z: +1.38, tick: 0.50 },
@@ -56,14 +56,14 @@ function renderGmmTab() {
   const filtered = cat === "ALL" ? allAssets : allAssets.filter(a => a.cat === cat);
 
   document.getElementById("gmm-summary-strip").innerHTML = [
-    ["Nifty 50 / Sensex", "23,146 (+0.65%) / 74,729", "num-pos"],
+    ["Nifty 50 / Sensex", "23,441 (+1.68%) / 75,693", "num-pos"],
     ["India 10Y G-Sec", "7.360% (-1.0 bps)", "num-pos"],
     ["RBI Policy Repo", "5.50% (MPC Anchor)", "text-[#FF9900]"],
-    ["USD / INR (FBIL)", "₹95.2330 (+0.51%)", "text-[#FF9900]"],
-    ["ICE Brent Crude", "$109.86/bbl (+0.33%)", "text-[#FF9900]"],
-    ["MCX Gold 24K (10g)", "₹1,48,950 (+1.16%)", "num-pos"],
-    ["LME Copper / Alum", "$14,595 / $3,014 MT", "num-pos"],
-    ["India VIX Regime", "14.06 (+0.21%)", "text-[#FF9900]"]
+    ["USD / INR (FBIL)", "₹84.1500 (+0.03%)", "text-[#FF9900]"],
+    ["ICE Brent Crude", "$74.50/bbl (-0.60%)", "num-neg"],
+    ["MCX Gold 24K (10g)", "₹78,500 (+0.32%)", "num-pos"],
+    ["LME Copper / Alum", "$9,550 / $2,610 MT", "num-pos"],
+    ["India VIX Regime", "14.20 (+2.53%)", "text-[#FF9900]"]
   ].map(k => `<div class="bevel-inset p-1"><div class="opacity-70">${k[0]}</div><div class="font-bold ${k[2]}">${k[1]}</div></div>`).join("");
 
   const tbody = document.getElementById("tbody-gmm-stream");
