@@ -5,7 +5,8 @@ compatibility_flags = ["nodejs_compat"]
 
 [vars]
 ENVIRONMENT = "production"
-DATABASE_URL = "postgresql://raybridgedb_owner:npg_oOVq3AErYT6G@ep-flat-moon-az2zubhu-pooler.c-3.ap-southeast-1.aws.neon.tech/raybridgedb?channel_binding=require&sslmode=require"
+# DATABASE_URL is stored as a Cloudflare Worker Secret (wrangler secret put DATABASE_URL)
+# and in backend/.dev.vars (gitignored) for local dev — never commit credentials here.
 ANGEL_API_KEY = "W6slAH4x"
 ANGEL_CLIENT_CODE = "AABU829757"
 ANGEL_PIN = "3692"
